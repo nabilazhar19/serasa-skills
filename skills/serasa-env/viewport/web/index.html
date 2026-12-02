@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viewport Analisis</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/env.css">
+<link rel="stylesheet" href="/v2.css">
+<link rel="stylesheet" href="/v3.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.min.js" } }</script>
+</head>
+<body class="v2 v3">
+<div class="shell">
+  <!-- ============ PANEL KIRI: Siapkan → Analisis ============ -->
+  <aside class="left" id="left">
+    <header class="phead">
+      <div class="phead-t">
+        <div class="eyebrow">Serasa · Analisis lingkungan</div>
+        <h1 id="p-title">Memuat…</h1>
+        <div class="status"><span class="dot" id="live-dot"></span><span id="live-text">menghubungkan…</span></div>
+      </div>
+      <button class="pill" id="btn-notes" title="Catatan untuk agen">Catatan <span class="n" hidden></span></button>
+    </header>
+
+    <nav class="steps" id="steps" aria-label="Langkah">
+      <button data-step="setup"><i>1</i><span><b>Siapkan</b><small id="step1-sub">lokasi, iklim, elemen</small></span></button>
+      <button data-step="analysis"><i>2</i><span><b>Analisis</b><small>hasil &amp; laporan</small></span></button>
+    </nav>
+
+    <!-- langkah 1 -->
+    <div id="setup" class="stepbody">
+      <section class="card checklist" id="checklist"></section>
+      <section class="card sheet-card" id="sheet" hidden></section>
+      <section class="card" id="setup-sub" hidden></section>
+    </div>
+
+    <!-- langkah 2 -->
+    <div id="analysis" class="stepbody" hidden>
+      <nav class="tabs" id="tabs" aria-label="Analisis"></nav>
+      <section class="card answer">
+        <div class="ctl-head"><p class="h3" id="tab-title"></p><span class="muted" id="tab-sub"></span></div>
+        <p class="verdict" id="verdict" hidden></p>
+        <section class="kpis" id="cards"></section>
+        <div class="ctl" id="tabctl"></div>
+      </section>
+      <details class="card fold2" id="adv-card" hidden><summary>Pengaturan lanjutan</summary><div class="ctl" id="advctl"></div></details>
+      <details class="card fold2" id="find-card" open hidden><summary>Temuan &amp; rekomendasi</summary><div id="findings"></div></details>
+      <section class="card inspector" id="detail"></section>
+      <details class="card fold2 report" id="report-card" hidden><summary>Laporan lengkap <span class="muted">tabel · grafik · kesimpulan</span></summary><div id="report"></div></details>
+      <details class="card fold2" id="table-card"><summary>Tabel data</summary><div class="table-scroll" id="table-box"><table class="rab" id="tbl"><thead id="thead"></thead><tbody id="rows"></tbody></table></div></details>
+      <details class="card fold2" id="method-card"><summary>Metode &amp; batasan</summary><div class="method" id="method-box"></div></details>
+    </div>
+    <section class="card" id="elist-card" hidden></section>
+    <div hidden><span id="total"></span><span id="total-label"></span><span id="count"></span><div id="filt"></div><input id="q"><span id="fold-table-i"></span><span id="fold-method-i"></span><div id="agent"></div>
+      <button id="chip-site"></button><button id="chip-north"></button><button id="chip-epw"></button><button id="btn-cons"></button></div>
+  </aside>
+
+  <!-- ============ VIEWPORT: zona tetap ============ -->
+  <main class="right">
+    <div class="stage" id="stage">
+      <div class="glbox" id="glbox"><canvas id="gl"></canvas></div>
+      <div class="labels" id="labels"></div>
+      <svg class="secsvg" id="secsvg"></svg>
+      <div class="splitline" id="splitline" hidden><span class="sl-a" id="sl-a">3D</span><span class="sl-b" id="sl-b">Denah</span><i class="grip" title="Seret untuk mengubah pembagian"></i></div>
+      <div class="map" id="map" hidden></div>
+
+      <!-- atas kiri: jenis tampilan · atas kanan: lantai + ekspor -->
+      <div class="zone-tl"><div class="seg" id="views"></div></div>
+      <div class="zone-tr"><div class="seg" id="levels"></div><button class="tbtn" id="btn-png" title="Simpan gambar viewport (PNG)">⤓ PNG</button></div>
+
+      <!-- kiri: alat tampilan (ikon + keterangan) -->
+      <div class="toolrail" id="toolrail">
+        <button data-tool="disp" title="Material / Transparan"><i>◩</i><span id="t-disp">Material</span></button>
+        <button data-tool="shadow" title="Bayangan on/off"><i>☀︎</i><span>Bayangan</span></button>
+        <button data-tool="label" title="Label: angka · nama + angka · mati"><i>Aa</i><span id="t-label">Angka</span></button>
+        <hr>
+        <button data-tool="cut" title="Potong horizontal (lihat ke dalam)"><i>⊟</i><span>Potong atap</span></button>
+        <button data-tool="sec3d" title="Potong vertikal mengikuti garis potongan A–A"><i>⧄</i><span>Potong A–A</span></button>
+        <hr>
+        <button data-tool="reset" title="Kembalikan kamera"><i>⟲</i><span>Reset</span></button>
+        <button data-tool="help" title="Cara mengontrol"><i>?</i><span>Kontrol</span></button>
+      </div>
+      <div class="helppop" id="helppop" hidden>
+        <b>Kontrol 3D</b>
+        <div><kbd>Seret</kbd> putar di titik yang diklik</div>
+        <div><kbd>Klik kanan / Shift + seret</kbd> geser</div>
+        <div><kbd>Scroll / cubit</kbd> zoom ke kursor</div>
+        <div><kbd>Klik ganda</kbd> fokus ke titik</div>
+        <b>Denah &amp; potongan</b>
+        <div><kbd>Seret</kbd> geser · <kbd>Scroll</kbd> zoom</div>
+        <div>Garis <b>A–A</b> di denah: seret tengahnya untuk memindah, seret ujungnya untuk memutar (Shift = bebas), klik panah untuk membalik arah.</div>
+      </div>
+
+      <!-- kanan: penggaris tinggi potong -->
+      <div class="ruler" id="ruler" hidden><div class="rtrack" id="rtrack"></div></div>
+
+      <!-- bawah: title block · timeline · legenda -->
+      <div class="titleblock" id="titleblock" hidden></div>
+      <div class="bottombar" id="bottombar">
+        <div class="timeline" id="timeline" hidden></div>
+        <div class="legend2" id="legend" hidden></div>
+      </div>
+      <div class="hud" id="hud" hidden></div>
+      <div class="nomodel" id="nomodel" hidden>Model analisis belum dibuat.<br>Agen: <code>build_env_model.py</code></div>
+    </div>
+  </main>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
