@@ -1,4 +1,12 @@
-# AGENTS.md — serasa-3drab (berlaku untuk Codex, Claude, dan agen lain)
+# AGENTS.md — repo serasa-skills
+
+Setiap skill punya `SKILL.md` dan `AGENTS.md` sendiri di `skills/<nama>/`. Baca yang sesuai tugas:
+- RAB dari SketchUp → `skills/serasa-3drab/`
+- Analisis lingkungan bangunan dari SketchUp → `skills/serasa-env/` (aturan ringkas: `skills/serasa-env/AGENTS.md`)
+- Skematik struktur → `skills/serasa-strfast/`
+- Render scene SketchUp di Google Flow → `skills/serasa-renderflow/`
+
+## serasa-3drab (berlaku untuk Codex, Claude, dan agen lain)
 
 Skill ini membuat RAB Serasa dari SketchUp + denah ke Google Sheets dengan Viewport RAB lokal. Baca `SKILL.md` dulu.
 
