@@ -596,7 +596,9 @@ module Serasa
     hid = m.layers.select { |l| l.visible? && l.name =~ skip && l != m.layers[0] }
     hid.each { |l| l.visible = false }
     bb = Geom::BoundingBox.new
-    els.each { |x| b = x['bbox']; bb.add(Geom::Point3d.new(b[0] / 2.54, b[1] / 2.54, b[2] / 2.54), Geom::Point3d.new(b[3] / 2.54, b[4] / 2.54, b[5] / 2.54)) }
+    # tapak (disiplin SITE: tanah, kerikil, urugan luas) tidak ikut membingkai, kalau tidak bangunan jadi kecil di tengah
+    bld = els.reject { |x| x['disiplin'].to_s.upcase == 'SITE' }
+    (bld.empty? ? els : bld).each { |x| b = x['bbox']; bb.add(Geom::Point3d.new(b[0] / 2.54, b[1] / 2.54, b[2] / 2.54), Geom::Point3d.new(b[3] / 2.54, b[4] / 2.54, b[5] / 2.54)) }
     bb = m.bounds if bb.empty?
     c = bb.center; d = bb.diagonal
     asp = v.vpwidth.to_f / [v.vpheight, 1].max
