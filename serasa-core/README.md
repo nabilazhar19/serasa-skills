@@ -1,0 +1,95 @@
+# serasa-core v0.1 — plugin SketchUp "Serasa" (Fase 1 Sistem Kerja Serasa)
+
+Model SKP beratribut `serasa` + Katalog Tipe Serasa → satu klik **Serasa.sync** → `project.json`, RAB (Sheet, lewat
+`build_rab.py --prepare patch`), BBS, dan `snapshot.json` untuk dashboard. Claude membaca ringkasan, bukan model utuh.
+
+Dibangun di atas yang sudah terbukti di RPC: `rpc_export.rb` (mesh dashboard), `SerasaRAB` + `build_rab.py`
+(skill serasa-3drab ≥ 2.7, yang sekarang membaca kode tipe lewat `tipe_qty.py`).
+
+```
+serasa-core/
+  plugin/serasa_core.rb     modul Ruby Serasa: atribut, assign, q, qa, sync, ekspor mesh, menu Extensions › Serasa
+  scripts/serasa_sync.py    bagian Python sync: katalog, RAB, BBS, project.json, snapshot.json, diff
+  katalog/                  isi awal Katalog Tipe (CSV per tab) dari keputusan RPC
+  examples/serasa.json      contoh konfigurasi proyek (RPC)
+  tests/test_sync.py        uji offline (tanpa Sheet)
+```
+
+## Pasang (sekali per komputer)
+Di SketchUp (Ruby Console atau MCP `eval_ruby`):
+```ruby
+load '<repo>/serasa-core/plugin/serasa_core.rb'; Serasa.install
+```
+Menyalin plugin ke folder Plugins SketchUp, `scripts/*.py` ke `<SerasaRAB>/core/`, dan memasang/memperbarui serasa-3drab
+2.7 bila perlu. Restart SketchUp sekali → menu **Extensions › Serasa**.
+
+## Per proyek
+1. Tulis `02 Export/serasa.json` (contoh: `examples/serasa.json`), lalu `Serasa.init_project('<path serasa.json>')`.
+2. Beri atribut:
+   ```ruby
+   Serasa.assign([{tag: 'STR', name: 'Kolom', tipe: 'K-1515', disiplin: 'STR', ruang: 'Rumah'}, ...], dry: true)  # cek dulu
+   Serasa.assign(rules, dry: false)
+   Serasa.set(Sketchup.active_model.selection.to_a, tipe: 'W-HB12', disiplin: 'ARS', ruang: 'Kamar')
+   ```
+   Kode otomatis `<tipe>-<level>-<grid>` (mis. `K-1515-L000-A3`); level dari elevasi dasar elemen (`levels` di konfigurasi),
+   grid dari as terdekat (`grid`). Kode ganda diberi akhiran `-2`, `-3`.
+3. `Serasa.sync` (atau menu). Opsi: `push: false` (hitung saja), `model3d: false`, `rebuild: true` (bangun ulang tab bila
+   susunan baris berubah).
+4. `Serasa.qa('G3')` sebelum lapor: tanpa kode, kode ganda, kode tanpa tipe, bentrok antar-solid (irisan eksak pada salinan,
+   operasi dibatalkan), batang rangka ngambang (ujung sumbu harus ketemu batang/tumpuan), + screenshot iso/depan/samping
+   dengan elemen bermasalah terpilih → `02 Export/qa/`.
+5. `Serasa.q('ringkas' | 'tipe','K-1515' | 'kode','K-1515-L000-A3' | 'level','L+000' | 'tanpa_kode' | 'cari','regex')`.
+
+## Atribut `serasa`
+| kunci | isi | contoh |
+|---|---|---|
+| kode | kode elemen unik | K-1515-L000-A3 |
+| tipe | kode di Katalog Tipe | W-HB12 |
+| level | L+<cm> | L+000 |
+| disiplin | ARS, STR, MEP, SITE | STR |
+| ruang | ruang / lokasi (dipakai filter baris RAB) | Rumah |
+| lod | 100–350 | 300 |
+| rev | revisi terakhir | R-001 |
+| n | jumlah (opsional, default 1) | 1 |
+
+## Katalog Tipe Serasa (Google Sheet)
+Tab `Tipe` (satu baris per tipe), `Komponen` (pekerjaan RAB per tipe), `Analisa` (harga non-AHS, format tab Audit),
+`AHS` (IMPORTRANGE). Sync membaca Sheet lewat service account lalu menyimpan cache `katalog.json`; tanpa internet
+cache terakhir dipakai.
+
+Kolom `Komponen`: `tipe, slug, urut, bab, pekerjaan, sumber (AHS|AUDIT), kode_ahs, uraian_ahs (rumus dari tab AHS),
+analisa, ukur, koef, sat, catatan`. `ukur` = nama singkat atau rumus:
+
+| ukur | rumus | dipakai untuk |
+|---|---|---|
+| unit | n | pintu, titik, unit |
+| m3 | vol | beton, pondasi |
+| m1 | a | panjang batang |
+| m2 | vol/c | bidang dinding/pelat (bersih bukaan) |
+| m2_2muka | 2*vol/c | acian/cat dua muka |
+| m2_atas / m2_sisi / m2_bawah | up / side / dn | atap, lantai, plafon |
+| bek_kolom | 2*(b+c)*a | bekisting 4 sisi |
+| bek_balok | 2*hz*a | bekisting sloof (2 sisi) |
+| bek_balok3 | (2*hz+(b+c-hz))*a | bekisting ring/latei (2 sisi + alas) |
+| kg | kg | besi dari BBS (kolom `tulangan` tipe, mis. `4P8 S6-200`) |
+
+Variabel rumus: `n vol a b c t hz up side dn kg` (m, m2, m3; a ≥ b ≥ c dimensi lokal).
+
+## Baris RAB dari kode tipe (input build_rab)
+```jsonc
+{"type": "tipe", "komp": "K-1515/beton", "uraian": "Kolom - Beton", "ruang": "Kolom 15/15 dinding rumah", "where": {"ruang": "Rumah"}}
+{"type": "tipe_bab"}            // semua komponen katalog untuk bab ini (proyek baru)
+```
+`where` menyaring elemen (nilai persis, daftar, atau `re:<regex>`). `vol` di baris = koreksi manual (menimpa model).
+Sync menulis `rab_input.json` = input proyek + pointer `serasa.elements` / `serasa.katalog`.
+
+## Dashboard
+`snapshot.json` = `{savedAt, dash, rab, rabSummary, bbs, bbsFull, model}` (format dashboard RPC). `dash` dan `model` dibawa
+dari snapshot sebelumnya. Claude: satu langkah `publish_files` snapshot.json (+ `upload_asset` model3d.json bila model
+berubah). `index.html` tidak diubah.
+
+## Uji
+```
+python3 serasa-core/tests/test_sync.py
+python3 skills/serasa-3drab/scripts/test_builder.py
+```

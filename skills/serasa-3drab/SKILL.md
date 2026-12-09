@@ -29,7 +29,7 @@ Hasil: tab RAB pada salinan Template Serasa atau tab tujuan yang diminta, disert
 
 ## Persiapan & Viewport RAB (berlaku untuk Claude, Codex, atau agen lain; Windows & Mac)
 
-**Sekali per komputer:** di SketchUp `defined?(SerasaRAB) ? SerasaRAB::VERSION : 'belum'`. Bila belum atau < 2.6: `load "<skill>/scripts/skp_extract.rb"; SerasaRAB.install_plugin`, yang menjalankan `scripts/setup.py` dan memasang plugin ke semua versi SketchUp, viewport ke folder bersama, serta library Python. Tanpa akses SketchUp: `python3 scripts/setup.py` (Windows `py -3 scripts\setup.py`; tanpa Python: `setup.bat`/`setup.command`). Agen di cloud: salin folder skill ke folder proyek pengguna yang terhubung, lalu `load`/`install_plugin` dari sana. **Jangan menempel isi script.**
+**Sekali per komputer:** di SketchUp `defined?(SerasaRAB) ? SerasaRAB::VERSION : 'belum'`. Bila belum atau < 2.7: `load "<skill>/scripts/skp_extract.rb"; SerasaRAB.install_plugin`, yang menjalankan `scripts/setup.py` dan memasang plugin ke semua versi SketchUp, viewport ke folder bersama, serta library Python. Tanpa akses SketchUp: `python3 scripts/setup.py` (Windows `py -3 scripts\setup.py`; tanpa Python: `setup.bat`/`setup.command`). Agen di cloud: salin folder skill ke folder proyek pengguna yang terhubung, lalu `load`/`install_plugin` dari sana. **Jangan menempel isi script.**
 
 **Siklus viewport** — perintah lengkap di [viewport](references/viewport.md); `T` = `viewport/tools.py` di folder bersama:
 1. Begitu folder proyek & nama input diketahui: `T init --project DIR --input <nama>_input.json --title …` lalu `T open --project DIR`. Viewport terbuka di browser pengguna dan menunggu data.
@@ -64,7 +64,9 @@ Urutan ukur (cara arsitek, [cakupan](references/cakupan.md)):
 2. Klasifikasikan tiap objek/part jadi pekerjaan (fasad, bench, ramp, atap per material, roster, railing, kanopi, planter, kusen, sanitair, dst.) → `_serasa_tools/register.json`.
 3. Dinding/lantai/plafon per ruang: `SerasaRAB.takeoff` **per bangunan** (ruang, pita lantai dan `wall_pids` masing-masing, sampel 100 mm). Objek lain: dasar ukur dari tabel di cakupan.md. Tag muka viewport bukan alat ukur volume.
 
-Sumber SKP dan perubahan live pengguna dipertahankan; takeoff hanya inspeksi. Baca [metode SKP](references/skp-method.md) sebelum ekstraksi. Gunakan `SerasaRAB` (v2.6+); simpan hasil JSON lokal, bukan output panjang di chat. Periksa denah dan tampilan model, batas elevasi, tebal, material, bukaan dan bidang yang tidak dimodelkan. Nama material render tidak membuktikan bahan konstruksi.
+Sumber SKP dan perubahan live pengguna dipertahankan; takeoff hanya inspeksi. Baca [metode SKP](references/skp-method.md) sebelum ekstraksi. Gunakan `SerasaRAB` (v2.7+); simpan hasil JSON lokal, bukan output panjang di chat. Periksa denah dan tampilan model, batas elevasi, tebal, material, bukaan dan bidang yang tidak dimodelkan. Nama material render tidak membuktikan bahan konstruksi.
+
+**Model berkode Serasa** (atribut `serasa` dari plugin serasa-core, tier/gerbang G3): jangan takeoff ulang elemen yang sudah berkode. Jalankan `Serasa.sync` / `Serasa.q`, lalu pakai baris `tipe` / `tipe_bab` di input ([format input](references/input-format.md#kode-tipe-serasa-v27-serasa-core)). Takeoff `SerasaRAB` tetap untuk bidang per ruang (plester/acian/cat) dan objek yang belum berkode.
 
 ### 3. Rekonsiliasi kuantitas sebelum harga
 

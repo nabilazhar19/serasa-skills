@@ -66,3 +66,22 @@ Builder mendukung field berikut (opsional demi kompatibilitas input lama):
 - Flag hanya memberi warna H #FFD966 dan catatan di Audit E, tidak menghapus angka/harga. Flag tidak otomatis mendeteksi estimasi: agen harus mengklasifikasikan sumber. Catatan pilihan bahan saja memakai `audit_notes`, tidak menandai volume terukur.
 - Jangan gunakan nama teknis/internal ID dalam `room`, `ruang`, `note`, `spec` atau teks Audit. Simpan jejak teknis di register lokal terpisah.
 - Isi kosong dan pilihan bahan live milik pengguna tidak boleh dipulihkan dari JSON lama saat melanjutkan. Snapshot live dan patch adalah acuan; input builder untuk rebuild harus direkonsiliasi dulu.
+
+## Kode tipe Serasa (v2.7, serasa-core)
+
+Bila model memakai atribut `serasa` (kode, tipe, level, disiplin, ruang) dan ada Katalog Tipe Serasa, volume diambil dari
+kode tipe, bukan diketik:
+
+```jsonc
+"serasa": {"elements": "<02 Export>/model_elements.json", "katalog": "<02 Export>/katalog.json"},   // ditulis Serasa.sync
+"bab": [{"no": "III", "title": "Pekerjaan Struktur", "rows": [
+  {"type": "tipe", "komp": "K-1515/beton", "uraian": "Kolom - Beton", "ruang": "Kolom 15/15 dinding rumah", "where": {"ruang": "Rumah"}},
+  {"type": "tipe_bab"}]}]                      // semua komponen katalog yang bab-nya = bab ini
+```
+- `komp` = `<tipe>/<slug>` dari tab Komponen katalog; Spec = uraian AHS komponen (dropdown) atau kode analisa (Audit A otomatis
+  dari tab Analisa katalog). Volume = Σ ukur komponen × koef untuk semua elemen tipe itu yang cocok `where`
+  (nilai persis, daftar, atau `re:<regex>`; kunci: ruang, level, disiplin, kode).
+- `src` baris berisi daftar kode elemen (panel Sumber viewport). `vol` di baris = koreksi manual.
+- Ukur `kg` memakai BBS dari kolom `tulangan` tipe (`4P8 S6-200`), jadi besi RAB = BBS.
+- Elemen bukan solid: volume dari kotak batas dan H ditandai estimasi.
+- Rincian ukur dan rumus: `serasa-core/README.md` di repo, kode di `scripts/tipe_qty.py`.

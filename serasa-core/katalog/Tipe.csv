@@ -1,0 +1,32 @@
+kode,kategori,nama,susunan,tulangan,bbs,produk,harga_elemental,sat_elemental,asal,status,tgl_cek,catatan
+PD-BK40,pondasi,Pondasi batu kali menerus 40/25 h50,batu kali adukan 1:4 + pasir urug 10 cm,,,,,,2612_RPC,aktif,2026-12-10,di bawah semua dinding hebel
+PD-BK30,pondasi,Pondasi batu kali menerus 30/25 h40,batu kali adukan 1:4 + pasir urug 10 cm,,,,,,2612_RPC,aktif,2026-12-10,di bawah parapet teras
+SL-1520,struktur,Sloof 15/20,"beton K-225, bekisting papan pakai 5 kali",4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,rumah + sekat KM
+SL-1515,struktur,Sloof 15/15,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,"dapur, teras"
+SL-1525,struktur,Sloof 15/25,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,belakang dapur
+K-1515,struktur,Kolom praktis 15/15,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,dinding rumah dan dapur
+K-1515P,struktur,Kolom parapet 15/15 tempat tanam tiang C75,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,kaki tiang C75 ditanam 25 cm
+RB-1515,struktur,Ring balok 15/15,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,keliling + dapur datar
+RB-1015,struktur,Ring balok 10/15,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,atas sekat KM
+LT-1510,struktur,Latei 15/10,"beton K-225, tanam 15 cm tiap sisi",2P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,
+LT-1010,struktur,Latei 10/10,beton K-225,2P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,atas P3
+TC-2C75,struktur,"Tiang 2C75x1,0 rangkap celah 45 + klos","baja ringan C75 1,0 mm, klos tiap 60 cm, 4 sekrup/klos",,,,,,2612_RPC,aktif,2026-12-10,teras dan teras samping
+BC-2C75,struktur,"Balok C75 dobel boks 2C75x1,0","baja ringan C75 1,0 mm saling hadap, sekrup tiap 30 cm",,,,,,2612_RPC,aktif,2026-12-10,"tepi dapur, teras, bubungan"
+W-HB12,dinding,"Dinding hebel 12,5 cm aci langsung","bata ringan 12,5 + acian 2 muka + cat",,,,,,2612_RPC,aktif,2026-12-10,
+W-HB7,dinding,"Dinding hebel 7,5 cm aci langsung","bata ringan 7,5 + acian 2 muka + cat",,,,,,2612_RPC,aktif,2026-12-10,sekat KM
+W-BM,dinding,Pasangan bata merah 1/2 batu 1:4,bata merah + plester + acian,,,,,,2612_RPC,aktif,2026-12-10,"parapet, kaki meja dapur, trasram"
+R-AS,atap,Atap asbes gelombang 4 mm rangka C75,asbes gelombang kecil 4 mm + rafter C75 + reng omega,,,Djabesmen 105x180x4,,,2612_RPC,aktif,2026-12-10,permintaan klien
+RA-C75,rangka,"Rafter / kuda-kuda C75 0,75","baja ringan C75 0,75",,,,,,2612_RPC,aktif,2026-12-10,dicek QA ngambang
+RA-C75T10,rangka,"Rafter C75 1,0 mm","baja ringan C75 1,0",,,,,,2612_RPC,aktif,2026-12-10,sisi dapur
+RA-STRAP,rangka,"Ikatan angin strap 30x1,5",pelat strip galvanis,,,,,,2612_RPC,aktif,2026-12-10,
+F-KR60,lantai,Keramik Platinum Santiago 60x60,plur 5 cm + spesi 2 cm + keramik 60x60,,,Platinum Santiago Rec Grey Matt 60x60,,,2612_RPC,aktif,2026-12-10,kamar mandi
+F-AC,lantai,Lantai plur 5 cm + acian halus,plur 5 cm + acian,,,,,,2612_RPC,aktif,2026-12-10,"kamar, teras, dapur, teras samping"
+KD-AT25,dinding,Keramik dinding Asia Tile Arena White 25x40,keramik 25x40 + perekat,,,Asia Tile Arena White Embossed,,,2612_RPC,aktif,2026-12-10,"shower, backsplash"
+MD-BT,perabot,Meja dapur beton 8 cm acian halus,beton 8 cm + besi 8-150 + acian,,,,,,2612_RPC,aktif,2026-12-10,
+P1,kusen,Pintu uPVC 90x210 abu tua,"kusen + daun uPVC, kunci",,,setara Vapely VFP01,1649000,unit,2612_RPC,aktif,2026-12-10,
+P3,kusen,Pintu KM uPVC 70x195 coklat jati,"kusen + daun uPVC, slot",,,setara Luminor SM-02,784000,unit,2612_RPC,aktif,2026-12-10,
+J1,kusen,Jendela aluminium 90x120,1 daun buka + 1 mati,,,,1132418,unit,2612_RPC,aktif,2026-12-10,
+J2,kusen,Jendela aluminium 120x120,1 daun buka + 1 mati,,,,1361032,unit,2612_RPC,aktif,2026-12-10,
+J3a,kusen,Jendela aluminium 134x60,1 daun buka + 1 mati,,,,955314,unit,2612_RPC,aktif,2026-12-10,
+J3b,kusen,Jendela aluminium 180x60,1 daun buka + 1 mati,,,,1133824,unit,2612_RPC,aktif,2026-12-10,
+BV,kusen,Ventilasi nako 70x40,"kaca nako 5 mm, kusen aluminium",,,,350946,unit,2612_RPC,aktif,2026-12-10,

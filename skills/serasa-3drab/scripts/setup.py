@@ -22,7 +22,7 @@ Tanpa library tambahan selain Python 3.8+.
 import argparse, glob, json, os, shutil, subprocess, sys, time
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "2.6"
+VERSION = "2.7"
 DEPS = {"googleapiclient": "google-api-python-client", "google.oauth2": "google-auth"}
 SKIP = {"__pycache__", "state.json", "server.log", ".DS_Store"}
 WIN = os.name == "nt"
@@ -77,7 +77,7 @@ def install_home(dst, dry):
     if dry: return f"akan disalin ke {dst}"
     n = copy_tree(os.path.join(SKILL, "viewport"), os.path.join(dst, "viewport"))
     os.makedirs(os.path.join(dst, "scripts"), exist_ok=True)
-    for f in ("build_rab.py", "setup.py", "skp_extract.rb"):
+    for f in ("build_rab.py", "tipe_qty.py", "setup.py", "skp_extract.rb"):
         s = os.path.join(SKILL, "scripts", f)
         if os.path.exists(s): shutil.copy2(s, os.path.join(dst, "scripts", f)); n += 1
     # file kode tambahan yang bukan bagian versi resmi (mis. tambalan agen) dinonaktifkan, tidak dihapus

@@ -1,4 +1,4 @@
-# skp_extract.rb - Serasa RAB: ekstraksi kuantitas dari model SketchUp + jembatan ke Viewport RAB (v2.6)
+# skp_extract.rb - Serasa RAB: ekstraksi kuantitas dari model SketchUp + jembatan ke Viewport RAB (v2.7)
 #
 # Pemasangan (sekali per komputer; Mac & Windows, semua versi SketchUp):
 #   load "<folder skill>/scripts/skp_extract.rb"; SerasaRAB.install_plugin
@@ -16,7 +16,7 @@ require 'fileutils'
 require 'open3'
 
 module SerasaRAB
-  VERSION = '2.6'
+  VERSION = '2.7'
   SRC = File.expand_path(__FILE__) rescue nil
   WIN = (Sketchup.platform == :platform_win rescue RUBY_PLATFORM =~ /mswin|mingw/)
   module_function
@@ -456,6 +456,12 @@ module SerasaRAB
     [faces.transform_values { |h| h.transform_values { |v| v.round(3) } }, (vol / 1e9).round(4), closed, (edges / 1000).round(2), layers.uniq]
   end
 
+  # atribut kode tipe Serasa (serasa-core): {kode, tipe, level, disiplin, ruang, lod, rev} atau nil
+  def serasa_attr(e)
+    d = e.attribute_dictionary('serasa'); return nil unless d
+    h = {}; d.each_pair { |k, v| h[k] = v }; h
+  end
+
   def inv_size(bb)
     s = [bb.width, bb.height, bb.depth].map { |v| mm(v).round }
     [s.max(2), s.min].flatten
@@ -472,7 +478,7 @@ module SerasaRAB
       bb = r.bounds
       o = { id: r.persistent_id.to_s, pid: r.persistent_id, name: r.definition.name, layer: r.layer.name, skip: skip,
             bbox: [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z].map { |v| mm(v).round }, size: inv_size(bb),
-            closed: closed, volume_m3: vol, faces: faces, edges_m: edges, parts: [] }
+            closed: closed, volume_m3: vol, faces: faces, edges_m: edges, parts: [], serasa: serasa_attr(r) }
       # isi bertingkat, dikelompokkan per definisi (mis. 1.236 modul roster = satu baris dengan count)
       groups = {}
       walk = lambda { |e, tr, dep|
@@ -484,6 +490,8 @@ module SerasaRAB
           g = groups[k] ||= { id: "#{r.persistent_id}>#{c.definition.name}", name: c.definition.name, depth: dep, count: 0, layers: [],
                               unit_size: inv_size(c.definition.bounds), faces: Hash.new { |h, kk| h[kk] = Hash.new(0.0) }, volume_m3: 0.0, edges_m: 0.0, closed: true }
           g[:count] += 1; g[:layers] |= [c.layer.name]
+          (g[:kode] ||= []) << c.get_attribute('serasa', 'kode') if c.get_attribute('serasa', 'kode')
+          g[:tipe] = (g[:tipe] || []) | [c.get_attribute('serasa', 'tipe')] if c.get_attribute('serasa', 'tipe')
           f, v, cl, ed, fl = inv_faces(walk_leaves(c, tw, c.material || e.material, '', []))
           f.each { |mn, h| h.each { |cls, a| g[:faces][mn][cls] += a } }
           g[:volume_m3] += v; g[:edges_m] += ed; g[:closed] &&= cl; g[:layers] |= fl
