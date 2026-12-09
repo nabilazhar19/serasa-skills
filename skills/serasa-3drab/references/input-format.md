@@ -67,7 +67,9 @@ Builder mendukung field berikut (opsional demi kompatibilitas input lama):
 - Jangan gunakan nama teknis/internal ID dalam `room`, `ruang`, `note`, `spec` atau teks Audit. Simpan jejak teknis di register lokal terpisah.
 - Isi kosong dan pilihan bahan live milik pengguna tidak boleh dipulihkan dari JSON lama saat melanjutkan. Snapshot live dan patch adalah acuan; input builder untuk rebuild harus direkonsiliasi dulu.
 
-## Kode tipe Serasa (v2.7+, serasa-core; v2.8: kolom dim + bbs ringkas)
+## Kode tipe Serasa (v2.7, serasa-core)
+
+v2.8: kolom `dim` + `bbs` ringkas di tab Tipe, kolom `baris` (elemen|ruang) di tab Komponen, atribut `lokasi`.
 
 Bila model memakai atribut `serasa` (kode, tipe, level, disiplin, ruang) dan ada Katalog Tipe Serasa, volume diambil dari
 kode tipe, bukan diketik:
