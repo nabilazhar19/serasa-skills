@@ -155,10 +155,14 @@ module Serasa
     @cfgs ||= {}
     key = model.path.to_s
     @cfgs.delete(key) if reload
+    hit = @cfgs[key]
+    # serasa.json diubah di luar SketchUp (mis. clash_ignore baru) -> baca ulang, jangan pakai cache lama
+    @cfgs.delete(key) if hit && hit['_path'] && (File.mtime(hit['_path']).to_f rescue 0) != hit['_mtime']
     @cfgs[key] ||= begin
       p = config_path
       c = p ? JSON.parse(File.read(p)) : {}
       c['_path'] = p
+      c['_mtime'] = (File.mtime(p).to_f rescue nil) if p
       c
     end
   end

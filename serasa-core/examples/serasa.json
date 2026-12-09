@@ -71,6 +71,10 @@
   "skip_tags": "_3dw|ANOT|GRID|KONTUR|Furnitur|Sanitari|Vegetasi|Orang|Mobil",
   "clash_disiplin": "STR|ARS",
   "clash_ignore": [
+   ["K-*", "RB-*"],
+   ["K-*", "LT-*"],
+   ["RB-*", "RB-*"],
+   ["LT-*", "LT-*"],
    [
     "W-*",
     "K-*"

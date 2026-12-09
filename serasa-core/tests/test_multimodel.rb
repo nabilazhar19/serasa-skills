@@ -29,3 +29,7 @@ Serasa.at(a, owner: 'x').save
 ok(!File.exist?(Serasa.lock_path(a)), 'kunci sementara dilepas')
 mb = Serasa.model_for(b, open: true)
 ok(mb.path == b && Sketchup.active_model.path == b, 'open: true mengaktifkan file')
+cfg = File.join(d, 'serasa.json'); File.write(cfg, JSON.generate(qa: { clash_ignore: [] }))
+ok(Serasa.config.dig('qa', 'clash_ignore') == [], 'config dibaca dari serasa.json')
+File.write(cfg, JSON.generate(qa: { clash_ignore: [['K-*', 'RB-*']] })); File.utime(Time.now + 5, Time.now + 5, cfg)
+ok(Serasa.config.dig('qa', 'clash_ignore') == [['K-*', 'RB-*']], 'serasa.json berubah -> config dibaca ulang tanpa reload manual')
