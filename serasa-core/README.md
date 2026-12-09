@@ -105,26 +105,21 @@ Kusen: tipe P1/J1/... punya komponen `unit` (analisa kusen tab Analisa) dengan k
 cukup `{"type":"tipe_bab"}` (pengganti `{"type":"openings"}`): satu baris per bukaan, kolom ruang dari atribut `lokasi`
 (mis. `Kamar > Teras`), lalu `ruang`, lalu nama objek. `baris: ruang` = satu baris per lokasi.
 
-## Beberapa model sekaligus (v0.2)
-Fungsi Serasa memakai model yang ditunjuk lewat path, bukan jendela yang sedang aktif, jadi dua thread bisa kerja di dua SKP
-yang terbuka bersamaan (macOS: tiap file satu jendela).
+## Giliran antar-thread: path eksplisit + kunci per file (v0.2)
 ```ruby
-Serasa.models_info                                             # model terbuka + status kunci
 rpc = Serasa.at('/…/RPC 3x8 Alt3.skp', owner: 'thread RAB')    # owner = nama thread, WAJIB diisi
 rpc.sync(push: false); rpc.q('ringkas'); rpc.qa('G3'); rpc.assign(rules, dry: false); rpc.save
-Serasa.on('/…/CL House.skp', owner: 'thread CL', write: true) { |m| … }   # blok; m = model itu
+Serasa.on('/…/RPC 3x8 Alt3.skp', owner: 'thread DED', write: true) { |m| … }   # blok; m = model itu
 Serasa.lock('/…/RPC 3x8 Alt3.skp', 'thread DED', 90)          # kunci panjang lintas panggilan (menit)
 Serasa.unlock('/…/RPC 3x8 Alt3.skp', 'thread DED')
 ```
-- Operasi tulis (`set assign clear init_project qa save`) HANYA di model yang jendelanya aktif: SketchUp terbukti crash
-  saat geometri dibuat di model tidak aktif (2026-12-10). Plugin menolak dengan pesan; aktifkan jendelanya dulu.
-  Baca (`q`, `sync`, `models_info`) boleh di model mana pun. Paralel aman = beberapa thread membaca, satu thread menulis.
-- Operasi tulis lewat `at`/`on` otomatis mengunci file selama operasi
+- `at`/`on` hanya bekerja bila model AKTIF adalah file itu; kalau bukan, ditolak dengan pesan (`open: true` di macOS
+  membuka/mengaktifkan file dulu). Model yang tidak aktif tidak pernah disentuh: membangun geometri atau memanggil objek
+  model yang tidak aktif/sudah ditutup membuat SketchUp crash (2026-12-10). Jadi satu SketchUp = satu thread pada satu waktu;
+  "paralel" = antre lewat kunci, atau thread lain bekerja offline (`serasa_sync.py`, katalog, skrip).
+- Operasi `set assign clear init_project qa sync save` lewat `at`/`on` mengunci file selama operasi
   (`.<nama>.serasa.lock` di samping SKP, kedaluwarsa 30 menit). Owner lain ditolak dengan pesan siapa yang memegang.
-  `q` dan baca lain tidak mengunci.
-- File yang belum terbuka ditolak; `open: true` membukanya di jendela baru (macOS saja; di Windows SketchUp hanya
-  satu model, jadi paralel berarti dua SketchUp atau bergantian).
-- Konfigurasi `serasa.json` di-cache per model. Ekspor mesh dan screenshot QA memakai model konteks.
+- Konfigurasi `serasa.json` di-cache per file.
 
 ## Dashboard
 `snapshot.json` = `{savedAt, dash, rab, rabSummary, bbs, bbsFull, model}` (format dashboard RPC). `dash` dan `model` dibawa

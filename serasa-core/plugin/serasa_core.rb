@@ -32,48 +32,47 @@ module Serasa
   # ------------------------------------------------------------------ konfigurasi proyek
   # serasa.json: {proyek, kode, tier, gerbang, export_dir, levels:[{kode:"L+000", z:0}], grid:{x:[["1",0],..], y:[["A",0],..]} (cm),
   #               katalog:{sheet_id, cache}, rab:{input, spreadsheet, tab, creds}, luasan:{...}, qa:{...}, dashboard:{...}}
-  # ------------------------------------------------------------------ banyak model terbuka (paralel) + kunci per file
-  # Semua fungsi memakai `model`: model konteks dari Serasa.on/at (dicari lewat path file), bukan jendela yang sedang aktif.
+  # ------------------------------------------------------------------ path eksplisit + kunci per file (giliran antar-thread)
+  # Serasa.on/at memastikan model AKTIF adalah file yang dimaksud (path), lalu mengunci file itu untuk operasi tulis.
+  # Model yang tidak aktif tidak pernah disentuh (crash SketchUp 2026-12-10). Satu SketchUp = satu thread menulis.
   #   Serasa.at('/…/A.skp', owner: 'thread RAB').sync(push: false)      # sekali pakai, kunci otomatis untuk operasi tulis
   #   Serasa.on('/…/B.skp', owner: 'thread DED', write: true) { |m| … }  # blok
   #   Serasa.lock('/…/A.skp', 'thread RAB', 60) … Serasa.unlock('/…/A.skp', 'thread RAB')   # kunci panjang lintas panggilan
   # Tanpa Serasa.on/at -> Sketchup.active_model (perilaku lama, satu model).
-  WRITE_OPS = %i[set assign clear init_project qa save].freeze   # sync hanya membaca model (tulis file ekspor)
+  WRITE_OPS = %i[set assign clear init_project qa sync save].freeze
   LOCK_TTL_MIN = 30
 
   def model; @ctx || Sketchup.active_model; end
 
-  def open_models
-    ObjectSpace.each_object(Sketchup::Model).select { |m| (m.respond_to?(:valid?) ? m.valid? : true) rescue false }
+  # Tidak memakai ObjectSpace / daftar model: menyentuh objek Model yang sudah ditutup membuat SketchUp crash (2026-12-10).
+  # Satu-satunya model yang disentuh = Sketchup.active_model; path dipakai untuk memastikan itu model yang benar.
+  def same_file?(m, file)
+    p = (m.path.to_s rescue '')
+    !p.empty? && File.expand_path(p) == File.expand_path(file.to_s)
   end
 
-  def find_model(file)
-    f = File.expand_path(file.to_s)
-    open_models.find { |m| !m.path.to_s.empty? && File.expand_path(m.path) == f }
-  end
-
-  # model untuk path; open: true membuka file bila belum terbuka (macOS: jendela baru; Windows menutup model aktif -> ditolak)
+  # model aktif bila path-nya cocok; open: true (macOS) membuka/mengaktifkan file itu dulu
   def model_for(file, open: false)
-    m = find_model(file)
-    return m if m
+    m = Sketchup.active_model
+    return m if m && same_file?(m, file)
     raise "file tidak ada: #{file}" unless File.file?(file.to_s)
-    raise "model belum terbuka: #{File.basename(file)} (buka dulu, atau open: true di macOS)" unless open && !WIN
-    Sketchup.open_file(File.expand_path(file))
-    find_model(file) or raise "gagal membuka #{file}"
+    unless open && !WIN
+      raise "#{File.basename(file.to_s)} bukan model aktif (aktif: #{File.basename((m.path.to_s rescue '').to_s)}). " \
+            'Aktifkan jendelanya dulu, atau open: true di macOS.'
+    end
+    Sketchup.open_file(File.expand_path(file.to_s))
+    m = Sketchup.active_model
+    same_file?(m, file) ? m : raise("gagal mengaktifkan #{file}")
   end
 
   def models_info
-    open_models.map { |m| { file: m.path.to_s, aktif: m == Sketchup.active_model, kunci: lock_info(m.path.to_s) } }
+    m = Sketchup.active_model
+    p = (m.path.to_s rescue '')
+    [{ file: p, aktif: true, kunci: lock_info(p) }]
   end
 
   def on(file, owner: nil, write: false, open: false)
     m = file ? model_for(file, open: open) : Sketchup.active_model
-    # SketchUp bisa crash bila geometri/operasi dibuat di model yang jendelanya tidak aktif (kejadian 2026-12-10):
-    # operasi tulis hanya di model aktif. Baca (q, sync, models_info) boleh di model mana pun.
-    if write && m != Sketchup.active_model
-      raise "#{File.basename(m.path.to_s)} bukan jendela aktif. Operasi tulis hanya di model aktif (SketchUp bisa crash). " \
-            "Aktifkan jendelanya dulu (klik / Sketchup.open_file path), lalu ulangi."
-    end
     took = write && !m.path.to_s.empty? ? lock!(m.path, owner || "pid #{Process.pid}", LOCK_TTL_MIN, temp: true) : false
     prev = @ctx; @ctx = m
     begin
