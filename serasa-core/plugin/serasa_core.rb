@@ -32,7 +32,102 @@ module Serasa
   # ------------------------------------------------------------------ konfigurasi proyek
   # serasa.json: {proyek, kode, tier, gerbang, export_dir, levels:[{kode:"L+000", z:0}], grid:{x:[["1",0],..], y:[["A",0],..]} (cm),
   #               katalog:{sheet_id, cache}, rab:{input, spreadsheet, tab, creds}, luasan:{...}, qa:{...}, dashboard:{...}}
-  def model; Sketchup.active_model; end
+  # ------------------------------------------------------------------ banyak model terbuka (paralel) + kunci per file
+  # Semua fungsi memakai `model`: model konteks dari Serasa.on/at (dicari lewat path file), bukan jendela yang sedang aktif.
+  #   Serasa.at('/…/A.skp', owner: 'thread RAB').sync(push: false)      # sekali pakai, kunci otomatis untuk operasi tulis
+  #   Serasa.on('/…/B.skp', owner: 'thread DED', write: true) { |m| … }  # blok
+  #   Serasa.lock('/…/A.skp', 'thread RAB', 60) … Serasa.unlock('/…/A.skp', 'thread RAB')   # kunci panjang lintas panggilan
+  # Tanpa Serasa.on/at -> Sketchup.active_model (perilaku lama, satu model).
+  WRITE_OPS = %i[set assign clear init_project qa sync save].freeze
+  LOCK_TTL_MIN = 30
+
+  def model; @ctx || Sketchup.active_model; end
+
+  def open_models
+    ObjectSpace.each_object(Sketchup::Model).select { |m| (m.respond_to?(:valid?) ? m.valid? : true) rescue false }
+  end
+
+  def find_model(file)
+    f = File.expand_path(file.to_s)
+    open_models.find { |m| !m.path.to_s.empty? && File.expand_path(m.path) == f }
+  end
+
+  # model untuk path; open: true membuka file bila belum terbuka (macOS: jendela baru; Windows menutup model aktif -> ditolak)
+  def model_for(file, open: false)
+    m = find_model(file)
+    return m if m
+    raise "file tidak ada: #{file}" unless File.file?(file.to_s)
+    raise "model belum terbuka: #{File.basename(file)} (buka dulu, atau open: true di macOS)" unless open && !WIN
+    Sketchup.open_file(File.expand_path(file))
+    find_model(file) or raise "gagal membuka #{file}"
+  end
+
+  def models_info
+    open_models.map { |m| { file: m.path.to_s, aktif: m == Sketchup.active_model, kunci: lock_info(m.path.to_s) } }
+  end
+
+  def on(file, owner: nil, write: false, open: false)
+    m = file ? model_for(file, open: open) : Sketchup.active_model
+    took = write && !m.path.to_s.empty? ? lock!(m.path, owner || "pid #{Process.pid}", LOCK_TTL_MIN, temp: true) : false
+    prev = @ctx; @ctx = m
+    begin
+      yield m
+    ensure
+      @ctx = prev
+      unlock(m.path, owner || "pid #{Process.pid}") if took == :temp
+    end
+  end
+
+  class Target
+    def initialize(file, owner, open) @f, @o, @op = file, owner, open end
+    def method_missing(name, *a, **k, &b)
+      return super unless Serasa.respond_to?(name)
+      Serasa.on(@f, owner: @o, write: WRITE_OPS.include?(name), open: @op) { k.empty? ? Serasa.send(name, *a, &b) : Serasa.send(name, *a, **k, &b) }
+    end
+    def respond_to_missing?(n, p = false) Serasa.respond_to?(n) || super end
+  end
+
+  def at(file, owner: nil, open: false) Target.new(file, owner, open) end
+
+  def lock_path(skp) File.join(File.dirname(skp), ".#{File.basename(skp, '.*')}.serasa.lock") end
+
+  def lock_info(skp)
+    return nil if skp.to_s.empty?
+    j = JSON.parse(File.read(lock_path(skp))) rescue nil
+    return nil unless j
+    j['kedaluwarsa'] = Time.now.to_i > j['until'].to_i
+    j
+  end
+
+  # kunci file SKP: gagal bila dipegang owner lain dan belum kedaluwarsa. Hasil :temp (dibuat untuk satu operasi) / :held / true
+  def lock!(skp, owner, ttl_min = LOCK_TTL_MIN, temp: false)
+    i = lock_info(skp)
+    if i && !i['kedaluwarsa'] && i['owner'] != owner
+      raise "#{File.basename(skp)} sedang dipakai '#{i['owner']}' sejak #{i['since']} (sampai #{Time.at(i['until'].to_i).strftime('%H:%M')}). Tunggu, atau Serasa.unlock(path, '#{i['owner']}') bila sesi itu sudah selesai."
+    end
+    return :held if i && !i['kedaluwarsa'] && i['owner'] == owner && temp
+    File.write(lock_path(skp), JSON.generate(owner: owner, since: Time.now.strftime('%Y-%m-%d %H:%M'), until: Time.now.to_i + ttl_min * 60,
+                                             pid: Process.pid, file: File.basename(skp)))
+    temp ? :temp : true
+  end
+
+  def lock(skp, owner, ttl_min = 60)
+    lock!(File.expand_path(skp), owner, ttl_min) && "#{File.basename(skp)} dikunci untuk '#{owner}' #{ttl_min} menit"
+  end
+
+  def unlock(skp, owner = nil)
+    i = lock_info(skp)
+    return 'tidak terkunci' unless i
+    return "dikunci '#{i['owner']}', bukan '#{owner}'" if owner && i['owner'] != owner && !i['kedaluwarsa']
+    File.delete(lock_path(skp)) rescue nil
+    "#{File.basename(skp)} dibuka kuncinya"
+  end
+
+  def save
+    m = model
+    return 'model belum punya path' if m.path.to_s.empty?
+    m.save ? "tersimpan: #{File.basename(m.path)}" : 'gagal simpan'
+  end
 
   def config_path(m = model)
     p = m.get_attribute('serasa_project', 'config')
@@ -52,8 +147,10 @@ module Serasa
   end
 
   def config(reload = false)
-    @cfg = nil if reload
-    @cfg ||= begin
+    @cfgs ||= {}
+    key = model.path.to_s
+    @cfgs.delete(key) if reload
+    @cfgs[key] ||= begin
       p = config_path
       c = p ? JSON.parse(File.read(p)) : {}
       c['_path'] = p
@@ -529,7 +626,7 @@ module Serasa
     module_function
 
     def run(out_path, skip = nil)
-      m = Sketchup.active_model
+      m = Serasa.model
       @b = {}; @skip = skip
       walk(m.entities, Geom::Transformation.new, nil, nil)
       meshes = @b.values
@@ -636,6 +733,7 @@ unless $serasa_core_menu
   sub.add_item('Sync tanpa push Sheet') { UI.messagebox(Serasa.sync(push: false)) }
   sub.add_item('QA G3') { UI.messagebox(Serasa.qa('G3')) }
   sub.add_item('Ringkasan kode') { UI.messagebox(Serasa.q('ringkas')) }
+  sub.add_item('Model terbuka & kunci') { UI.messagebox(Serasa.models_info.map { |x| "#{File.basename(x[:file])}#{x[:aktif] ? ' (aktif)' : ''}: #{x[:kunci] ? x[:kunci]['owner'] : 'bebas'}" }.join("\n")) }
   sub.add_item("Tentang (v#{Serasa::VERSION})") { UI.messagebox("Serasa #{Serasa::VERSION}\nkonfigurasi: #{Serasa.config_path || 'belum'}") }
 end
 "Serasa #{Serasa::VERSION} loaded"
