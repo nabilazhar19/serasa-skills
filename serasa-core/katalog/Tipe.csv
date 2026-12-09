@@ -8,8 +8,8 @@ K-1515,struktur,Kolom praktis 15/15,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,20
 K-1515P,struktur,Kolom parapet 15/15 tempat tanam tiang C75,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,kaki tiang C75 ditanam 25 cm
 RB-1515,struktur,Ring balok 15/15,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,keliling + dapur datar
 RB-1015,struktur,Ring balok 10/15,beton K-225,4P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,atas sekat KM
-LT-1510,struktur,Latei 15/10,"beton K-225, tanam 15 cm tiap sisi",2P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,
-LT-1010,struktur,Latei 10/10,beton K-225,2P8 S6-200,,,,,2612_RPC,aktif,2026-12-10,atas P3
+LT-1510,struktur,Latei 15/10,"beton K-225, tanam 15 cm tiap sisi",2P8,,,,,2612_RPC,aktif,2026-12-10,
+LT-1010,struktur,Latei 10/10,beton K-225,2P8,,,,,2612_RPC,aktif,2026-12-10,atas P3
 TC-2C75,struktur,"Tiang 2C75x1,0 rangkap celah 45 + klos","baja ringan C75 1,0 mm, klos tiap 60 cm, 4 sekrup/klos",,,,,,2612_RPC,aktif,2026-12-10,teras dan teras samping
 BC-2C75,struktur,"Balok C75 dobel boks 2C75x1,0","baja ringan C75 1,0 mm saling hadap, sekrup tiap 30 cm",,,,,,2612_RPC,aktif,2026-12-10,"tepi dapur, teras, bubungan"
 W-HB12,dinding,"Dinding hebel 12,5 cm aci langsung","bata ringan 12,5 + acian 2 muka + cat",,,,,,2612_RPC,aktif,2026-12-10,
