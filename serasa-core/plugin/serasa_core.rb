@@ -38,7 +38,7 @@ module Serasa
   #   Serasa.on('/…/B.skp', owner: 'thread DED', write: true) { |m| … }  # blok
   #   Serasa.lock('/…/A.skp', 'thread RAB', 60) … Serasa.unlock('/…/A.skp', 'thread RAB')   # kunci panjang lintas panggilan
   # Tanpa Serasa.on/at -> Sketchup.active_model (perilaku lama, satu model).
-  WRITE_OPS = %i[set assign clear init_project qa sync save].freeze
+  WRITE_OPS = %i[set assign clear init_project qa save].freeze   # sync hanya membaca model (tulis file ekspor)
   LOCK_TTL_MIN = 30
 
   def model; @ctx || Sketchup.active_model; end
@@ -68,6 +68,12 @@ module Serasa
 
   def on(file, owner: nil, write: false, open: false)
     m = file ? model_for(file, open: open) : Sketchup.active_model
+    # SketchUp bisa crash bila geometri/operasi dibuat di model yang jendelanya tidak aktif (kejadian 2026-12-10):
+    # operasi tulis hanya di model aktif. Baca (q, sync, models_info) boleh di model mana pun.
+    if write && m != Sketchup.active_model
+      raise "#{File.basename(m.path.to_s)} bukan jendela aktif. Operasi tulis hanya di model aktif (SketchUp bisa crash). " \
+            "Aktifkan jendelanya dulu (klik / Sketchup.open_file path), lalu ulangi."
+    end
     took = write && !m.path.to_s.empty? ? lock!(m.path, owner || "pid #{Process.pid}", LOCK_TTL_MIN, temp: true) : false
     prev = @ctx; @ctx = m
     begin

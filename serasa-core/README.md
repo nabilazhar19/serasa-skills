@@ -116,7 +116,10 @@ Serasa.on('/…/CL House.skp', owner: 'thread CL', write: true) { |m| … }   # 
 Serasa.lock('/…/RPC 3x8 Alt3.skp', 'thread DED', 90)          # kunci panjang lintas panggilan (menit)
 Serasa.unlock('/…/RPC 3x8 Alt3.skp', 'thread DED')
 ```
-- Operasi tulis (`set assign clear init_project qa sync save`) lewat `at`/`on` otomatis mengunci file selama operasi
+- Operasi tulis (`set assign clear init_project qa save`) HANYA di model yang jendelanya aktif: SketchUp terbukti crash
+  saat geometri dibuat di model tidak aktif (2026-12-10). Plugin menolak dengan pesan; aktifkan jendelanya dulu.
+  Baca (`q`, `sync`, `models_info`) boleh di model mana pun. Paralel aman = beberapa thread membaca, satu thread menulis.
+- Operasi tulis lewat `at`/`on` otomatis mengunci file selama operasi
   (`.<nama>.serasa.lock` di samping SKP, kedaluwarsa 30 menit). Owner lain ditolak dengan pesan siapa yang memegang.
   `q` dan baca lain tidak mengunci.
 - File yang belum terbuka ditolak; `open: true` membukanya di jendela baru (macOS saja; di Windows SketchUp hanya
