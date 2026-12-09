@@ -51,6 +51,7 @@ Menyalin plugin ke folder Plugins SketchUp, `scripts/*.py` ke `<SerasaRAB>/core/
 | level | L+<cm> | L+000 |
 | disiplin | ARS, STR, MEP, SITE | STR |
 | ruang | ruang / lokasi (dipakai filter baris RAB) | Rumah |
+| lokasi | keterangan lokasi di baris RAB (kusen: arah bukaan) | Kamar > Teras |
 | lod | 100–350 | 300 |
 | rev | revisi terakhir | R-001 |
 | n | jumlah (opsional, default 1) | 1 |
@@ -100,8 +101,9 @@ proyek menimpa katalog, mis. `"0.3*a"` bekisting kolom 2 muka karena 2 muka lain
 Contoh aturan atribut RPC: `examples/rpc_assign_rules.rb`.
 Sync menulis `rab_input.json` = input proyek + pointer `serasa.elements` / `serasa.katalog`.
 
-Kusen: tipe P1/J1/... punya komponen `unit` (analisa kusen tab Analisa); bab kusen bisa pakai `{"type":"tipe_bab"}`
-menggantikan `{"type":"openings"}` supaya jumlah unit dari model.
+Kusen: tipe P1/J1/... punya komponen `unit` (analisa kusen tab Analisa) dengan kolom `baris` = `elemen`, jadi bab kusen
+cukup `{"type":"tipe_bab"}` (pengganti `{"type":"openings"}`): satu baris per bukaan, kolom ruang dari atribut `lokasi`
+(mis. `Kamar > Teras`), lalu `ruang`, lalu nama objek. `baris: ruang` = satu baris per lokasi.
 
 ## Dashboard
 `snapshot.json` = `{savedAt, dash, rab, rabSummary, bbs, bbsFull, model}` (format dashboard RPC). `dash` dan `model` dibawa

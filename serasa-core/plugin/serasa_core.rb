@@ -22,7 +22,7 @@ module Serasa
   VERSION = '0.2'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
-  KEYS = %w[kode tipe level disiplin ruang lod rev n].freeze
+  KEYS = %w[kode tipe level disiplin ruang lokasi lod rev n].freeze
   IN = 0.0254 # inci -> m
   WIN = (Sketchup.platform == :platform_win rescue RUBY_PLATFORM =~ /mswin|mingw/)
   DEFAULT_SKIP = /_3dw|ANOT|GRID|KONTUR|Furnitur|Sanitari|Vegetasi|Orang|Mobil|Section/i
@@ -171,7 +171,7 @@ module Serasa
     axis = [c0, c1].map { |q| Geom::Point3d.new(*q).transform(tr).to_a.map { |v| (v * 2.54).round(1) } }
     vol = solid_vol(e, tr)
     {
-      'kode' => a['kode'], 'tipe' => a['tipe'], 'level' => a['level'], 'disiplin' => a['disiplin'], 'ruang' => a['ruang'],
+      'kode' => a['kode'], 'tipe' => a['tipe'], 'level' => a['level'], 'disiplin' => a['disiplin'], 'ruang' => a['ruang'], 'lokasi' => a['lokasi'],
       'lod' => a['lod'], 'rev' => a['rev'], 'n' => (a['n'] || 1), 'induk' => pkode,
       'pid' => e.persistent_id, 'nama' => label(e), 'tag' => (e.layer ? e.layer.name : 'Untagged'),
       'vol' => vol ? vol.round(5) : nil, 'dims' => dims, 'hz' => (wb.depth * IN).round(4),

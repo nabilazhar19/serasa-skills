@@ -149,4 +149,15 @@ class TipeTests(unittest.TestCase):
         self.assertEqual(r['beda'][0]['model'], '15x13.8')
         self.assertEqual(r['per_tipe']['K15']['beda'], 1)
 
+    def test_tipe_bab_baris_elemen(self):
+        kat = {'tipe': {'J2': {'kode': 'J2', 'nama': 'Jendela 120x120'}},
+               'komponen': [{'tipe': 'J2', 'slug': 'unit', 'bab': 'V', 'pekerjaan': 'Jendela', 'uraian_ahs': 'Jendela', 'ukur': 'unit', 'sat': 'unit', 'baris': 'elemen'}]}
+        el = [{'kode': 'J2-L000-B2', 'tipe': 'J2', 'lokasi': 'Kamar > Samping Kanan', 'dims': [1.2, 1.2, 0.05]},
+              {'kode': 'J2-L000-B1', 'tipe': 'J2', 'ruang': 'Kamar > Teras Samping', 'dims': [1.2, 1.2, 0.05]}]
+        spec = {'project': {'title': 'Uji', 'tab': 'RAB'}, 'walls': [], 'openings': [], 'audit': [], 'wall_specs': {},
+                'serasa': {'elements': el, 'katalog': kat}, 'bab': [{'no': 'V', 'title': 'Kusen', 'rows': [{'type': 'tipe_bab'}]}]}
+        b = Builder(spec, Ahs([{'u': 'Jendela', 's': 'unit', 'h': 1000, 'c': 'J'}])).build()
+        rows = [r['c'] for r in b.rows if r['k'] == 'ahs']
+        self.assertEqual([(c[2], c[7]) for c in rows], [('Kamar > Teras Samping', 1.0), ('Kamar > Samping Kanan', 1.0)])
+
 if __name__=='__main__': unittest.main()

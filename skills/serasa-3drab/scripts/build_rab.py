@@ -229,11 +229,23 @@ class Builder:
             self.rows[-1]["quantity_note"] = "Sebagian elemen bukan solid; volume dari kotak batas. Rapikan solid di SKP."
 
     def tipe_bab(self, no, it):
-        """semua komponen katalog yang bab-nya = bab ini, satu baris per komponen (urut kolom 'urut')"""
+        """semua komponen katalog yang bab-nya = bab ini, satu baris per komponen (urut kolom 'urut').
+        Kolom komponen `baris` = elemen | ruang: satu baris per elemen / per lokasi (atribut lokasi, ruang, atau nama)."""
         cs = [c for c in self.tipe.k["komponen"] if str(c.get("bab", "")).strip() == str(it.get("bab", no))
               and any(e.get("tipe") == c["tipe"] for e in self.tipe.el)]
+        import tipe_qty
         for c in sorted(cs, key=lambda c: (tipe_qty_num(c.get("urut")), c.get("pekerjaan", ""), c["tipe"])):
-            self.tipe_row({"komp": c["id"], "where": it.get("where")})
+            mode = str(c.get("baris") or it.get("baris") or "").strip().lower()
+            if mode in ("elemen", "ruang"):                  # kusen dll.: satu baris per elemen / per ruang, ruang = lokasi elemen
+                els = [e for e in self.tipe.el if e.get("tipe") == c["tipe"] and tipe_qty._match(e, it.get("where"))]
+                groups = {}
+                for e in sorted(els, key=lambda e: str(e.get("kode"))):
+                    lok = e.get("lokasi") or e.get("ruang") or e.get("nama") or e.get("kode")
+                    groups.setdefault(e.get("kode") if mode == "elemen" else lok, (lok, []))[1].append(e.get("kode"))
+                for lok, kodes in groups.values():
+                    self.tipe_row({"komp": c["id"], "where": dict(it.get("where") or {}, kode=kodes), "ruang": lok})
+            else:
+                self.tipe_row({"komp": c["id"], "where": it.get("where")})
 
     def build(self):
         for bi, b in enumerate(self.spec["bab"]):
