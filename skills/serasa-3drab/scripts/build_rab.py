@@ -23,6 +23,8 @@ Pemakaian:
 Kode tipe Serasa (v3.1): input boleh punya "serasa": {"elements": "<project.json>", "katalog": "<katalog.json>"} dan baris
   {"type":"tipe","komp":"K15/beton","uraian":..,"ruang":..,"where":{"ruang":"Rumah"}} -> volume = jumlah ukur komponen semua
   elemen bertipe itu (lihat tipe_qty.py), atau {"type":"tipe_bab"} -> semua komponen katalog untuk bab ini.
+  (opsional "tipe": [..] = pakai komponen untuk tipe lain, "ukur": rumus proyek menimpa katalog,
+   "kurang": [{"tipe":..,"ukur":..,"where":..}] = potongan dari elemen tipe lain, mis. muka kolom di bidang dinding)
 --ahs (mode offline): JSON [{"u":uraian,"s":satuan,"h":harga,"c":kode}] atau CSV ekspor tab AHS. Mode push membaca AHS live.
 Locale Indonesia: argumen ';' dan desimal ','.
 """
@@ -202,14 +204,19 @@ class Builder:
         if kind == "ahs" and not ref and c.get("kode_ahs"):     # katalog tanpa uraian -> cari uraian dari kode AHS
             ref = next((u for u, a in self.ahs.by.items() if str(a.get("c", "")).strip() == str(c["kode_ahs"]).strip()), None)
             if not ref: raise KeyError(f"kode AHS '{c['kode_ahs']}' ({c['id']}) tidak ada di tab AHS")
+        if it.get("ukur"): c = dict(c, ukur=it["ukur"])          # rumus proyek menimpa rumus katalog (mis. bekisting 2 muka)
         vol, kodes, est = T.qty(c, it.get("where"), it.get("tipe"))
+        kurang = []
+        for d in it.get("kurang", []):                       # potongan dari elemen tipe lain (muka beton di bidang dinding, tumpangan)
+            v2, k2, _ = T.qty(dict(c, ukur=d["ukur"], koef=d.get("koef", 1.0)), d.get("where"), d["tipe"])
+            vol -= v2; kurang.append(f"- {tipe_qty.fmt(v2)} ({d['tipe'] if isinstance(d['tipe'], str) else '/'.join(d['tipe'])} {d['ukur']}, {len(k2)} elemen)")
         manual = "vol" in it
         if manual: vol = it["vol"]
         n = len(kodes)
         if not n and not manual:
             self.errors.append(f"PERINGATAN: komponen '{c['id']}' tidak punya elemen di model (where={it.get('where')})")
         lst = ", ".join(str(k) for k in kodes[:8]) + (f" +{n - 8}" if n > 8 else "")
-        self._src = {"kind": "manual" if manual else "tipe", "detail": f"{c['tipe']} · {c.get('ukur') or 'unit'} × {tipe_qty.fmt(c['koef'])} · {n} elemen: {lst}",
+        self._src = {"kind": "manual" if manual else "tipe", "detail": f"{c['tipe']} · {c.get('ukur') or 'unit'} × {tipe_qty.fmt(c['koef'])} · {n} elemen: {lst}" + (" " + " ".join(kurang) if kurang else ""),
                      "calc": f"= {tipe_qty.fmt(float(vol))} {c.get('sat', '')}", "kode": kodes}
         ur = ur if ur is not None else it.get("uraian") or c.get("pekerjaan", "")
         ruang = it.get("ruang") or c.get("ruang") or (self.tipe.k["tipe"].get(c["tipe"], {}).get("nama") or c["tipe"])

@@ -31,6 +31,7 @@ Menyalin plugin ke folder Plugins SketchUp, `scripts/*.py` ke `<SerasaRAB>/core/
    Serasa.assign(rules, dry: false)
    Serasa.set(Sketchup.active_model.selection.to_a, tipe: 'W-HB12', disiplin: 'ARS', ruang: 'Kamar')
    ```
+   Elemen di tag yang dimatikan dan objek yang di-hide tetap ikut (scene gambar kerja sering menyembunyikan pondasi/atap).
    Kode otomatis `<tipe>-<level>-<grid>` (mis. `K-1515-L000-A3`); level dari elevasi dasar elemen (`levels` di konfigurasi),
    grid dari as terdekat (`grid`). Kode ganda diberi akhiran `-2`, `-3`.
 3. `Serasa.sync` (atau menu). Opsi: `push: false` (hitung saja), `model3d: false`, `rebuild: true` (bangun ulang tab bila
@@ -83,6 +84,11 @@ Variabel rumus: `n vol a b c t hz up side dn kg` (m, m2, m3; a ≥ b ≥ c dimen
 {"type": "tipe_bab"}            // semua komponen katalog untuk bab ini (proyek baru)
 ```
 `where` menyaring elemen (nilai persis, daftar, atau `re:<regex>`). `vol` di baris = koreksi manual (menimpa model).
+Opsional per baris: `"tipe": [..]` (pakai komponen untuk beberapa tipe, mis. semua sloof dalam satu baris), `"ukur"` (rumus
+proyek menimpa katalog, mis. `"0.3*a"` bekisting kolom 2 muka karena 2 muka lain tertutup dinding), `"kurang": [{"tipe", "ukur",
+"where"}]` (potongan dari elemen tipe lain, mis. muka kolom/ring/latei di bidang dinding hebel yang dimodel menerus).
+`where` boleh memakai kunci elemen apa pun, termasuk `nama` (`{"nama": "re:^Trasram Bata 11"}`).
+Contoh aturan atribut RPC: `examples/rpc_assign_rules.rb`.
 Sync menulis `rab_input.json` = input proyek + pointer `serasa.elements` / `serasa.katalog`.
 
 ## Dashboard

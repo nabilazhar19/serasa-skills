@@ -105,15 +105,20 @@ module Serasa
     h = {}; d.each_pair { |k, v| h[k] = v }; h
   end
 
-  # yield (instance, transform dunia, rantai induk[nama], kode induk) untuk semua instance terlihat
-  def each_instance(ents = model.entities, tr = Geom::Transformation.new, chain = [], pkode = nil, &blk)
+  # yield (instance, transform dunia, rantai induk[nama], kode induk) untuk semua instance.
+  # Tag yang dimatikan dan objek yang di-hide tetap ikut: scene gambar kerja sering menyembunyikan pondasi, atap, MEP,
+  # dan isi RAB tidak boleh bergantung pada apa yang kebetulan terlihat saat sync. Atribut `serasa` yang menentukan.
+  # skip_hidden: true -> lewati objek yang di-hide (dipakai daftar tanpa_kode, supaya sisa alternatif tidak ikut).
+  # Argumen ke-5 blok = tag efektif (tag sendiri, atau tag induk bila Untagged/Layer0).
+  def each_instance(ents = model.entities, tr = Geom::Transformation.new, chain = [], pkode = nil, ptag = nil, skip_hidden: false, &blk)
     ents.each do |e|
       next unless inst?(e)
-      next if e.hidden? || (e.layer && !e.layer.visible?)
+      next if skip_hidden && e.hidden?
       t2 = tr * e.transformation
       k = e.get_attribute(DICT, 'kode')
-      blk.call(e, t2, chain, pkode)
-      each_instance(defn(e).entities, t2, chain + [label(e)], k || pkode, &blk)
+      tg = e.layer && e.layer != model.layers[0] ? e.layer.name : ptag
+      blk.call(e, t2, chain, pkode, tg)
+      each_instance(defn(e).entities, t2, chain + [label(e)], k || pkode, tg, skip_hidden: skip_hidden, &blk)
     end
   end
 
@@ -318,13 +323,13 @@ module Serasa
   def unkoded
     skip = Regexp.new(config.dig('qa', 'skip_tags') || DEFAULT_SKIP.source, Regexp::IGNORECASE)
     out = []
-    each_instance do |e, _tr, chain, pk|
+    each_instance(skip_hidden: true) do |e, _tr, chain, pk, tg|
       next if pk || e.get_attribute(DICT, 'kode')
-      next if e.layer && e.layer.name =~ skip
-      next if defn(e).path.to_s =~ /_3dw/i || chain.any? { |n| n =~ /_3dw/i }
+      next if tg.to_s =~ skip
+      next if defn(e).path.to_s =~ /_3dw/i || ([label(e)] + chain).any? { |n| n =~ /_3dw|3D ?Warehouse|3DW/i }
       next unless defn(e).entities.any? { |c| c.is_a?(Sketchup::Face) }
       next if defn(e).entities.any? { |c| inst?(c) && c.get_attribute(DICT, 'kode') } # wadah yang isinya berkode
-      out << { pid: e.persistent_id, nama: label(e), tag: (e.layer ? e.layer.name : 'Untagged'), induk: chain.last }
+      out << { pid: e.persistent_id, nama: label(e), tag: tg || 'Untagged', induk: chain.last }
     end
     out
   end
@@ -442,22 +447,38 @@ module Serasa
     (0..2).all? { |i| p[i] >= b[i] - tol && p[i] <= b[i + 3] + tol }
   end
 
-  # screenshot: iso, tampak depan, tampak samping (paralel), elemen bermasalah terpilih (biru)
+  # screenshot: iso, tampak depan, tampak samping, elemen bermasalah terpilih (biru). Kamera dibingkai ke kotak batas
+  # elemen berkode (bukan zoom_extents: teks layar, notasi, atau objek jauh membuat bangunan jadi kecil di pojok).
   def screenshots(dir, gate, highlight, els, inst)
     m = model; v = m.active_view; cam0 = v.camera
     cam_keep = Sketchup::Camera.new(cam0.eye, cam0.target, cam0.up, cam0.perspective?)
+    cam_keep.perspective? ? (cam_keep.fov = cam0.fov) : (cam_keep.height = cam0.height)
     sel0 = m.selection.to_a
     m.selection.clear; m.selection.add(highlight) unless highlight.empty?
-    bb = m.bounds; c = bb.center; d = bb.diagonal * 1.5
-    views = { 'iso' => [Geom::Point3d.new(c.x + d, c.y - d, c.z + d * 0.8), Z_UP],
-              'depan' => [Geom::Point3d.new(c.x, c.y - d * 2, c.z), Z_UP],
-              'samping' => [Geom::Point3d.new(c.x + d * 2, c.y, c.z), Z_UP] }
+    # potongan (section cut) scene denah dimatikan, tag anotasi/furnitur (qa.skip_tags) disembunyikan, semua dikembalikan
+    ro = m.rendering_options; cut0 = ro['DisplaySectionCuts']; ro['DisplaySectionCuts'] = false
+    skip = Regexp.new(config.dig('qa', 'skip_tags') || DEFAULT_SKIP.source, Regexp::IGNORECASE)
+    hid = m.layers.select { |l| l.visible? && l.name =~ skip && l != m.layers[0] }
+    hid.each { |l| l.visible = false }
+    bb = Geom::BoundingBox.new
+    els.each { |x| b = x['bbox']; bb.add(Geom::Point3d.new(b[0] / 2.54, b[1] / 2.54, b[2] / 2.54), Geom::Point3d.new(b[3] / 2.54, b[4] / 2.54, b[5] / 2.54)) }
+    bb = m.bounds if bb.empty?
+    c = bb.center; d = bb.diagonal
+    asp = v.vpwidth.to_f / [v.vpheight, 1].max
+    views = { 'iso' => Geom::Vector3d.new(1, -1, 0.8), 'depan' => Geom::Vector3d.new(0, -1, 0), 'samping' => Geom::Vector3d.new(1, 0, 0) }
     files = []
-    views.each do |nm, (eye, up)|
-      cam = Sketchup::Camera.new(eye, c, up); cam.perspective = (nm == 'iso')
-      v.camera = cam; v.zoom_extents
+    views.each do |nm, dirv|
+      dirv.normalize!
+      if nm == 'iso'
+        cam = Sketchup::Camera.new(c.offset(dirv, d * 1.45), c, Z_UP); cam.perspective = true; cam.fov = 35
+      else
+        cam = Sketchup::Camera.new(c.offset(dirv, d * 3), c, Z_UP); cam.perspective = false
+        w = nm == 'depan' ? bb.width : bb.height
+        cam.height = [bb.depth * 1.15, w * 1.15 / asp].max
+      end
+      v.camera = cam
       f = File.join(dir, "qa_#{gate}_#{nm}.png")
-      v.write_image(filename: f, width: 1600, height: 1000, antialias: true, transparent: false)
+      v.write_image(filename: f, width: 1600, height: (1600 / asp).round, antialias: true, transparent: false)
       files << File.basename(f)
     end
     v.camera = cam_keep
@@ -465,6 +486,11 @@ module Serasa
     files
   rescue StandardError => e
     ["gagal screenshot: #{e.message}"]
+  ensure
+    if ro
+      ro['DisplaySectionCuts'] = cut0
+      (hid || []).each { |l| l.visible = true if l.valid? }
+    end
   end
   Z_UP = Geom::Vector3d.new(0, 0, 1)
 
