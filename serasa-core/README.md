@@ -53,7 +53,9 @@ Menyalin plugin ke folder Plugins SketchUp, `scripts/*.py` ke `<SerasaRAB>/core/
 | n | jumlah (opsional, default 1) | 1 |
 
 ## Katalog Tipe Serasa (Google Sheet)
-Tab `Tipe` (satu baris per tipe), `Komponen` (pekerjaan RAB per tipe), `Analisa` (harga non-AHS, format tab Audit),
+Sheet: `1cQe0wE3dSn7ODMvzPZZDYW_o4oVOGx8xWOhr9b-xl3E` (Drive akun Nabil, bukan Drive tim). Bagikan sebagai Editor ke
+service account yang dipakai `build_rab.py --push` supaya sync bisa membacanya.
+Tab `Tipe` (satu baris per tipe), `Komponen` (pekerjaan RAB per tipe), `Analisa` (harga non-AHS, format tab Audit RAB: baris kode lalu komponen; sumber `AHS <kode>` = harga live),
 `AHS` (IMPORTRANGE). Sync membaca Sheet lewat service account lalu menyimpan cache `katalog.json`; tanpa internet
 cache terakhir dipakai.
 

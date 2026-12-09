@@ -71,5 +71,25 @@ class SyncTest(unittest.TestCase):
             self.assertIn("X-ZZ", out)
 
 
+class AnalisaTest(unittest.TestCase):
+    def test_parse_audit_format(self):
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import serasa_sync as S
+        vals = [["A. PEKERJAAN YANG TIDAK ADA DI TAB AHS"], ["Di RAB: ..."], ["Kode", "Uraian / Komponen", "Satuan", "Koef"],
+                ["BP1", "Bekisting sloof", "m2", "", "", "", "", 133904],
+                ["", "   Papan", "m3", 0.009, 2500000, 22500, "Son Wood • 08-12-2026"],
+                ["", "   Kaso C75 terpasang", "m1", 2, 45040, 90080, "AHS K118"], [],
+                ["B. ANALISA HARGA KUSEN"], ["Kode"], ["P1", "Pintu uPVC 90x210", "unit", "", "", "", "", 1649000],
+                ["", "   Pintu", "unit", 1, 1499000, 1499000, "hercudor.id"]]
+        an = S.parse_analisa(vals)
+        self.assertEqual([a["code"] for a in an], ["BP1", "P1"])
+        self.assertEqual(an[0]["components"][0]["koef"], 0.009)
+        self.assertEqual(an[0]["components"][1]["price"], "AHSKODE:K118")
+        self.assertEqual(an[1].get("group"), "kusen")
+        kat = {"analisa": an}
+        S.resolve_ahs_codes(kat, [{"u": "Kaso C75", "c": "K118", "h": 45040}])
+        self.assertEqual(an[0]["components"][1]["price"], "AHS:Kaso C75")
+
+
 if __name__ == "__main__":
     unittest.main()

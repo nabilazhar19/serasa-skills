@@ -7,7 +7,7 @@
  "export_dir": ".",
  "levels": [{"kode": "L-050", "z": -60}, {"kode": "L+000", "z": 0}, {"kode": "L+300", "z": 260}],
  "grid": {"x": [["1", 0], ["2", 300]], "y": [["A", 0], ["B", 400], ["C", 800]]},
- "katalog": {"sheet_id": "<ID Sheet Katalog Tipe Serasa>", "cache": "katalog.json"},
+ "katalog": {"sheet_id": "1cQe0wE3dSn7ODMvzPZZDYW_o4oVOGx8xWOhr9b-xl3E", "cache": "katalog.json"},
  "rab": {
   "input": "../_serasa_tools/rpc_input.json",
   "spreadsheet": "19qKTlt8h8sKXOROmTCTX-VJ_tOAOFgof2JJC4wjzlTM",

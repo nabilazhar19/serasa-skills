@@ -79,21 +79,37 @@ def rows_as_dicts(vals):
 
 
 def parse_analisa(vals):
-    """tab Analisa: baris kode (A=kode, B=uraian, C=sat, I=catatan) diikuti baris komponen (A kosong):
-       B=komponen, C=sat, D=koef, E=harga, F=uraian AHS (bila harga dari AHS), G=sumber"""
+    """tab Analisa (format tab Audit RAB): baris kode (A=kode, B=uraian, C=sat, H=harga satuan) diikuti baris komponen
+       (A kosong): B=komponen, C=sat, D=koef, E=harga komponen, G=sumber. Sumber 'AHS <kode>' -> harga live dari AHS RAB."""
     out, cur = [], None
-    for r in vals[1:]:
+    for r in vals:
         r = list(r) + [""] * 9
-        if str(r[0]).strip():
-            cur = {"code": str(r[0]).strip(), "name": str(r[1]).strip(), "sat": str(r[2]).strip(), "components": []}
-            if str(r[8]).strip(): cur["note"] = str(r[8]).strip()
+        a0 = str(r[0]).strip()
+        if a0 and (a0 == "Kode" or re.match(r"^[A-E]\. ", a0) or not str(r[1]).strip()):
+            cur = None; continue
+        if a0:
+            cur = {"code": a0, "name": str(r[1]).strip(), "sat": str(r[2]).strip(), "components": []}
+            if re.match(r"^(P|J|PJ|BV|K)\d*[a-z]?$", a0): cur["group"] = "kusen"
             out.append(cur)
         elif cur and str(r[1]).strip():
-            ahs = str(r[5]).strip()
-            price = ("AHS:" + ahs) if ahs else _num(r[4])
+            src = str(r[6]).strip()
+            m = re.match(r"^AHS\s+([A-Z]+\d+[A-Za-z]?)$", src)
+            price = ("AHSKODE:" + m.group(1)) if m else _num(r[4])
             cur["components"].append({"name": str(r[1]).strip(), "sat": str(r[2]).strip(), "koef": _num(r[3]), "price": price,
-                                      "src": str(r[6]).strip() or "Katalog Tipe Serasa"})
+                                      "src": src or "Katalog Tipe Serasa"})
     return out
+
+
+def resolve_ahs_codes(kat, ahs_items):
+    """komponen analisa 'AHSKODE:K156' -> 'AHS:<uraian>' supaya Audit di RAB tetap VLOOKUP live"""
+    by = {}
+    for a in ahs_items: by.setdefault(str(a.get("c", "")).strip(), a["u"])
+    for an in kat.get("analisa", []):
+        for c in an["components"]:
+            p = c["price"]
+            if isinstance(p, str) and p.startswith("AHSKODE:"):
+                u = by.get(p[8:]); c["price"] = ("AHS:" + u) if u else 0.0
+                if not u: c["src"] += " (kode tidak ada di AHS)"
 
 
 def _num(v):
@@ -286,6 +302,7 @@ def main():
             wr(os.path.join(out, "ahs_cache.json"), ahs_items, compact=True)
         else:
             ahs_items = rd(os.path.join(out, "ahs_cache.json"), []) or sys.exit("tidak ada AHS: isi rab.spreadsheet+creds atau --ahs")
+        resolve_ahs_codes(kat, ahs_items); wr(spec["serasa"]["katalog"], kat)
         b = B.Builder(copy.deepcopy(spec), B.Ahs(ahs_items)).build()
         errs = [e for e in b.errors if not e.startswith("PERINGATAN")]
         warns = [e for e in b.errors if e.startswith("PERINGATAN")]
