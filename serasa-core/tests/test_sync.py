@@ -61,6 +61,16 @@ class SyncTest(unittest.TestCase):
             self.assertLess(snap2["rab"]["diffTerakhir"]["selisih_total"], 0)
             self.assertEqual(proj2["meta"]["rev"], 2)
 
+    def test_cek_dimensi_di_project(self):
+        kat = json.loads(json.dumps(KAT)); kat["tipe"][0]["dim"] = "15x15"
+        with tempfile.TemporaryDirectory() as d:
+            json.dump(kat, open(os.path.join(d, "katalog.json"), "w")); json.dump(AHS, open(os.path.join(d, "ahs.json"), "w"))
+            json.dump(INPUT, open(os.path.join(d, "rab_proyek.json"), "w"))
+            json.dump({"proyek": "Uji", "gerbang": "G2", "rab": {"input": "rab_proyek.json", "tab": "RAB"}}, open(os.path.join(d, "serasa.json"), "w"))
+            out, proj, _ = self.run_sync(d, [el("K15-L000-A1", "K15", 0.0571, [3, 0.138, 0.138]), el("K15-L000-A2", "K15", 0.0675, [3, 0.15, 0.15])])
+            self.assertEqual([x["kode"] for x in proj["qa"]["dimensi"]["beda"]], ["K15-L000-A1"])
+            self.assertIn("DIMENSI beda dari tipe", out)
+
     def test_unknown_tipe_reported(self):
         with tempfile.TemporaryDirectory() as d:
             json.dump(KAT, open(os.path.join(d, "katalog.json"), "w")); json.dump(AHS, open(os.path.join(d, "ahs.json"), "w"))

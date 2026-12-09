@@ -94,10 +94,61 @@
    [
     "RA-STRAP",
     "RA-STRAP"
+   ],
+   [
+    "RA-BRK*",
+    "*"
+   ],
+   [
+    "RA-PLT",
+    "*"
+   ],
+   [
+    "R-*",
+    "RA-*"
+   ],
+   [
+    "R-*",
+    "R-*"
+   ],
+   [
+    "R-*",
+    "BC-*"
+   ],
+   [
+    "PP-TOP",
+    "W-*"
+   ],
+   [
+    "PP-TOP",
+    "K-*"
+   ],
+   [
+    "F-*",
+    "F-*"
+   ],
+   [
+    "F-*",
+    "W-*"
    ]
   ],
   "clash_min_cm3": 1,
-  "rangka": "^(RA|KK|BC|TC|GD)-",
-  "toleransi_cm": 1.5
+  "rangka": "^(RA-C75|RA-STRAP|BC-|TC-|KK|GD)",
+  "toleransi_cm": 1.5,
+  "clash_tanam": [
+   [
+    "K-1515P",
+    "PD-*"
+   ],
+   [
+    "TC-2C75",
+    "K-1515P"
+   ]
+  ],
+  "opsional": {
+   "G1": "^MEP",
+   "G2": "^MEP"
+  },
+  "toleransi_dim_cm": 0.5
  }
 }

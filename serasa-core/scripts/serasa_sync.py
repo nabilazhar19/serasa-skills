@@ -57,7 +57,7 @@ def find_scripts(cfg, base):
     for d in cand:
         if os.path.isfile(os.path.join(d, "build_rab.py")) and os.path.isfile(os.path.join(d, "tipe_qty.py")):
             return os.path.abspath(d)
-    sys.exit("build_rab.py + tipe_qty.py (serasa-3drab >= 2.7) tidak ditemukan; jalankan setup serasa-3drab")
+    sys.exit("build_rab.py + tipe_qty.py (serasa-3drab >= 2.8) tidak ditemukan; jalankan setup serasa-3drab")
 
 
 # ------------------------------------------------------------------ katalog (Google Sheet -> cache)
@@ -280,8 +280,9 @@ def main():
     prev_snap = rd(os.path.join(out, "snapshot.json"), {})
     log = [f"katalog: {len(kat['tipe'])} tipe, {len(kat['komponen'])} komponen ({ksrc})", f"elemen: {len(els)} berkode"]
 
-    # ---- BBS
+    # ---- BBS + cek dimensi model vs tipe
     bb = T.bbs(els, kat)
+    dimc = T.cek_dimensi(els, kat, float((cfg.get("qa") or {}).get("toleransi_dim_cm", 0.5)))
 
     # ---- RAB
     rcfg = cfg.get("rab") or {}
@@ -356,7 +357,8 @@ def main():
                 "diff": {"total_lama": (prev_proj.get("rab") or {}).get("total"), "total_baru": total, "pekerjaan": dif_rab[:30]},
                 "acuan": cfg.get("acuan_total"), "selisih_acuan_persen": round(100 * (total - cfg["acuan_total"]) / cfg["acuan_total"], 3) if total and cfg.get("acuan_total") else None},
         "bbs": {"total_kg": bb["total_kg"], "rab_kg": round(rab_kg, 2), "selisih_persen": sel, "rekap": bb["rekap"], "tipe": bb["tipe"]},
-        "qa": {k: qa.get(k) for k in ("gate", "waktu", "lolos", "tanpa_kode_n", "kode_ganda", "bentrok", "ngambang")} if qa else None,
+        "qa": dict({k: qa.get(k) for k in ("gate", "waktu", "lolos", "tanpa_kode_n", "kode_ganda", "bentrok", "tanam", "ngambang")} if qa else {},
+                   dimensi=dimc),
         "revisi": prev_proj.get("revisi", []), "keputusan": prev_proj.get("keputusan", []),
     }
     wr(os.path.join(out, "project.json"), proj)
@@ -404,6 +406,9 @@ def main():
               (f" · vs sync lalu {rp(total - (prev_proj.get('rab') or {}).get('total', 0))}" if (prev_proj.get('rab') or {}).get('total') else ""))
     print(f"BBS {bb['total_kg']} kg · RAB besi {round(rab_kg, 2)} kg · selisih {sel:+.2f}%")
     for l in log: print(l)
+    if dimc["beda"]:
+        print(f"DIMENSI beda dari tipe: {len(dimc['beda'])} elemen · " + " · ".join(
+            f"{t} {v['nominal']} vs model {'/'.join(v['model'])} ({v['beda']}/{v['n']})" for t, v in dimc["per_tipe"].items() if v["beda"])[:300])
     if unused: print("tipe di model tanpa baris RAB:", ", ".join(unused))
     if no_kat: print("tipe tidak ada di katalog:", ", ".join(no_kat))
     print(f"elemen baru {len(dif_el['elemen_baru'])} · hilang {len(dif_el['elemen_hilang'])} · berubah {len(dif_el['elemen_berubah'])}")

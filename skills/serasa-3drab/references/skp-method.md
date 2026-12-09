@@ -1,9 +1,9 @@
 # Metode take-off dari SKP (v2)
 
-Fungsi ada di `scripts/skp_extract.rb` (modul `SerasaRAB`, VERSION 2.7). Satuan mm / m². Semua output JSON ringkas.
+Fungsi ada di `scripts/skp_extract.rb` (modul `SerasaRAB`, VERSION 2.8). Satuan mm / m². Semua output JSON ringkas.
 
 ## 0. Muat script (hemat token)
-1. `defined?(SerasaRAB) ? SerasaRAB::VERSION : 'belum'` — kalau `2.7`+, langsung pakai (plugin sudah terpasang).
+1. `defined?(SerasaRAB) ? SerasaRAB::VERSION : 'belum'` — kalau `2.8`+, langsung pakai (plugin sudah terpasang).
 2. Kalau belum / versi lama: `load "<folder skill>/scripts/skp_extract.rb"; SerasaRAB.install_plugin`.
    `install_plugin` menjalankan `scripts/setup.py` dengan Python yang ditemukan: plugin `serasa_skp_extract.rb` ke folder
    Plugins **semua versi SketchUp** (Mac & Windows), viewport + builder ke folder bersama, library Python, `env.json`.

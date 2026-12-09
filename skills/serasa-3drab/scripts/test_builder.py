@@ -1,3 +1,5 @@
+import math
+import tipe_qty
 """Offline checks for quantity provenance; no credentials or Sheet writes."""
 import copy
 import unittest
@@ -128,5 +130,23 @@ class TipeTests(unittest.TestCase):
         self.assertEqual(tipe_qty.parse_tulangan('4Ø8 + Ø6-200'), {'pokok': [(4, 8, 'P')], 'sengkang': [(6, 0.2)]})
         self.assertEqual(tipe_qty.parse_tulangan('4D10; S8-150'), {'pokok': [(4, 10, 'D')], 'sengkang': [(8, 0.15)]})
 
+    def test_bbs_param_stek_cocok_rumus_lama(self):
+        """kolom 'stek=40; kait=5' = rumus RAB lama 4*(L+0,8) + (ceil(L/0,2)+1)*(2(b-0,05)+2(h-0,05)+0,10)"""
+        prm = tipe_qty.parse_bbs_param('stek=40; kait=5')
+        self.assertEqual(prm, {'tambah_pokok': 0.4, 'kait_sengkang': 0.05})
+        L = 2.5
+        rows = tipe_qty.bbs_element({'kode': 'k', 'tipe': 'K15', 'dims': [L, 0.15, 0.15]}, {'tulangan': '4P8 S6-200'}, prm)
+        kg = sum(r['kg'] for r in rows)
+        lama = 4 * (L + 0.8) * tipe_qty.STEEL * 64 + (math.ceil(L / 0.2) + 1) * (4 * 0.10 + 0.10) * tipe_qty.STEEL * 36
+        self.assertAlmostEqual(kg, lama, places=2)
+
+    def test_cek_dimensi(self):
+        kat = tipe_qty.norm_katalog({'tipe': {'K15': {'dim': '15x15'}, 'W': {'dim': '12,5'}, 'X': {}}})
+        els = [{'kode': 'a', 'tipe': 'K15', 'dims': [2.6, 0.138, 0.15]}, {'kode': 'b', 'tipe': 'K15', 'dims': [2.6, 0.15, 0.152]},
+               {'kode': 'c', 'tipe': 'W', 'dims': [3, 2.6, 0.125]}, {'kode': 'd', 'tipe': 'X', 'dims': [1, 1, 1]}]
+        r = tipe_qty.cek_dimensi(els, kat)
+        self.assertEqual([x['kode'] for x in r['beda']], ['a'])
+        self.assertEqual(r['beda'][0]['model'], '15x13.8')
+        self.assertEqual(r['per_tipe']['K15']['beda'], 1)
 
 if __name__=='__main__': unittest.main()

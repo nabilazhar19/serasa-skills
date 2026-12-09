@@ -13,7 +13,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "di bawah semua dinding hebel"
+   "catatan": "di bawah semua dinding hebel",
+   "dim": ""
   },
   {
    "kode": "PD-BK30",
@@ -28,7 +29,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "di bawah parapet teras"
+   "catatan": "di bawah parapet teras",
+   "dim": ""
   },
   {
    "kode": "SL-1520",
@@ -36,14 +38,15 @@
    "nama": "Sloof 15/20",
    "susunan": "beton K-225, bekisting papan pakai 5 kali",
    "tulangan": "4P8 S6-200",
-   "bbs": "",
+   "bbs": "stek=40; kait=5",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "rumah + sekat KM"
+   "catatan": "rumah + sekat KM",
+   "dim": "20x15"
   },
   {
    "kode": "SL-1515",
@@ -51,14 +54,15 @@
    "nama": "Sloof 15/15",
    "susunan": "beton K-225",
    "tulangan": "4P8 S6-200",
-   "bbs": "",
+   "bbs": "stek=40; kait=5",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "dapur, teras"
+   "catatan": "dapur, teras",
+   "dim": "15x15"
   },
   {
    "kode": "SL-1525",
@@ -66,14 +70,15 @@
    "nama": "Sloof 15/25",
    "susunan": "beton K-225",
    "tulangan": "4P8 S6-200",
-   "bbs": "",
+   "bbs": "stek=40; kait=5",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "belakang dapur"
+   "catatan": "belakang dapur",
+   "dim": "25x15"
   },
   {
    "kode": "K-1515",
@@ -81,14 +86,15 @@
    "nama": "Kolom praktis 15/15",
    "susunan": "beton K-225",
    "tulangan": "4P8 S6-200",
-   "bbs": "",
+   "bbs": "stek=40; kait=5",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "dinding rumah dan dapur"
+   "catatan": "dinding rumah dan dapur",
+   "dim": "15x15"
   },
   {
    "kode": "K-1515P",
@@ -96,14 +102,15 @@
    "nama": "Kolom parapet 15/15 tempat tanam tiang C75",
    "susunan": "beton K-225",
    "tulangan": "4P8 S6-200",
-   "bbs": "",
+   "bbs": "stek=40; kait=5",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "kaki tiang C75 ditanam 25 cm"
+   "catatan": "kaki tiang C75 ditanam 25 cm",
+   "dim": "15x15"
   },
   {
    "kode": "RB-1515",
@@ -111,14 +118,15 @@
    "nama": "Ring balok 15/15",
    "susunan": "beton K-225",
    "tulangan": "4P8 S6-200",
-   "bbs": "",
+   "bbs": "stek=40; kait=5",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "keliling + dapur datar"
+   "catatan": "keliling + dapur datar",
+   "dim": "15x15"
   },
   {
    "kode": "RB-1015",
@@ -126,44 +134,47 @@
    "nama": "Ring balok 10/15",
    "susunan": "beton K-225",
    "tulangan": "4P8 S6-200",
-   "bbs": "",
+   "bbs": "stek=40; kait=5",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "atas sekat KM"
+   "catatan": "atas sekat KM",
+   "dim": "15x10"
   },
   {
    "kode": "LT-1510",
    "kategori": "struktur",
    "nama": "Latei 15/10",
    "susunan": "beton K-225, tanam 15 cm tiap sisi",
-   "tulangan": "2P8 S6-200",
-   "bbs": "",
+   "tulangan": "2P8",
+   "bbs": "stek=15",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": "15x10"
   },
   {
    "kode": "LT-1010",
    "kategori": "struktur",
    "nama": "Latei 10/10",
    "susunan": "beton K-225",
-   "tulangan": "2P8 S6-200",
-   "bbs": "",
+   "tulangan": "2P8",
+   "bbs": "stek=15",
    "produk": "",
    "harga_elemental": "",
    "sat_elemental": "",
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "atas P3"
+   "catatan": "atas P3",
+   "dim": "10x10"
   },
   {
    "kode": "TC-2C75",
@@ -178,7 +189,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "teras dan teras samping"
+   "catatan": "teras dan teras samping",
+   "dim": ""
   },
   {
    "kode": "BC-2C75",
@@ -193,7 +205,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "tepi dapur, teras, bubungan"
+   "catatan": "tepi dapur, teras, bubungan",
+   "dim": ""
   },
   {
    "kode": "W-HB12",
@@ -208,7 +221,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "W-HB7",
@@ -223,7 +237,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "sekat KM"
+   "catatan": "sekat KM",
+   "dim": ""
   },
   {
    "kode": "W-BM",
@@ -238,7 +253,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "parapet, kaki meja dapur, trasram"
+   "catatan": "parapet, kaki meja dapur, trasram",
+   "dim": ""
   },
   {
    "kode": "R-AS",
@@ -253,7 +269,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "permintaan klien"
+   "catatan": "permintaan klien",
+   "dim": ""
   },
   {
    "kode": "RA-C75",
@@ -268,7 +285,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "dicek QA ngambang"
+   "catatan": "dicek QA ngambang",
+   "dim": ""
   },
   {
    "kode": "RA-C75T10",
@@ -283,7 +301,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "sisi dapur"
+   "catatan": "sisi dapur",
+   "dim": ""
   },
   {
    "kode": "RA-STRAP",
@@ -298,7 +317,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "F-KR60",
@@ -313,7 +333,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "kamar mandi"
+   "catatan": "kamar mandi",
+   "dim": ""
   },
   {
    "kode": "F-AC",
@@ -328,7 +349,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "kamar, teras, dapur, teras samping"
+   "catatan": "kamar, teras, dapur, teras samping",
+   "dim": ""
   },
   {
    "kode": "KD-AT25",
@@ -343,7 +365,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": "shower, backsplash"
+   "catatan": "shower, backsplash",
+   "dim": ""
   },
   {
    "kode": "MD-BT",
@@ -358,7 +381,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "P1",
@@ -373,7 +397,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "P3",
@@ -388,7 +413,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "J1",
@@ -403,7 +429,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "J2",
@@ -418,7 +445,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "J3a",
@@ -431,9 +459,10 @@
    "harga_elemental": "955314",
    "sat_elemental": "unit",
    "asal": "2612_RPC",
-   "status": "aktif",
+   "status": "nonaktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "J3b",
@@ -448,7 +477,8 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
   },
   {
    "kode": "BV",
@@ -463,7 +493,216 @@
    "asal": "2612_RPC",
    "status": "aktif",
    "tgl_cek": "2026-12-10",
-   "catatan": ""
+   "catatan": "",
+   "dim": ""
+  },
+  {
+   "kode": "R-NOK",
+   "kategori": "atap",
+   "nama": "Nok metal zincalume tekuk 2 kemiringan",
+   "susunan": "nok metal + sekrup",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "",
+   "dim": ""
+  },
+  {
+   "kode": "R-FOIL",
+   "kategori": "atap",
+   "nama": "Insulasi aluminium foil bubble 4 mm",
+   "susunan": "foil bubble di atas reng",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "di atas kamar dan KM",
+   "dim": ""
+  },
+  {
+   "kode": "RA-PLT",
+   "kategori": "rangka",
+   "nama": "Plat buhul / plat sambung bubungan t1,0",
+   "susunan": "plat galvanis + sekrup",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "harga masuk rangka atap RF5",
+   "dim": ""
+  },
+  {
+   "kode": "RA-BRK",
+   "kategori": "rangka",
+   "nama": "Bracket L rafter ke balok C75 (sekrup)",
+   "susunan": "bracket L 50x40x1,0 + 4 sekrup",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "harga masuk rangka atap RF5",
+   "dim": ""
+  },
+  {
+   "kode": "RA-BRKD",
+   "kategori": "rangka",
+   "nama": "Bracket L + dynabolt M10 ke beton",
+   "susunan": "bracket L 50x50x1,0 + dynabolt M10x75",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "RAB pakai BR3 per buah (8 kaki KK + 4 balok-kolom), belum dari model",
+   "dim": ""
+  },
+  {
+   "kode": "UR-PS5",
+   "kategori": "tanah",
+   "nama": "Pasir urug 5 cm bawah lantai",
+   "susunan": "pasir urug tanpa pemadatan",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "",
+   "dim": ""
+  },
+  {
+   "kode": "UR-TN",
+   "kategori": "tanah",
+   "nama": "Urugan tanah bawah lantai + pemadatan",
+   "susunan": "tanah bekas galian, timbris per 20 cm",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "",
+   "dim": ""
+  },
+  {
+   "kode": "F-RB5",
+   "kategori": "lantai",
+   "nama": "Rabat / plur 5 cm bawah keramik",
+   "susunan": "plur 5 cm",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "volume ikut F-KR60 (komponen plur), jangan dobel",
+   "dim": ""
+  },
+  {
+   "kode": "F-NAT",
+   "kategori": "lantai",
+   "nama": "Nat potong plur 5 mm",
+   "susunan": "potongan + isi nat",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "tiap ±2 m",
+   "dim": ""
+  },
+  {
+   "kode": "F-AMB",
+   "kategori": "lantai",
+   "nama": "Ambang acian bukaan (rata, tanpa step)",
+   "susunan": "acian",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "masuk acian lantai F-AC",
+   "dim": ""
+  },
+  {
+   "kode": "PP-TOP",
+   "kategori": "dinding",
+   "nama": "Dudukan beton 4,5 cm acian halus",
+   "susunan": "beton tipis + acian",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "top parapet duduk",
+   "dim": ""
+  },
+  {
+   "kode": "ST-KRK",
+   "kategori": "lansekap",
+   "nama": "Jalur kerikil 50 cm garis tetes t5",
+   "susunan": "batu split ground cover",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "",
+   "dim": ""
+  },
+  {
+   "kode": "ST-TNH",
+   "kategori": "lansekap",
+   "nama": "Tanah eksisting (konteks)",
+   "susunan": "",
+   "tulangan": "",
+   "bbs": "",
+   "produk": "",
+   "harga_elemental": "",
+   "sat_elemental": "",
+   "asal": "2612_RPC",
+   "status": "aktif",
+   "tgl_cek": "2026-12-10",
+   "catatan": "tidak dihitung",
+   "dim": ""
   }
  ],
  "komponen": [
@@ -1280,6 +1519,230 @@
    "ukur": "m2_atas",
    "koef": 1,
    "sat": "m2",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "R-NOK",
+   "slug": "nok",
+   "urut": 6,
+   "bab": "VI",
+   "pekerjaan": "Nok dan flashing",
+   "sumber": "AHS",
+   "kode_ahs": "R24",
+   "uraian_ahs": "",
+   "analisa": "",
+   "ukur": "a",
+   "koef": 1,
+   "sat": "m1",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "R-FOIL",
+   "slug": "foil",
+   "urut": 7,
+   "bab": "VI",
+   "pekerjaan": "Insulasi atap",
+   "sumber": "AHS",
+   "kode_ahs": "R14",
+   "uraian_ahs": "",
+   "analisa": "",
+   "ukur": "m2_atas",
+   "koef": 1,
+   "sat": "m2",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "UR-PS5",
+   "slug": "pasir",
+   "urut": 3,
+   "bab": "II",
+   "pekerjaan": "Urugan pasir",
+   "sumber": "AHS",
+   "kode_ahs": "K85",
+   "uraian_ahs": "",
+   "analisa": "",
+   "ukur": "m3",
+   "koef": 1,
+   "sat": "m3",
+   "harga": "",
+   "catatan": "bawah lantai 5 cm"
+  },
+  {
+   "tipe": "UR-TN",
+   "slug": "urug",
+   "urut": 4,
+   "bab": "II",
+   "pekerjaan": "Urugan kembali",
+   "sumber": "AHS",
+   "kode_ahs": "K84",
+   "uraian_ahs": "",
+   "analisa": "",
+   "ukur": "m3",
+   "koef": 1,
+   "sat": "m3",
+   "harga": "",
+   "catatan": "bawah lantai"
+  },
+  {
+   "tipe": "UR-TN",
+   "slug": "padat",
+   "urut": 5,
+   "bab": "II",
+   "pekerjaan": "Pemadatan tanah",
+   "sumber": "AHS",
+   "kode_ahs": "K91",
+   "uraian_ahs": "",
+   "analisa": "",
+   "ukur": "m3",
+   "koef": 1,
+   "sat": "m3",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "F-NAT",
+   "slug": "nat",
+   "urut": 4,
+   "bab": "IX",
+   "pekerjaan": "Nat potong tiap +-2 m",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "NT1",
+   "ukur": "a",
+   "koef": 1,
+   "sat": "m1",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "PP-TOP",
+   "slug": "dudukan",
+   "urut": 2,
+   "bab": "IX",
+   "pekerjaan": "Dudukan beton parapet",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "DP1",
+   "ukur": "m2_atas",
+   "koef": 1,
+   "sat": "m2",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "ST-KRK",
+   "slug": "kerikil",
+   "urut": 1,
+   "bab": "X",
+   "pekerjaan": "Batu dekoratif dan elemen taman",
+   "sumber": "AHS",
+   "kode_ahs": "F115",
+   "uraian_ahs": "",
+   "analisa": "",
+   "ukur": "m2_atas",
+   "koef": 1,
+   "sat": "m2",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "P1",
+   "slug": "unit",
+   "urut": 1,
+   "bab": "V",
+   "pekerjaan": "Pintu",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "P1",
+   "ukur": "unit",
+   "koef": 1,
+   "sat": "unit",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "P3",
+   "slug": "unit",
+   "urut": 2,
+   "bab": "V",
+   "pekerjaan": "Pintu",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "P3",
+   "ukur": "unit",
+   "koef": 1,
+   "sat": "unit",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "J1",
+   "slug": "unit",
+   "urut": 3,
+   "bab": "V",
+   "pekerjaan": "Jendela",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "J1",
+   "ukur": "unit",
+   "koef": 1,
+   "sat": "unit",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "J2",
+   "slug": "unit",
+   "urut": 4,
+   "bab": "V",
+   "pekerjaan": "Jendela",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "J2",
+   "ukur": "unit",
+   "koef": 1,
+   "sat": "unit",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "J3b",
+   "slug": "unit",
+   "urut": 5,
+   "bab": "V",
+   "pekerjaan": "Jendela",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "J3b",
+   "ukur": "unit",
+   "koef": 1,
+   "sat": "unit",
+   "harga": "",
+   "catatan": ""
+  },
+  {
+   "tipe": "BV",
+   "slug": "unit",
+   "urut": 6,
+   "bab": "V",
+   "pekerjaan": "Jendela",
+   "sumber": "AUDIT",
+   "kode_ahs": "",
+   "uraian_ahs": "",
+   "analisa": "BV",
+   "ukur": "unit",
+   "koef": 1,
+   "sat": "unit",
    "harga": "",
    "catatan": ""
   }

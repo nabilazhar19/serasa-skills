@@ -91,6 +91,35 @@ def eval_ukur(expr, v):
     return float(eval(expr, {"__builtins__": {}}, dict(SAFE, **v)))
 
 
+# ------------------------------------------------------------------ cek dimensi model vs tipe
+def parse_dim(s):
+    """'15x15' / '15/20' / '12,5' (cm) -> [15.0, 15.0] urut besar->kecil; kosong -> []"""
+    v = [float(x.replace(",", ".")) for x in re.findall(r"\d+(?:[.,]\d+)?", str(s or ""))]
+    return sorted(v, reverse=True)
+
+
+def cek_dimensi(elements, katalog, tol_cm=0.5):
+    """Bandingkan penampang elemen (dimensi terkecil, cm) dengan kolom `dim` tipe di katalog.
+    Tipe 15x15 dicek ke 2 dimensi terkecil elemen, tipe 12,5 (tebal dinding/plat) ke 1 dimensi terkecil.
+    -> {"beda": [{kode,tipe,nominal,model,beda_cm}], "per_tipe": {tipe: {n, beda, model_min, model_max}}}"""
+    beda, per = [], {}
+    for e in elements:
+        t = (katalog.get("tipe") or {}).get(e.get("tipe")) or {}
+        nom = parse_dim(t.get("dim"))
+        if not nom or not e.get("dims"): continue
+        d = sorted((_f(x) * 100 for x in e["dims"]), reverse=True)
+        m = sorted(d[-len(nom):], reverse=True) if len(d) >= len(nom) else d
+        dev = max(abs(a - b) for a, b in zip(m, nom))
+        s = per.setdefault(e["tipe"], {"n": 0, "beda": 0, "nominal": t.get("dim"), "model": set()})
+        s["n"] += 1; s["model"].add("x".join(f"{x:g}" for x in (round(y, 1) for y in m)))
+        if dev > tol_cm:
+            s["beda"] += 1
+            beda.append({"kode": e.get("kode"), "tipe": e["tipe"], "nominal": t.get("dim"),
+                         "model": "x".join(f"{round(x, 1):g}" for x in m), "beda_cm": round(dev, 1)})
+    for s in per.values(): s["model"] = sorted(s["model"])
+    return {"beda": beda, "per_tipe": per, "toleransi_cm": tol_cm}
+
+
 # ------------------------------------------------------------------ BBS
 def parse_tulangan(s):
     """'4P8 S6-200' / '4Ø8 + Ø6-200' / '4D10;S8-150' -> {"pokok":[(n,d,jenis)], "sengkang":[(d,jarak_m)]}"""
@@ -118,7 +147,7 @@ def bbs_element(e, t, p=None):
                      "bentuk": "L" if p["tambah_pokok"] > 0 else "LURUS", "d": d, "jenis": "ulir" if j == "D" else "polos",
                      "potong": pot, "per": nb, "unit": int(n), "jml": int(nb * n), "dim": {"L": round(L, 3)}})
     for d, jr in tl["sengkang"]:
-        cnt = math.floor(L / jr) + 1
+        cnt = math.ceil(L / jr - 1e-9) + 1
         w, h = max(s1 - 2 * p["selimut"], 0.04), max(s2 - 2 * p["selimut"], 0.04)
         pot = round(2 * (w + h) + 2 * p["kait_sengkang"], 3)
         rows.append({"kode": e.get("kode"), "elemen": e.get("ruang") or e.get("nama") or "", "tipe": t.get("kode") or e.get("tipe"),
@@ -130,6 +159,19 @@ def bbs_element(e, t, p=None):
     return rows
 
 
+def parse_bbs_param(s):
+    """kolom `bbs` katalog: JSON {"tambah_pokok":0.15} atau ringkas 'stek=15; selimut=2,5; kait=10' (cm)"""
+    s = str(s).strip()
+    try: return json.loads(s)
+    except ValueError: pass
+    alias = {"stek": "tambah_pokok", "tambah": "tambah_pokok", "kait": "kait_sengkang", "selimut": "selimut"}
+    out = {}
+    for k, v in re.findall(r"([a-z_]+)\s*[=:]\s*(-?\d+(?:[.,]\d+)?)", s.lower()):
+        k = alias.get(k, k); v = float(v.replace(",", "."))
+        out[k] = v / 100.0 if k in ("tambah_pokok", "kait_sengkang", "selimut") and v >= 1 else v
+    return out or None
+
+
 def bbs(elements, katalog):
     """BBS semua elemen yang tipenya punya `tulangan`. -> {"rows","rekap","tipe","per_elemen":{kode:kg}}"""
     T = katalog["tipe"]; rows = []
@@ -138,8 +180,7 @@ def bbs(elements, katalog):
         if not t or not t.get("tulangan"): continue
         prm = t.get("bbs")
         if isinstance(prm, str) and prm.strip():
-            try: prm = json.loads(prm)
-            except ValueError: prm = None
+            prm = parse_bbs_param(prm)
         rows += bbs_element(e, dict(t, kode=e.get("tipe")), prm if isinstance(prm, dict) else None)
     per = {}
     for r in rows: per[r["kode"]] = per.get(r["kode"], 0.0) + r["kg"]

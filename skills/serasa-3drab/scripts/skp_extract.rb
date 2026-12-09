@@ -1,4 +1,4 @@
-# skp_extract.rb - Serasa RAB: ekstraksi kuantitas dari model SketchUp + jembatan ke Viewport RAB (v2.7)
+# skp_extract.rb - Serasa RAB: ekstraksi kuantitas dari model SketchUp + jembatan ke Viewport RAB (v2.8)
 #
 # Pemasangan (sekali per komputer; Mac & Windows, semua versi SketchUp):
 #   load "<folder skill>/scripts/skp_extract.rb"; SerasaRAB.install_plugin
@@ -16,7 +16,7 @@ require 'fileutils'
 require 'open3'
 
 module SerasaRAB
-  VERSION = '2.7'
+  VERSION = '2.8'
   SRC = File.expand_path(__FILE__) rescue nil
   WIN = (Sketchup.platform == :platform_win rescue RUBY_PLATFORM =~ /mswin|mingw/)
   module_function

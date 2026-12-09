@@ -36,4 +36,18 @@ $rpc_rules = [
   {name: '^Keramik Dinding Putih', tipe: 'KD-AT25', disiplin: 'ARS', ruang: 'KM', lod: 300},
   {name: '^Backsplash Keramik', tipe: 'KD-AT25', disiplin: 'ARS', ruang: 'Dapur', lod: 300},
   {name: '^Meja Dapur Beton', tipe: 'MD-BT', disiplin: 'ARS', ruang: 'Dapur', lod: 300},
+  # tambahan v0.2 (sisa tanpa kode uji Fase 1): detail rangka, atap, urugan, lantai, tapak
+  {name: '^KK-\\d+ Bracket L 50x50.*dynabolt', tipe: 'RA-BRKD', disiplin: 'STR', ruang: 'Atap', lod: 350},
+  {name: '^KK-\\d+ Bracket L', tipe: 'RA-BRK', disiplin: 'STR', ruang: 'Atap', lod: 350},
+  {name: '^KK-\\d+ Plat (Sambung|Buhul)', tipe: 'RA-PLT', disiplin: 'STR', ruang: 'Atap', lod: 350},
+  {name: '^Nok Metal', tipe: 'R-NOK', disiplin: 'ARS', ruang: 'Atap', lod: 300},
+  {name: '^Aluminium Foil', tipe: 'R-FOIL', disiplin: 'ARS', ruang: 'Atap', lod: 300},
+  {name: '^Urugan Tanah', tipe: 'UR-TN', disiplin: 'SITE', lod: 300},
+  {name: '^Pasir 5 ?cm', tipe: 'UR-PS5', disiplin: 'SITE', lod: 300},
+  {name: '^Rabat 5 ?cm', tipe: 'F-RB5', disiplin: 'ARS', ruang: 'KM', lod: 300},
+  {name: '^Top Duduk Beton', tipe: 'PP-TOP', disiplin: 'ARS', ruang: 'Teras', lod: 300},
+  {name: '^Nat Potong', tipe: 'F-NAT', disiplin: 'ARS', lod: 300},
+  {name: '^Ambang Acian', tipe: 'F-AMB', disiplin: 'ARS', lod: 300},
+  {name: '^Kerikil Tetesan', tipe: 'ST-KRK', disiplin: 'SITE', ruang: 'Luar', lod: 300},
+  {name: '^Tanah$', tipe: 'ST-TNH', disiplin: 'SITE', ruang: 'Luar', lod: 100},
 ]

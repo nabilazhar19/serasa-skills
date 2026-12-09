@@ -1,10 +1,10 @@
-# serasa-core v0.1 — plugin SketchUp "Serasa" (Fase 1 Sistem Kerja Serasa)
+# serasa-core v0.2 — plugin SketchUp "Serasa" (Fase 1 Sistem Kerja Serasa)
 
 Model SKP beratribut `serasa` + Katalog Tipe Serasa → satu klik **Serasa.sync** → `project.json`, RAB (Sheet, lewat
 `build_rab.py --prepare patch`), BBS, dan `snapshot.json` untuk dashboard. Claude membaca ringkasan, bukan model utuh.
 
 Dibangun di atas yang sudah terbukti di RPC: `rpc_export.rb` (mesh dashboard), `SerasaRAB` + `build_rab.py`
-(skill serasa-3drab ≥ 2.7, yang sekarang membaca kode tipe lewat `tipe_qty.py`).
+(skill serasa-3drab ≥ 2.8, yang sekarang membaca kode tipe lewat `tipe_qty.py`).
 
 ```
 serasa-core/
@@ -21,7 +21,7 @@ Di SketchUp (Ruby Console atau MCP `eval_ruby`):
 load '<repo>/serasa-core/plugin/serasa_core.rb'; Serasa.install
 ```
 Menyalin plugin ke folder Plugins SketchUp, `scripts/*.py` ke `<SerasaRAB>/core/`, dan memasang/memperbarui serasa-3drab
-2.7 bila perlu. Restart SketchUp sekali → menu **Extensions › Serasa**.
+2.8 bila perlu. Restart SketchUp sekali → menu **Extensions › Serasa**.
 
 ## Per proyek
 1. Tulis `02 Export/serasa.json` (contoh: `examples/serasa.json`), lalu `Serasa.init_project('<path serasa.json>')`.
@@ -38,7 +38,9 @@ Menyalin plugin ke folder Plugins SketchUp, `scripts/*.py` ke `<SerasaRAB>/core/
    susunan baris berubah).
 4. `Serasa.qa('G3')` sebelum lapor: tanpa kode, kode ganda, kode tanpa tipe, bentrok antar-solid (irisan eksak pada salinan,
    operasi dibatalkan), batang rangka ngambang (ujung sumbu harus ketemu batang/tumpuan), + screenshot iso/depan/samping
-   dengan elemen bermasalah terpilih → `02 Export/qa/`.
+   dengan elemen bermasalah terpilih → `02 Export/qa/`. v0.2: cek penampang vs kolom `dim` tipe (peringatan di G1/G2,
+   wajib beres mulai G3), bentrok yang memang ditanam (`qa.clash_tanam`, mis. kaki kolom di pondasi) dilaporkan terpisah
+   sebagai info, dan tag yang belum wajib berkode per gerbang (`qa.opsional`, mis. `{"G2": "^MEP"}`).
 5. `Serasa.q('ringkas' | 'tipe','K-1515' | 'kode','K-1515-L000-A3' | 'level','L+000' | 'tanpa_kode' | 'cari','regex')`.
 
 ## Atribut `serasa`
@@ -78,6 +80,13 @@ analisa, ukur, koef, sat, catatan`. `ukur` = nama singkat atau rumus:
 
 Variabel rumus: `n vol a b c t hz up side dn kg` (m, m2, m3; a ≥ b ≥ c dimensi lokal).
 
+Kolom `Tipe` tambahan (v0.2):
+- `dim`: penampang nominal cm (`15x15`, `20x15`, tebal `12,5`). Sync dan QA membandingkan dimensi terkecil elemen dengan
+  ini (toleransi `qa.toleransi_dim_cm`, default 0,5) → `project.json qa.dimensi`.
+- `bbs`: aturan BBS per tipe, ringkas `stek=40; kait=5` (cm per ujung) atau JSON `{"tambah_pokok":0.4}`. Default stek 30,
+  kait sengkang 10, selimut 2,5. Jumlah sengkang = ceil(L/jarak)+1.
+- Tipe tanpa baris `Komponen` boleh (mis. plat buhul yang harganya sudah masuk rangka atap): elemen tetap berkode untuk QA.
+
 ## Baris RAB dari kode tipe (input build_rab)
 ```jsonc
 {"type": "tipe", "komp": "K-1515/beton", "uraian": "Kolom - Beton", "ruang": "Kolom 15/15 dinding rumah", "where": {"ruang": "Rumah"}}
@@ -90,6 +99,9 @@ proyek menimpa katalog, mis. `"0.3*a"` bekisting kolom 2 muka karena 2 muka lain
 `where` boleh memakai kunci elemen apa pun, termasuk `nama` (`{"nama": "re:^Trasram Bata 11"}`).
 Contoh aturan atribut RPC: `examples/rpc_assign_rules.rb`.
 Sync menulis `rab_input.json` = input proyek + pointer `serasa.elements` / `serasa.katalog`.
+
+Kusen: tipe P1/J1/... punya komponen `unit` (analisa kusen tab Analisa); bab kusen bisa pakai `{"type":"tipe_bab"}`
+menggantikan `{"type":"openings"}` supaya jumlah unit dari model.
 
 ## Dashboard
 `snapshot.json` = `{savedAt, dash, rab, rabSummary, bbs, bbsFull, model}` (format dashboard RPC). `dash` dan `model` dibawa

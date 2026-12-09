@@ -19,7 +19,7 @@ require 'open3'
 require 'time'
 
 module Serasa
-  VERSION = '0.1'
+  VERSION = '0.2'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
   KEYS = %w[kode tipe level disiplin ruang lod rev n].freeze
@@ -344,22 +344,31 @@ module Serasa
       next unless e.get_attribute(DICT, 'kode') || e.get_attribute(DICT, 'tipe')
       r = elem_record(e, tr, pk); els << r; inst[r['pid']] = [e, tr]
     end
-    tk = unkoded
+    tk_all = unkoded
+    opt = config.dig('qa', 'opsional', gate.to_s)            # mis. {"G2": "^MEP"}: tag yang belum wajib berkode di gerbang ini
+    opt_rx = opt && !opt.to_s.empty? ? Regexp.new(opt, Regexp::IGNORECASE) : nil
+    tk, tk_opt = opt_rx ? tk_all.partition { |x| x[:tag].to_s !~ opt_rx } : [tk_all, []]
     no_tipe = els.select { |x| x['tipe'].to_s.empty? }.map { |x| x['kode'] || x['pid'] }
     no_kode = els.select { |x| x['kode'].to_s.empty? }.map { |x| "#{x['tipe']} #{x['pid']}" }
     dup = els.group_by { |x| x['kode'] }.select { |k, l| k && l.length > 1 }.keys
     clashes = opts.fetch(:clash, true) ? clash_check(els, inst) : []
+    tanam, clashes = clashes.partition { |c| c[:tanam] }
     floating = float_check(els)
+    dim = dim_check(els)
     rep = { gate: gate, waktu: Time.now.utc.iso8601, file: File.basename(model.path.to_s), elemen: els.length,
             tanpa_kode: tk.first(200), tanpa_kode_n: tk.length, kode_tanpa_tipe: no_tipe, elemen_tanpa_kode: no_kode,
-            kode_ganda: dup, bentrok: clashes, ngambang: floating }
-    rep[:lolos] = tk.empty? && no_tipe.empty? && no_kode.empty? && dup.empty? && clashes.empty? && floating.empty?
+            tanpa_kode_opsional_n: tk_opt.length, tanpa_kode_opsional_tag: tk_opt.map { |x| x[:tag] }.tally,
+            kode_ganda: dup, bentrok: clashes, tanam: tanam, ngambang: floating, dimensi: dim }
+    rep[:lolos] = tk.empty? && no_tipe.empty? && no_kode.empty? && dup.empty? && clashes.empty? && floating.empty? &&
+                  (gate.to_s < 'G3' || dim.empty?)   # dimensi beda: peringatan di G1/G2, wajib beres mulai G3
     hl = (clashes.flat_map { |c| [c[:a_pid], c[:b_pid]] } + floating.map { |f| f[:pid] }).uniq.map { |p| inst[p] && inst[p][0] }.compact
     rep[:screenshot] = opts.fetch(:shots, true) ? screenshots(dir, gate, hl, els, inst) : []
     File.write(File.join(dir, "qa_#{gate}.json"), JSON.pretty_generate(rep))
     ["QA #{gate}: #{rep[:lolos] ? 'LOLOS' : 'BELUM LOLOS'} (#{(Time.now - t0).round(1)} dtk, #{els.length} elemen)",
-     "tanpa kode #{tk.length} · kode tanpa tipe #{no_tipe.length} · elemen tanpa kode #{no_kode.length} · kode ganda #{dup.length}",
-     "bentrok #{clashes.length}#{clashes.first(3).map { |c| " | #{c[:a]} x #{c[:b]} #{c[:cm3]} cm3" }.join}",
+     "tanpa kode #{tk.length}#{tk_opt.empty? ? '' : " (+#{tk_opt.length} belum wajib di #{gate})"} · kode tanpa tipe #{no_tipe.length} · elemen tanpa kode #{no_kode.length} · kode ganda #{dup.length}",
+     "bentrok #{clashes.length}#{clashes.first(3).map { |c| " | #{c[:a]} x #{c[:b]} #{c[:cm3]} cm3" }.join}" +
+       (tanam.empty? ? '' : " · tanam (wajar, info) #{tanam.length}: #{tanam.sum { |c| c[:cm3] }.round} cm3"),
+     "dimensi beda dari tipe #{dim.length}#{dim.group_by { |d| d[:tipe] }.first(4).map { |t, l| " | #{t} #{l[0][:nominal]} vs #{l.map { |d| d[:model] }.uniq.join('/')} (#{l.length})" }.join}",
      "ngambang #{floating.length}#{floating.first(3).map { |f| " | #{f[:kode]} ujung #{f[:ujung]}" }.join}",
      "laporan + #{rep[:screenshot].length} screenshot -> #{dir}"].join("\n")
   end
@@ -376,6 +385,7 @@ module Serasa
   def clash_check(els, inst)
     cfg = config['qa'] || {}
     ign = (cfg['clash_ignore'] || []).map { |a, b| [glob_rx(a), glob_rx(b)] }
+    tnm = (cfg['clash_tanam'] || []).map { |a, b| [glob_rx(a), glob_rx(b)] }   # tumpang-tindih yang memang ditanam (stek, kaki kolom)
     disc = Regexp.new(cfg['clash_disiplin'] || 'STR|ARS', Regexp::IGNORECASE)
     min_cm3 = (cfg['clash_min_cm3'] || 1.0).to_f
     sol = els.select { |x| x['vol'] && x['disiplin'].to_s =~ disc && inst[x['pid']][0].respond_to?(:manifold?) && inst[x['pid']][0].manifold? }
@@ -398,7 +408,8 @@ module Serasa
         r = (ca.intersect(cb) rescue nil)
         v = r && r.respond_to?(:volume) ? r.volume * 2.54**3 : 0
         if v > min_cm3
-          out << { a: a['kode'], b: b['kode'], a_pid: a['pid'], b_pid: b['pid'], cm3: v.round(1) }
+          tn = tnm.any? { |x, y| (a['tipe'].to_s =~ x && b['tipe'].to_s =~ y) || (a['tipe'].to_s =~ y && b['tipe'].to_s =~ x) }
+          out << { a: a['kode'], b: b['kode'], a_pid: a['pid'], b_pid: b['pid'], cm3: v.round(1), tanam: tn }
         end
         r.erase! if r && r.valid?
         [ca, cb].each { |c| c.erase! if c.valid? }
@@ -407,6 +418,24 @@ module Serasa
       m.abort_operation
     end
     out
+  end
+
+  # penampang elemen vs kolom `dim` tipe di katalog (cache katalog.json di export_dir), toleransi qa.toleransi_dim_cm (0,5)
+  def dim_check(els)
+    kat = (JSON.parse(File.read(File.join(export_dir, (config.dig('katalog', 'cache') || 'katalog.json')))) rescue nil)
+    tipe = kat && kat['tipe']
+    tipe = tipe.each_with_object({}) { |t, h| h[t['kode']] = t } if tipe.is_a?(Array)
+    return [] unless tipe.is_a?(Hash)
+    tol = (config.dig('qa', 'toleransi_dim_cm') || 0.5).to_f
+    els.filter_map do |x|
+      nom = tipe.dig(x['tipe'], 'dim').to_s.scan(/\d+(?:[.,]\d+)?/).map { |v| v.tr(',', '.').to_f }.sort.reverse
+      next if nom.empty? || !x['dims']
+      d = x['dims'].map { |v| v.to_f * 100 }.sort.reverse
+      m = d.last(nom.length).sort.reverse
+      dev = m.zip(nom).map { |a, b| (a - b).abs }.max
+      { kode: x['kode'], pid: x['pid'], tipe: x['tipe'], nominal: tipe.dig(x['tipe'], 'dim'),
+        model: m.map { |v| v.round(1) }.join('x'), beda_cm: dev.round(1) } if dev > tol
+    end
   end
 
   # batang rangka (tipe cocok qa.rangka, default ^(RA|KK|RF|RG|BC|TC|C75)): kedua ujung sumbu panjang harus menyentuh
@@ -593,7 +622,7 @@ module Serasa
     Dir.glob(File.join(sdir, '*.py')).each { |f| FileUtils.cp(f, core); n += 1 } if File.directory?(sdir)
     rab = File.expand_path(File.join(File.dirname(SRC), '..', '..', 'skills', 'serasa-3drab', 'scripts', 'skp_extract.rb'))
     msg = []
-    if File.file?(rab) && (!defined?(SerasaRAB) || SerasaRAB::VERSION < '2.7')
+    if File.file?(rab) && (!defined?(SerasaRAB) || SerasaRAB::VERSION < '2.8')
       load rab; msg << SerasaRAB.install_plugin.lines.first.to_s.strip
     end
     "Serasa #{VERSION} terpasang: #{File.join(plug, 'serasa_core.rb')} · #{n} script -> #{core} #{msg.join(' ')}".strip
