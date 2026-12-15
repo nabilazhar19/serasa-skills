@@ -17,22 +17,23 @@ Urutan `bab` dan nama `uraian` mengikuti tab template `urutan pekerjaan`.
     "aci":    {"ekspos": "<AD2>", "putih": "<AD1>", "terracotta": "<AD1>"},
     "finish": {"interior": {"ekspos": "<W6>", "putih": "<W1>", "terracotta": "<W76>"},
                "exterior": {"ekspos": "<W6>", "putih": "<W2>", "terracotta": "<W76>"}}},
-  "openings": [{"code": "P1", "jenis": "Pintu", "ruang": "Teras > Toko 1", "lantai": "Lantai 1 (+0,50)",
+  "openings": [{"code": "BKL-KSN-P01", "jenis": "Pintu", "ruang": "Teras > Toko 1", "lantai": "Lantai 1 (+0,50)",
                 "w": 1.04, "h": 2.0, "type": "swing|slide|fix|louvre", "panels": 1,
                 "spec": "Pintu kaca swing 1 daun, ukuran bukaan 104 x 200 cm. Kusen ..., kaca ..., hardware ..."}],
-  "audit": [   // semua harga analisa: pekerjaan non-AHS + analisa tiap kode kusen ("group": "kusen")
-    {"code": "OPK", "name": "Plester aci openingan kusen ...", "sat": "m1", "note": "...",
+  "audit": [   // analisa proyek + analisa tiap kode kusen ("group": "kusen")
+    {"code": "BKL-DIND-OPK", "name": "Plester aci openingan kusen ...", "sat": "m1", "note": "...",
      "components": [{"name": "Plester 5 mm lebar 15 cm", "sat": "m2", "koef": 0.15, "price": "AHS:<uraian AHS>", "src": "AHS PD2"},
                     {"name": "Upah tali air", "sat": "m1", "koef": 1, "price": 18000}]},
-    {"code": "P1", "group": "kusen", "name": "Pintu kaca swing 1 daun 104 x 200", "sat": "unit", "components": [...]}],
+    {"code": "BKL-PREP-BRS", "name": "Pembersihan lokasi rutin", "sat": "m2", "components": [...]},
+    {"code": "BKL-KSN-P01", "group": "kusen", "name": "Pintu kaca swing 1 daun 104 x 200", "sat": "unit", "components": [...]}],
   "bab": [{"no": "I", "title": "Pekerjaan Persiapan", "rows": [
       {"type": "ahs", "uraian": "Listrik kerja", "ruang": "...", "lantai": "All Floor", "spec": "<uraian AHS persis>", "vol": 4},
-      {"type": "audit", "uraian": "Pembersihan lokasi rutin", "ruang": "...", "lantai": "All Floor", "code": "AUD-01", "vol": 4},
+      {"type": "audit", "uraian": "Pembersihan lokasi rutin", "ruang": "...", "lantai": "All Floor", "code": "BKL-PREP-BRS", "vol": 4},
       {"type": "pending", "uraian": "Kolom - Bekisting", "ruang": "Ruko 2 unit", "lantai": "All Floor", "reason": "menunggu data struktur (belum ada di SKP)"},
       {"type": "sub", "title": "Plumbing (estimasi)"},
       {"type": "wall_plaster", "uraian": "Plester dinding"}, {"type": "wall_aci", "uraian": "Acian dinding"},
       {"type": "wall_finish", "uraian": "Pengecatan dinding", "only": ["putih", "terracotta"]},   // per ruang; only = filter tipe
-      {"type": "openingan", "code": "OPK", "uraian": "Openingan kusen / perapihan bukaan pintu dan jendela"},                                     // m1 keliling bukaan per lantai
+      {"type": "openingan", "code": "BKL-DIND-OPK", "uraian": "Openingan kusen / perapihan bukaan pintu dan jendela"},                                     // m1 keliling bukaan per lantai
       {"type": "openings"}]}]                                                   // satu baris per bukaan
 }
 ```
@@ -40,7 +41,7 @@ Aturan:
 - `uraian` = nama pekerjaan dari tab `urutan pekerjaan`; baris berurutan dengan uraian sama otomatis dikosongkan (hanya baris pertama grup).
 - `pending` = pekerjaan relevan yang datanya belum ada (struktur dst.) → baris kuning tanpa volume/harga, tercatat di Audit D.
 - Tipe `ahs` wajib memakai uraian yang ada di tab AHS; kalau tidak ada → buat item `audit` (jangan memaksakan item AHS yang tidak sesuai).
-- Kode tipe kusen sama untuk unit identik (P1 dipakai dua kali), satu baris per bukaan.
+- Semua analisa baru mengikuti [kode analisa proyek](analisa.md#kode-analisa-proyek). Isi `code` secara eksplisit untuk analisa proyek, kusen dan openingan. Gunakan kode tipe yang sama untuk bukaan identik, dengan satu baris per bukaan.
 - Openingan kusen: swing/slide = 2×tinggi + lebar, fix/louvre = 2×(lebar + tinggi); dikelompokkan per lantai dasar (teks sebelum " (").
 - Volume angka (titik desimal di JSON).
 
