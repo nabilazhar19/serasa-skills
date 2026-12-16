@@ -2,7 +2,7 @@
 
 Setiap skill punya `SKILL.md` dan `AGENTS.md` sendiri di `skills/<nama>/`. Baca yang sesuai tugas:
 - Membuka, menilai, atau melanjutkan proyek → `skills/serasa-os/` (baca ini dulu kalau tugasnya menyentuh lebih dari satu modul)
-- Gambar kerja DXF dan templatenya → `skills/serasa-gambar/`
+- Gambar kerja LayOut, template, dan detail bakunya → `skills/serasa-gambar/`
 - RAB dari SketchUp → `skills/serasa-3drab/`
 - Analisis lingkungan bangunan dari SketchUp → `skills/serasa-env/` (aturan ringkas: `skills/serasa-env/AGENTS.md`)
 - Skematik struktur → `skills/serasa-strfast/`

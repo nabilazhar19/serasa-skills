@@ -48,7 +48,7 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED. Aturan lolos 
 | RAB | `serasa-3drab` | elemen, katalog tipe, AHS wilayah | `rab`, `besi`, baris asumsi |
 | Struktur | `serasa-strfast` | as, level, elemen STR, beban per m² | elemen baru berkode, `struktur.json` |
 | Env | `serasa-env` | ruang, bukaan, material, lokasi | `env.json` |
-| Gambar | `serasa-gambar` | paket viewport, kop, as, ruang | lembar DXF dan PDF |
+| Gambar | `serasa-gambar` | paket viewport, SKP, kop, as, ruang | file LayOut dan PDF, DWG lewat export LayOut |
 | Konstruksi | viewport | tahap kerja, lembar, bentrok | centang dan catatan lapangan |
 
 Tiap modul membaca data yang sama. Tidak ada angka yang diketik ulang dari satu modul ke modul lain.

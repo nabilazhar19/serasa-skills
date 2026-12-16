@@ -5,7 +5,7 @@ Kumpulan skill agent AI internal PT Serasa Rancang Indonesia.
 | Skill | Fungsi |
 |---|---|
 | `serasa-os` | Pintu masuk semua proyek: menilai folder yang baru masuk, kartu proyek, pertanyaan awal, sambungan antar-modul, dan aturan kerja bareng. Mulai dari sini |
-| `serasa-gambar` | Gambar kerja DXF standar Serasa (A3, kop, layer, notasi) dari data proyek, bisa diedit manual di AutoCAD; template dan aset bisa diperbarui |
+| `serasa-gambar` | Gambar kerja LayOut standar SGK (A3, kop, arsir, ukuran, notasi) dari data proyek dan model SketchUp; editan tangan aman, DWG lewat export LayOut, template dan detail baku bisa diperbarui |
 | `serasa-3drab` | Buat, lanjutkan, dan koreksi RAB dari SketchUp + denah ke Google Sheets; AHS live, Audit volume, penanda estimasi, perlindungan input manual, dan Viewport RAB 3D lokal |
 | `serasa-strfast` | Skematik struktur dari desain SketchUp/denah: as, kolom, balok, atap, koordinasi ke RAB |
 | `web` (folder `web/`, bukan skill) | Viewport Serasa OS: halaman depan semua proyek dan lima mode. Lihat `web/README.md` |

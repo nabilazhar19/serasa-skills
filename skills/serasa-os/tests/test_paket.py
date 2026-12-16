@@ -1,8 +1,8 @@
-"""Uji rantai data tanpa SketchUp: rumah kecil buatan -> paket viewport -> gambar DXF -> kartu -> tanya.
+"""Uji rantai data tanpa SketchUp: rumah kecil buatan -> paket viewport -> isi lembar gambar -> kartu -> tanya.
 python3 skills/serasa-os/tests/test_paket.py"""
 import importlib.util, json, os, subprocess, sys, tempfile, unittest
 
-SINI = os.path.dirname(os.path.abspath(__file__)); OS_ = os.path.dirname(SINI); GAMBAR = os.path.join(os.path.dirname(OS_), "serasa-gambar", "scripts", "gambar.py")
+SINI = os.path.dirname(os.path.abspath(__file__)); OS_ = os.path.dirname(SINI); GAMBAR = os.path.join(os.path.dirname(OS_), "serasa-gambar", "scripts", "susun.py")
 PY = lambda *a: subprocess.run([sys.executable, *a], capture_output=True, text=True)
 
 
@@ -36,6 +36,15 @@ def rumah(d, lantai=1):
     return E
 
 
+GAMBAR_UJI = {"L0": 0, "tanah": -20, "kop": {"proyek": "RUMAH UJI", "pemilik": "-", "untuk": "UJI"}, "as": {"x": [["1", 0], ["2", 400]], "y": [["A", 0], ["B", 300]]}, "ruang": [["KAMAR", 110, 200, 0, "F1"]], "daun": {"P1": {"engsel": "kiri", "sisi": -1}},
+              "potongan": [["1", "x", 200, "AR-0401"]], "level": [[-.9, "DASAR GALIAN"], [-.2, "TANAH"], [0, "LANTAI"], [2.85, "ATAS RING BALOK"]], "kode_tipe": {"K-1515": "K1", "SL-1520": "S1"}, "catatan": ["UKURAN DALAM MM"],
+              "tulangan": [{"kode": "K1", "nama": "KOLOM", "b": 150, "h": 150, "n": 4, "d": 8, "utama": "POKOK 4 BESI 8", "sengkang": "SENGKANG 6-200"}, {"kode": "B1", "nama": "BALOK", "b": 200, "h": 350, "n": 8, "d": 13, "ds": 8, "utama": "POKOK 8 D13", "sengkang": "SENGKANG 8-150"}],
+              "lembar": [{"no": "AR-0201", "judul": "DENAH", "jenis": "denah", "skala": 50, "kolom": [[":lantai", "NOTASI LANTAI :", [["F1", "KERAMIK 60X60"]]], [":bahan", "", [":hebel", ":beton"]]]},
+                         {"no": "AR-0301", "judul": "TAMPAK DEPAN", "jenis": "tampak", "skala": 50, "tampak": [{"judul": "TAMPAK DEPAN", "sumbu": "y", "arah": 1, "di": [90, 120], "keterangan": {"kanan": [[350, 1.2, "DINDING HEBEL"]]}}]},
+                         {"no": "AR-0401", "judul": "POTONGAN 1", "jenis": "potongan", "skala": 50, "sumbu": "x", "pos": 200, "arah": 1, "di": [90, 130], "ruang": {"KAMAR": [150, 1.4, 0]}, "keterangan": {"kiri": [[300, 1.5, "HEBEL 12,5 CM"]], "bawah": [[150, -0.02, "KERAMIK"]], "bawah_di": 130}},
+                         {"no": "ST-0201", "judul": "DENAH PONDASI DAN SLOOF", "jenis": "denah-pondasi", "skala": 50}, {"no": "ST-0301", "judul": "DETAIL PENULANGAN", "jenis": "penulangan", "skala": 10, "aset": [["detail_kolom", 60, 268, {}], ["detail_sudut", 170, 258, {}]]}]}
+
+
 class RantaiData(unittest.TestCase):
     def test_paket_satu_lantai(self):
         with tempfile.TemporaryDirectory() as d:
@@ -49,16 +58,9 @@ class RantaiData(unittest.TestCase):
             self.assertLess(th("kolom", "L+000"), th("ring", "L+000")); self.assertLess(th("ring", "L+000"), th("kolom", "L+300")); self.assertLess(th("kolom", "L+300"), th("dinding", "L+000")); self.assertLess(th("dinding", "L+000"), th("dinding", "L+300"))
 
     def test_gambar_dari_paket(self):
-        import ezdxf
         with tempfile.TemporaryDirectory() as d:
-            rumah(d); PY(os.path.join(OS_, "scripts", "paket.py"), d); v = os.path.join(d, "viewport")
-            G = {"L0": 0, "tanah": -20, "kop": {"PROYEK1": "RUMAH UJI", "PEMILIK": "-", "UNTUK": "UJI"}, "as": {"x": [["1", 0], ["2", 400]], "y": [["A", 0], ["B", 300]]}, "ruang": [["KAMAR", 200, 150, 0]], "potongan": [["1", "x", 200, "AR-0401"]], "level": [[-.2, "TANAH"], [0, "LANTAI"], [2.85, "ATAS RING BALOK"]], "kode_tipe": {"K-1515": "K1", "SL-1520": "S1"},
-                 "tulangan": [{"kode": "K1", "b": 150, "h": 150, "dimensi": "150 X 150", "utama": "4 Ø8", "sengkang": ["Ø6-200", "Ø6-200"], "d": 8, "posisi": [[-1, -1], [1, -1], [-1, 1], [1, 1]]}],
-                 "lembar": [{"no": "AR-0201", "judul": "DENAH", "jenis": "denah", "skala": 50}, {"no": "AR-0401", "judul": "POTONGAN 1", "jenis": "potongan", "skala": 50, "sumbu": "x", "pos": 200}, {"no": "ST-0201", "judul": "DENAH PONDASI DAN SLOOF", "jenis": "denah-struktur", "skala": 50}, {"no": "ST-0301", "judul": "DETAIL PENULANGAN", "jenis": "tabel-tulangan", "skala": 10}]}
-            json.dump(G, open(os.path.join(v, "gambar.json"), "w")); k = os.path.join(d, "gambar"); r = PY(GAMBAR, "bikin", v, "-o", k); self.assertEqual(r.returncode, 0, r.stderr); f = sorted(os.listdir(k)); self.assertEqual(len(f), 4)
-            std = json.load(open(os.path.join(os.path.dirname(OS_), "serasa-gambar", "templat", "standar.json")))["layer"]
-            for n in f:
-                x = ezdxf.readfile(os.path.join(k, n)); self.assertEqual(len(x.audit().errors), 0); self.assertGreater(len(x.modelspace()), 8); self.assertFalse({e.dxf.layer for e in x.modelspace()} - set(std) - {"Defpoints"}, n)
+            rumah(d); PY(os.path.join(OS_, "scripts", "paket.py"), d); v = os.path.join(d, "viewport"); json.dump(GAMBAR_UJI, open(os.path.join(v, "gambar.json"), "w")); f = os.path.join(d, "lembar.json"); r = PY(GAMBAR, "bikin", v, "-o", f); self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(len(json.load(open(f))["lembar"]), len(GAMBAR_UJI["lembar"]))
 
 
 class Kartu(unittest.TestCase):

@@ -36,16 +36,32 @@ def lengket(S, tol=.13):
 
 
 def tutup(S, maks=45):
-    """model SketchUp sering tidak punya muka di ujung dinding yang nempel ke dinding lain. Ujung yang menggantung disambung lurus."""
+    """model SketchUp sering tidak punya muka di ujung atau atas dinding yang ketutup benda lain. Ujung garis yang menggantung
+    disambung: pasangan terdekat, plus garis lurus ke titik lain di ketinggian atau posisi yang sama"""
     K = {}
     for a, b in S:
         for p in (tuple(a), tuple(b)): K[p] = K.get(p, 0) + 1
-    G = [p for p, n in K.items() if n % 2]; J = sorted((np.hypot(p[0] - q[0], p[1] - q[1]), i, j) for i, p in enumerate(G) for j, q in enumerate(G) if i < j); pakai, baru = set(), []
+    G = [p for p, n in K.items() if n % 2]
+    if not G: return S
+    J = sorted((np.hypot(p[0] - q[0], p[1] - q[1]), i, j) for i, p in enumerate(G) for j, q in enumerate(G) if i < j); pakai, baru = set(), []
     for d, i, j in J:
         if d > maks: break
         if i in pakai or j in pakai: continue
         pakai |= {i, j}; baru.append([G[i], G[j]])
+    for ax in (0, 1):
+        for lv in {round(p[ax], 1) for p in G}:
+            Q = sorted({p[1 - ax] for p in K if abs(p[ax] - lv) < .15}); w = lv
+            baru += [[(w, a), (w, b)] if ax == 0 else [(a, w), (b, w)] for a, b in zip(Q, Q[1:]) if b - a > .1]
     return np.concatenate([S, np.array(baru, float)]) if baru else S
+
+
+def di_dalam(S, f, L):
+    """bidang f ada di dalam garis tepi S. Dicek ke 4 arah: 3 ganjil pasti di dalam; 2 ganjil (dua ujung bolong) di dalam kalau
+    minimal separuh kelilingnya memang garis asli L"""
+    x, y = f.representative_point().coords[0]; a, b = S[:, 0], S[:, 1]; n = 0
+    for u, v, p, q in ((0, 1, x, y), (1, 0, y, x)):
+        c = (a[:, v] > q) != (b[:, v] > q); t = a[c, u] + (q - a[c, v]) / (b[c, v] - a[c, v]) * (b[c, u] - a[c, u]); n += int((t > p).sum() % 2) + int((t < p).sum() % 2)
+    return n > 2 or (n == 2 and f.boundary.intersection(L.buffer(.06)).length > .48 * f.length)
 
 
 UV = {0: (1, 2), 1: (0, 2), 2: (0, 1)}
@@ -75,12 +91,9 @@ class Model:
         if not seg: return None
         S = lengket(np.array(seg, float)); S = S[np.hypot(*(S[:, 0] - S[:, 1]).T) > .02]; out = []
         if not len(S): return None
-        S = tutup(S)
-        for f in polygonize(unary_union(MultiLineString([[tuple(a), tuple(b)] for a, b in S]))):
-            if f.area < .02: continue
-            x, y = f.representative_point().coords[0]; a, b = S[:, 0], S[:, 1]; c = (a[:, 1] > y) != (b[:, 1] > y)
-            n = (x < a[c, 0] + (y - a[c, 1]) / (b[c, 1] - a[c, 1]) * (b[c, 0] - a[c, 0])).sum()
-            if n % 2: out.append(f)
+        L = MultiLineString([[tuple(a), tuple(b)] for a, b in S])
+        for f in polygonize(unary_union(MultiLineString([[tuple(a), tuple(b)] for a, b in tutup(S)]))):
+            if f.area > .02 and di_dalam(S, f, L): out.append(f)
         return satukan(out, .01) if out else None
 
     def bayang(self, i, ax, arah, pos=None, sampai=None):

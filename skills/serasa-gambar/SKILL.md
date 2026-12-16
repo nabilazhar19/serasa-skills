@@ -1,61 +1,75 @@
 ---
 name: serasa-gambar
-description: Buat gambar kerja DXF standar Serasa (A3, kop strip kanan, layer dan notasi kantor) dari data proyek, dan rawat template serta asetnya. Gunakan saat diminta membuat, memperbarui, atau merevisi gambar kerja atau DED, menambah blok atau simbol, atau mengganti template. Hasilnya bisa diedit manual di AutoCAD dan editannya tidak tertimpa waktu gambar dibuat ulang.
+description: Buat gambar kerja atau DED standar Serasa di LayOut (A3, kop strip kanan, standar SGK) dari data proyek dan model SketchUp, dan rawat template, simbol, serta detail bakunya. Gunakan saat diminta membuat, memperbarui, atau merevisi gambar kerja, menambah detail baku atau simbol, atau menyiapkan gambar untuk AutoCAD.
 ---
 
 # Serasa Gambar
 
-Gambar tidak dimulai dari nol. Template sudah berisi kop, layer, gaya teks, gaya ukuran, dan notasi. Skrip mengisi gambarnya dari paket viewport proyek, jadi AI tidak menggambar garis satu per satu.
+Hasil utamanya file `.layout` dan PDF. Garis benda datang dari viewport SKP, sisanya (arsir potongan, ukuran, as, kode, peil, keterangan, kop) digambar skrip SGK. DWG/DXF cuma hasil export dari file LayOut itu. Jangan membuat gambar kerja langsung sebagai DXF: sudah pernah dicoba dan hasilnya ditolak.
 
 ## Buat gambar
+
+1. Siapkan data, lalu susun isi lembarnya. Langkah ini tidak butuh SketchUp.
 
 ```bash
 pip install -r requirements.txt
 python3 ../serasa-os/scripts/paket.py "<proyek>/_serasa"                        # elemen.json + model.json
-python3 scripts/gambar.py daftar "<proyek>/_serasa/viewport"
-python3 scripts/gambar.py bikin  "<proyek>/_serasa/viewport" -o "<proyek>/04 Gambar Kerja" --pdf
-python3 scripts/gambar.py bikin  ... --lembar AR-0201,ST-0201                   # sebagian lembar saja
+python3 scripts/susun.py daftar "<proyek>/_serasa/viewport"
+python3 scripts/susun.py bikin  "<proyek>/_serasa/viewport" -o lembar.json      # tambah --lembar AR-0201,ST-0201 untuk sebagian
 ```
 
-Satu set gambar ditentukan oleh `gambar.json` di folder yang sama: isi kop, as, nama ruang dan peil, daftar lembar. Contoh lengkap di [references/gambar-json.md](references/gambar-json.md). Nama di kop diambil dari kartu proyek (`pj`), ditanyakan kalau kosong.
+2. Gambar di SketchUp (Ruby Console atau `eval_ruby`):
+
+```ruby
+load '<folder>/script/sgk_lembar.rb'
+SGKLembar.scene('<lembar.json>')   # cuma untuk proyek baru: scene GK- yang belum ada dibuat di model yang terbuka, lalu SIMPAN modelnya
+SGKLembar.buat('<lembar.json>', '<proyek>/04 Gambar Kerja/LayOut/<nama>.layout')
+```
+
+`buat` membaca SKP dari file yang tersimpan, jadi modelnya tidak perlu dibuka. `scene` mengubah model, jadi bilang dulu ke pengguna. Model dibuka oleh pengguna, jangan lewat skrip: SketchUp pernah tertutup waktu file dibuka lewat `eval_ruby` saat belum ada model yang terbuka.
+
+Isi satu set gambar ada di `gambar.json`: kop, as, ruang, daftar lembar. Lihat [references/gambar-json.md](references/gambar-json.md). Nama di kop diambil dari kartu proyek (`pj`), ditanyakan kalau kosong.
 
 | `jenis` | Isi |
 |---|---|
-| `denah` | dinding terpotong + arsir, kusen, sanitair, perabot, peil, ukuran as dan bukaan, tanda potongan |
-| `potongan` | bidang potong, yang terlihat di belakang, peil, ukuran, as |
-| `denah-struktur` | denah pondasi dan denah sloof + kolom berdampingan |
-| `tabel-tulangan` | penampang dan tulangan per tipe |
+| `denah` | dinding dan kolom terpotong, pintu terbuka, kode kusen dan bahan, ukuran bukaan, as, total, tanda potongan dan tampak |
+| `tampak` | satu atau dua tampak per lembar, as, peil, keterangan |
+| `potongan` | arsir per bahan, peil, ukuran, keterangan, lapisan lantai, denah kunci |
+| `denah-pondasi` | pondasi, sloof, dan kolom dalam satu denah, ukuran alas, kode |
+| `penulangan` | penampang semua tipe, detail baku, potongan kecil dari model |
 
-Lembar yang belum punya jenis (tampak, pola lantai, MEP, detail, kusen) tetap dibuat dengan cara lama sampai jenisnya ditambahkan di `scripts/gambar.py`. Sebutkan itu ke pengguna, jangan diam-diam dilewati.
+Lembar lain (pola lantai, kamar mandi, kusen, MEP, BBS) masih ditulis per proyek dengan fungsi SGK yang sama; contohnya di `Gambar Kerja/_script` Rumah Pegawai Cisarua. Sebutkan itu ke pengguna, jangan diam-diam dilewati.
 
-## Edit manual di AutoCAD
+## Editan tangan
 
-1. Buka DXF, edit seperti biasa, simpan tetap sebagai DXF dengan nama yang sama. Boleh juga menyimpan DWG untuk dikirim, tapi DXF-nya ikut diperbarui.
-2. Waktu `bikin` dijalankan lagi ke folder yang sama, skrip membandingkan tiap objek dengan tanda yang dia tinggalkan:
-   - objek yang digeser atau diubah: versi pengguna yang dipakai,
-   - objek tambahan: dipertahankan,
-   - objek yang dihapus: tidak dimunculkan lagi.
-3. Laporan `editan dipertahankan` menyebut jumlahnya. Kalau elemennya berubah di model dan objeknya juga sudah diedit manual, sebutkan ke pengguna supaya dicek.
+- Di LayOut: taruh editan di layer `MANUAL` atau layer buatan sendiri. Waktu lembar dibuat ulang, yang diganti cuma isi 8 layer standar (KOP, MODEL, HATCH, GARIS POTONG, DIMENSI, AS, NOTASI, TEKS).
+- Yang digambar ulang cuma lembar yang ada di `lembar.json`. Lembar lain di file yang sama tidak disentuh.
+- File yang berubah sejak terakhir dibuat skrip disalin dulu ke `_arsip`.
+
+## AutoCAD
+
+Di LayOut: File > Export > DWG/DXF. Layer LayOut dan tag SketchUp jadi layer DWG; ukuran, teks, tabel, dan arsir jadi objek AutoCAD. Matikan `Ignore Fills` kalau warna isian mau ikut. Langkah ini harus lewat menu, karena Ruby LayOut cuma bisa export PDF, JPG, dan PNG. Editan di DWG tidak balik ke LayOut, jadi revisi besar tetap dikerjakan di model atau LayOut.
 
 ## Template dan aset
 
-```bash
-python3 scripts/templat.py periksa                     # template masih lengkap?
-python3 scripts/templat.py pasang "<hasil edit>.dxf"   # pakai template hasil edit AutoCAD; versi naik, yang lama disimpan
-python3 scripts/templat.py aset "<simbol>.dxf" --nama SRS_POHON_A
-```
-
-- `templat/serasa-a3.dxf` boleh diubah bebas di AutoCAD: kop, simbol, warna, gaya ukuran. Yang dijaga cuma nama blok `SRS_*` dan nama atributnya, karena itu yang diisi skrip. `pasang` menolak file yang kurang dan menyebut apa yang hilang.
-- `templat/standar.json` menyimpan daftar layer, tinggi teks, skala, dan pasangan kelas elemen dengan layer dan arsir.
-- Aset baru masuk `aset/` dan otomatis ikut di template berikutnya.
-- Tiap kali pengguna memperbaiki hal yang sama di dua proyek, masukkan ke template, jangan diperbaiki per proyek.
+- Induknya di folder kantor `_serasa_standar_gambar`, salinannya di `sgk/`. Kalau induknya diubah, salin ke sini dan naikkan `versi` di `sgk/standar.json`.
+- `sgk/script/sgk_aset.rb`: detail baku yang ukurannya tinggal diisi (penampang, kolom ke sloof dan ring, sudut sloof). Detail yang dipakai di dua proyek dipindah ke sini, lalu dipanggil lewat `aset` di `gambar.json`.
+- `sgk/standar.json`: pasangan kode tipe dengan arsir, urutan gambar, tebal garis. Tipe baru yang arsirnya salah diperbaiki di sini, bukan di proyeknya.
+- `sgk/SGK Template A3.layout` dan `SGK Scrapbook Simbol dan Hatch.layout`: untuk lembar yang dikerjakan tangan.
+- Aturan garis, teks, ukuran, dan leader: `sgk/STANDAR GAMBAR KERJA.md`.
 
 ## Cek sebelum lapor
 
-1. Buka PDF pratinjau tiap lembar dan lihat: teks tumpang tindih, ukuran menimpa garis, kop kosong, arsir salah.
-2. Jumlah kusen di denah sama dengan jumlah kusen di RAB. Tipe struktur di tabel tulangan sama dengan yang dipakai model.
-3. PDF pratinjau memakai font pengganti Arial Narrow. PDF final dicetak dari AutoCAD dengan `Plot-A3 Blck.ctb`.
+1. Keluaran `buat` menyebut `silang` (leader memotong garis lain) dan `tumpuk` (teks bertumpuk atau keluar bingkai) per lembar. Dua-duanya harus kosong.
+2. Buka PDF tiap lembar dan lihat: arsir salah bahan, kop kosong, kode hilang.
+3. Jumlah kusen di denah sama dengan di RAB. Tipe struktur sama dengan yang dipakai model.
+
+## Batas
+
+- Data viewport dibulatkan 0,5 mm. Detail baja ringan skala 1:10 atau lebih besar diiris langsung dari model dengan `SGKPotong.iris`.
+- Angka ukuran dibulatkan ke 5 mm kalau selisihnya sampai 2 mm. Peil tidak dibulatkan.
+- `SGKLembar.scene` belum pernah dijalankan di SketchUp. Cek scene hasilnya dulu sebelum `buat`.
 
 ## Hemat token
 
-Jangan membaca isi DXF atau `model.json`. Yang perlu dibaca cuma `gambar.json`, keluaran `gambar.py` (satu baris per lembar), dan gambar pratinjaunya.
+Jangan membaca `model.json` atau isi `lembar.json`. Yang perlu dibaca cuma `gambar.json`, keluaran `susun.py` (satu baris per lembar), hasil cek, dan PDF-nya.
