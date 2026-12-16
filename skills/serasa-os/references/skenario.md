@@ -30,7 +30,7 @@ Urutan: audit → beri kode tipe → sync → `tanya.py bolong` → RAB saja, at
 |---|---|
 | Cuma ada DWG | `audit_masuk.py` membaca versi; layer dipetakan per proyek karena namanya beda-beda. DWG R12/R14 dibuka dulu di AutoCAD dan disimpan ulang |
 | Cuma ada PDF atau foto | pakai ukuran tertulis, sisanya ditandai asumsi; tidak ada RAB final dari foto |
-| Renovasi | atribut `status` lama, bongkar, baru. RAB menghitung bongkaran terpisah |
+| Renovasi | atribut `fase`: baru, eksisting, bongkar. Yang eksisting dan dibongkar tetap ada di data dan viewport, tetapi tidak masuk volume pekerjaan baru; jumlah dan volume bongkaran ada di `project.json bongkar` |
 | Dua orang di proyek yang sama | lihat `kolaborasi.md` |
 | Penanggung jawab ganti di tengah jalan | isi ulang `pj` di kartu; kop gambar berikutnya ikut |
 | Revisi setelah DED | hanya lembar yang elemennya berubah yang dibuat ulang; editan AutoCAD dipertahankan |

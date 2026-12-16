@@ -328,6 +328,9 @@ def pdf(f, ke):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("aksi", choices=["daftar", "bikin"]); a.add_argument("data"); a.add_argument("-o", "--keluar", default="."); a.add_argument("--lembar", default=""); a.add_argument("--pdf", action="store_true"); o = a.parse_args()
     G = json.load(open(os.path.join(o.data, "gambar.json"), encoding="utf-8"))
+    kt = next((json.load(open(f, encoding="utf-8")) for f in (os.path.join(o.data, "kartu.json"), os.path.join(o.data, "..", "kartu.json")) if os.path.exists(f)), {})
+    for a1, v in (("PROYEK1", kt.get("proyek", {}).get("nama")), ("ARSITEK", kt.get("pj", {}).get("arsitek")), ("STRUKTUR", kt.get("pj", {}).get("struktur"))):      # kop yang kosong diisi dari kartu proyek
+        if v and not G["kop"].get(a1): G["kop"][a1] = str(v).upper()
     if o.aksi == "daftar":
         for l in G["lembar"]: print(l["no"], l["judul"], f"1:{l['skala']}", l["jenis"])
         return

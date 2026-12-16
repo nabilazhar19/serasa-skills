@@ -354,8 +354,17 @@ def main():
     if tk > max((cfg.get("qa") or {}).get("tanpa_kode_wajar") or 0, .1 * (len(els) + tk)): awas.append(f"{tk} objek di model belum berkode, jadi belum masuk RAB.")
     if awas and not a.tetap: a.no_push = True
 
+    # ---- renovasi: yang eksisting dan yang dibongkar tetap ada di data, tapi tidak dihitung sebagai pekerjaan baru
+    fase = lambda e: str(e.get("fase") or "baru").strip().lower()
+    hit, bongkar = [e for e in els if fase(e) == "baru"], {}
+    if len(hit) < len(els):
+        for e in els:
+            if fase(e) == "bongkar": x = bongkar.setdefault(e.get("tipe") or "(kosong)", {"n": 0, "vol": 0}); x["n"] += 1; x["vol"] = round(x["vol"] + (e.get("vol") or 0), 4)
+        elp = os.path.join(out, "model_elements.rab.json"); wr(elp, dict(me, elements=hit), compact=True)
+        log.append(f"fase: {len(hit)} elemen baru dihitung, {sum(fase(e) == 'eksisting' for e in els)} eksisting dan {sum(x['n'] for x in bongkar.values())} bongkar tidak masuk pekerjaan baru")
+
     # ---- BBS + cek dimensi model vs tipe
-    bb = T.bbs(els, kat)
+    bb = T.bbs(hit, kat)
     dimc = T.cek_dimensi(els, kat, float((cfg.get("qa") or {}).get("toleransi_dim_cm", 0.5)))
 
     # ---- RAB
@@ -410,7 +419,7 @@ def main():
         wr(os.path.join(out, "ahs_acuan.json"), [{"u": u, "c": c} for u, c in sorted(pakai.items())], compact=True)
 
     # ---- tipe di model yang tidak masuk RAB
-    unused = sorted({e.get("tipe") for e in els if e.get("tipe")} - (b.tipe.used_tipe if b is not None and b.tipe else set()))
+    unused = sorted({e.get("tipe") for e in hit if e.get("tipe")} - (b.tipe.used_tipe if b is not None and b.tipe else set()))
     no_kat = sorted({e.get("tipe") for e in els if e.get("tipe") and e.get("tipe") not in kat["tipe"]})
 
     # ---- RAB vs BBS
@@ -434,8 +443,8 @@ def main():
                  "file": me.get("meta", {}).get("file"), "model_mtime": me.get("meta", {}).get("model_mtime"), "sync": now(), "rev": rev, "oleh": oleh, "lengkap": not awas, "peringatan": awas,
                  "katalog": ksrc, "plugin": me.get("meta", {}).get("plugin")},
         "level": cfg.get("levels") or me.get("meta", {}).get("levels"), "grid": cfg.get("grid"), "luasan": lu,
-        "elemen": [{k: e.get(k) for k in ("kode", "tipe", "level", "disiplin", "ruang", "n", "vol", "dims", "up", "side", "pid", "nama")} for e in els],
-        "tipe_terpakai": tipe_used, "tipe_tanpa_rab": unused, "tipe_tanpa_katalog": no_kat,
+        "elemen": [{k: e.get(k) for k in ("kode", "tipe", "level", "disiplin", "ruang", "n", "vol", "dims", "up", "side", "pid", "nama")} | ({"fase": e["fase"]} if e.get("fase") else {}) for e in els],
+        "bongkar": bongkar, "tipe_terpakai": tipe_used, "tipe_tanpa_rab": unused, "tipe_tanpa_katalog": no_kat,
         "rab": {"total": total, "per_m2": round(total / area) if total and area else None, "bab": babs,
                 "diff": {"total_lama": (prev_proj.get("rab") or {}).get("total"), "total_baru": total, "pekerjaan": dif_rab[:30], "baris_ketik_perlu_cek": [list(x) for x in ketik]},
                 "acuan": cfg.get("acuan_total"), "selisih_acuan_persen": round(100 * (total - cfg["acuan_total"]) / cfg["acuan_total"], 3) if total and cfg.get("acuan_total") else None},

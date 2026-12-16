@@ -56,6 +56,7 @@ Menyalin plugin ke folder Plugins SketchUp, `scripts/*.py` ke `<SerasaRAB>/core/
 | lod | 100–350 | 300 |
 | rev | revisi terakhir | R-001 |
 | n | jumlah (opsional, default 1) | 1 |
+| fase | baru (default), eksisting, atau bongkar. Hanya `baru` yang masuk RAB dan BBS | eksisting |
 
 ## Katalog Tipe Serasa (Google Sheet)
 Sheet: `1cQe0wE3dSn7ODMvzPZZDYW_o4oVOGx8xWOhr9b-xl3E` (Drive akun Nabil, bukan Drive tim). Bagikan sebagai Editor ke

@@ -144,6 +144,12 @@ class KolaborasiTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.siapkan(d); self.sync(d, self.E); r, p = self.sync(d, self.E[:1], tanpa_kode=4); self.assertFalse(p["meta"]["lengkap"]); self.assertIn("AWAS", r.stdout); self.assertIn("belum berkode", r.stdout)
 
+    def test_renovasi_fase(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.siapkan(d); r, p0 = self.sync(d, self.E); E = [dict(e, fase={"K15-L000-A1": "eksisting", "K15-L000-A2": "bongkar"}.get(e["kode"])) for e in self.E]
+            r, p = self.sync(d, E); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertEqual(len(p["elemen"]), 5); self.assertEqual(p["bongkar"]["K15"]["n"], 1); self.assertIn("1 eksisting dan 1 bongkar", r.stdout)
+            vol = lambda q: {i["uraian"]: i["vol"] for b in q["rab"]["bab"] for i in b["items"]}["Kolom - Beton"]; self.assertAlmostEqual(vol(p), vol(p0) / 2, delta=0.006); self.assertAlmostEqual(p["bbs"]["total_kg"], p0["bbs"]["total_kg"] / 2, places=1)
+
     def test_ahs_wilayah_lain_lewat_kode(self):
         with tempfile.TemporaryDirectory() as d:
             lain = [dict(a, u="Beton mutu setara K-225 (wilayah lain)") if a["c"] == "K156" else a for a in AHS]; self.siapkan(d, lain); json.dump(AHS, open(os.path.join(d, "acuan.json"), "w"))

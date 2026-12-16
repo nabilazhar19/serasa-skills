@@ -21,6 +21,12 @@ class Gambar(unittest.TestCase):
                 r = bikin(); self.assertIn("editan dipertahankan", r.stdout); T = [e for e in ezdxf.readfile(f).modelspace() if e.dxftype() == "TEXT"]
                 self.assertTrue(any(e.dxf.text == "K1" and abs(e.dxf.align_point.x - p.x - 700) < 1 for e in T)); self.assertEqual(sum(e.dxf.text == "S1" for e in T), n0 - 1); self.assertEqual(sum(e.dxf.text == "CATATAN LAPANGAN" for e in T), 1)
 
+    def test_kop_dari_kartu(self):
+        with tempfile.TemporaryDirectory() as d:
+            TP.rumah(d); PY(os.path.join(OS_, "scripts", "paket.py"), d); PY(os.path.join(OS_, "scripts", "kartu.py"), d, "--isi", "pj.arsitek=Rani", "--isi", "pj.struktur=Budi"); v = os.path.join(d, "viewport"); json.dump(G, open(os.path.join(v, "gambar.json"), "w")); k = os.path.join(d, "g")
+            r = PY(os.path.join(SK, "scripts", "gambar.py"), "bikin", v, "-o", k); self.assertEqual(r.returncode, 0, r.stderr); x = ezdxf.readfile(os.path.join(k, os.listdir(k)[0]))
+            kop = next(e for e in x.layouts.get("Layout1") if e.dxftype() == "INSERT" and e.dxf.name == "SRS_KOP_A3"); a = {t.dxf.tag: t.dxf.text for t in kop.attribs}; self.assertEqual((a["ARSITEK"], a["STRUKTUR"], a["PROYEK1"]), ("RANI", "BUDI", "RUMAH UJI"))
+
     def test_template_diganti(self):
         with tempfile.TemporaryDirectory() as d:
             s = os.path.join(d, "serasa-gambar"); shutil.copytree(SK, s); t = os.path.join(s, "scripts", "templat.py"); tp = os.path.join(s, "templat", "serasa-a3.dxf"); versi = lambda: json.load(open(os.path.join(s, "templat", "standar.json")))["versi"]

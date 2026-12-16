@@ -9,7 +9,7 @@ tidak ditebak: dilaporkan sebagai tabrakan dan sync berhenti.
 """
 import json, sys
 
-ISI = ("tipe", "level", "ruang", "disiplin", "n", "vol", "dims", "up", "side", "dn", "hz", "bbox", "axis")
+ISI = ("tipe", "level", "ruang", "disiplin", "fase", "n", "vol", "dims", "up", "side", "dn", "hz", "bbox", "axis")
 
 
 def _b(v):

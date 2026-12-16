@@ -78,6 +78,7 @@ def paket(d, out):
     for e in me["elements"]:
         c = kelas(e.get("tipe"), e.get("tag"), kat); x = dict(i=len(E), k=e.get("kode"), t=e.get("tipe"), n=e.get("nama"), c=c, v=e.get("vol"), d=e.get("dims"), b=e.get("bbox"), lv=e.get("level"), r=e.get("ruang"))
         if bar.get(e.get("kode")): x["bar"] = bar[e["kode"]]
+        if e.get("fase"): x["fase"] = e["fase"]
         x["th"] = tahap_el(x, T, L0); peta[e.get("kode")] = x["i"]; E.append(x)
     mats, mi, parts, ekor = [], {}, [], {}
     for m in m3["meshes"]:
