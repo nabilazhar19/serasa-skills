@@ -8,6 +8,7 @@ Kumpulan skill agent AI internal PT Serasa Rancang Indonesia.
 | `serasa-gambar` | Gambar kerja DXF standar Serasa (A3, kop, layer, notasi) dari data proyek, bisa diedit manual di AutoCAD; template dan aset bisa diperbarui |
 | `serasa-3drab` | Buat, lanjutkan, dan koreksi RAB dari SketchUp + denah ke Google Sheets; AHS live, Audit volume, penanda estimasi, perlindungan input manual, dan Viewport RAB 3D lokal |
 | `serasa-strfast` | Skematik struktur dari desain SketchUp/denah: as, kolom, balok, atap, koordinasi ke RAB |
+| `web` (folder `web/`, bukan skill) | Viewport Serasa OS: halaman depan semua proyek dan lima mode. Lihat `web/README.md` |
 | `serasa-core` (folder `serasa-core/`, bukan skill) | Plugin SketchUp "Serasa" v0.3 (SketchUp 2021 ke atas): atribut kode tipe, `Serasa.sync` (project.json, RAB, BBS, snapshot dashboard), `Serasa.q`, `Serasa.qa`. Lihat `serasa-core/README.md` |
 | `serasa-renderflow` | Render fotorealistik scene SketchUp di Google Flow (Nano Banana) dengan prompt blueprint Serasa; hasil 2K rapi di folder `render/` proyek. Claude & ChatGPT, Mac & Windows |
 | `serasa-env` | Analisis lingkungan bangunan dari SketchUp: sun study, suhu permukaan, suhu operative per ruang, daylight, angin & ventilasi, energi (OTTV/RTTV) di Viewport Analisis Lingkungan lokal (port 8766) |
@@ -56,6 +57,7 @@ python3 skills/serasa-3drab/scripts/test_builder.py
 pip install -r skills/serasa-gambar/requirements.txt
 python3 skills/serasa-os/tests/test_paket.py
 python3 skills/serasa-gambar/tests/test_gambar.py
+node web/uji/uji_rangka.cjs
 ```
 
 ## Menambah skill baru
