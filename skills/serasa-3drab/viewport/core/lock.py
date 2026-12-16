@@ -10,7 +10,7 @@ import glob, hashlib, json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # .../serasa-3drab atau .../SerasaRAB
 LOCK = os.path.join(ROOT, "LOCK.json")
 PATTERNS = ["viewport/web/*.html", "viewport/web/*.js", "viewport/web/*.css", "viewport/server.py", "viewport/tools.py",
-            "viewport/core/*.py", "scripts/build_rab.py", "scripts/skp_extract.rb", "scripts/setup.py"]
+            "viewport/core/*.py", "scripts/build_rab.py", "scripts/tipe_qty.py", "scripts/skp_extract.rb", "scripts/setup.py"]
 
 
 def files():

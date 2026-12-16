@@ -1,3 +1,5 @@
+import math
+import tipe_qty
 """Offline checks for quantity provenance; no credentials or Sheet writes."""
 import copy
 import unittest
@@ -76,5 +78,86 @@ class QuantityProvenanceTests(unittest.TestCase):
         same, changed, _ = plan_patch(b2, live, 'Audit', prices)
         self.assertTrue(same)
         self.assertTrue(changed and all(b2.rows[i]['k'] not in ('bab', 'total') for i in changed))
+
+class TipeTests(unittest.TestCase):
+    """baris bertipe `tipe` / `tipe_bab`: volume dari elemen model beratribut serasa + Katalog Tipe"""
+    def setUp(self):
+        self.kat = {'tipe': {'K15': {'kode': 'K15', 'nama': 'Kolom praktis 15/15', 'tulangan': '4P8 S6-200'},
+                             'W-HB12': {'kode': 'W-HB12', 'nama': 'Dinding hebel 12,5'}},
+                    'komponen': [{'tipe': 'K15', 'slug': 'beton', 'bab': 'III', 'urut': 3, 'pekerjaan': 'Kolom - Beton', 'uraian_ahs': 'Beton', 'ukur': 'm3', 'sat': 'm3'},
+                                 {'tipe': 'K15', 'slug': 'bek', 'bab': 'III', 'urut': 1, 'pekerjaan': 'Kolom - Bekisting', 'sumber': 'AUDIT', 'analisa': 'BP2', 'ukur': 'bek_kolom', 'sat': 'm2'},
+                                 {'tipe': 'K15', 'slug': 'besi', 'bab': 'III', 'urut': 2, 'pekerjaan': 'Kolom - Besi', 'uraian_ahs': 'Besi', 'ukur': 'kg', 'sat': 'kg'},
+                                 {'tipe': 'W-HB12', 'slug': 'pas', 'bab': 'IV', 'pekerjaan': 'Pasangan', 'uraian_ahs': 'Hebel', 'ukur': 'm2'},
+                                 {'tipe': 'W-HB12', 'slug': 'aci', 'bab': 'IV', 'pekerjaan': 'Acian', 'uraian_ahs': 'Acian', 'ukur': 'm2_2muka'}],
+                    'analisa': [{'code': 'BP2', 'name': 'Bekisting kolom', 'sat': 'm2', 'components': [{'name': 'Papan', 'sat': 'm3', 'koef': 0.011, 'price': 2500000}]}]}
+        self.el = [{'kode': 'K15-L000-A1', 'tipe': 'K15', 'ruang': 'Rumah', 'vol': 0.0675, 'dims': [3.0, 0.15, 0.15], 'hz': 3.0},
+                   {'kode': 'K15-L000-A2', 'tipe': 'K15', 'ruang': 'Dapur', 'vol': 0.0675, 'dims': [3.0, 0.15, 0.15], 'hz': 3.0},
+                   {'kode': 'W-HB12-L000-A', 'tipe': 'W-HB12', 'ruang': 'Rumah', 'vol': 1.25, 'dims': [4.0, 2.5, 0.125], 'hz': 2.5}]
+        self.ahs = Ahs([{'u': u, 's': 'm2', 'h': 1, 'c': u} for u in ['Beton', 'Besi', 'Hebel', 'Acian']])
+
+    def spec(self, rows):
+        return {'project': {'title': 'T', 'tab': 'RAB'}, 'walls': [], 'openings': [], 'audit': [], 'wall_specs': {},
+                'serasa': {'elements': self.el, 'katalog': self.kat}, 'bab': [{'no': 'III', 'title': 'Struktur', 'rows': rows}]}
+
+    def test_tipe_rows_sum_elements_with_filter(self):
+        b = Builder(self.spec([{'type': 'tipe', 'komp': 'K15/beton', 'uraian': 'Kolom - Beton', 'ruang': 'Kolom rumah', 'where': {'ruang': 'Rumah'}},
+                               {'type': 'tipe', 'komp': 'K15/bek', 'ruang': 'Semua kolom'},
+                               {'type': 'tipe', 'komp': 'W-HB12/aci'}]), self.ahs).build()
+        self.assertFalse([e for e in b.errors if not e.startswith('PERINGATAN')], b.errors)
+        data = [r for r in b.rows if r['k'] in ('ahs', 'audit')]
+        self.assertEqual([r['c'][7] for r in data], [0.07, 3.6, 20.0])
+        self.assertEqual(data[1]['c'][4], 'BP2')            # analisa katalog masuk Audit
+        self.assertIn('K15-L000-A1', data[0]['src']['detail'])
+        self.assertEqual(data[0]['c'][2], 'Kolom rumah')
+
+    def test_tipe_bab_and_bbs_kg(self):
+        b = Builder(self.spec([{'type': 'tipe_bab'}]), self.ahs).build()
+        data = [r for r in b.rows if r['k'] in ('ahs', 'audit')]
+        self.assertEqual([r['c'][1] for r in data], ['Kolom - Bekisting', 'Kolom - Besi', 'Kolom - Beton'])
+        import tipe_qty
+        bb = tipe_qty.bbs(self.el, tipe_qty.norm_katalog(self.kat))
+        self.assertAlmostEqual(data[1]['c'][7], round(bb['total_kg'], 2))
+        self.assertEqual({r['d'] for r in bb['rekap']}, {6, 8})
+        # 4 x (3 + 0,6) m x 0,3946 kg/m x 2 kolom
+        self.assertAlmostEqual(sum(r['kg'] for r in bb['rows'] if r['d'] == 8), 2 * 4 * 3.6 * 0.0061654 * 64, places=2)
+
+    def test_unknown_komp_is_error_not_crash(self):
+        b = Builder(self.spec([{'type': 'tipe', 'komp': 'X/y'}]), self.ahs).build()
+        self.assertTrue(any('X/y' in e for e in b.errors))
+
+    def test_parse_tulangan(self):
+        import tipe_qty
+        self.assertEqual(tipe_qty.parse_tulangan('4Ø8 + Ø6-200'), {'pokok': [(4, 8, 'P')], 'sengkang': [(6, 0.2)]})
+        self.assertEqual(tipe_qty.parse_tulangan('4D10; S8-150'), {'pokok': [(4, 10, 'D')], 'sengkang': [(8, 0.15)]})
+
+    def test_bbs_param_stek_cocok_rumus_lama(self):
+        """kolom 'stek=40; kait=5' = rumus RAB lama 4*(L+0,8) + (ceil(L/0,2)+1)*(2(b-0,05)+2(h-0,05)+0,10)"""
+        prm = tipe_qty.parse_bbs_param('stek=40; kait=5')
+        self.assertEqual(prm, {'tambah_pokok': 0.4, 'kait_sengkang': 0.05})
+        L = 2.5
+        rows = tipe_qty.bbs_element({'kode': 'k', 'tipe': 'K15', 'dims': [L, 0.15, 0.15]}, {'tulangan': '4P8 S6-200'}, prm)
+        kg = sum(r['kg'] for r in rows)
+        lama = 4 * (L + 0.8) * tipe_qty.STEEL * 64 + (math.ceil(L / 0.2) + 1) * (4 * 0.10 + 0.10) * tipe_qty.STEEL * 36
+        self.assertAlmostEqual(kg, lama, places=2)
+
+    def test_cek_dimensi(self):
+        kat = tipe_qty.norm_katalog({'tipe': {'K15': {'dim': '15x15'}, 'W': {'dim': '12,5'}, 'X': {}}})
+        els = [{'kode': 'a', 'tipe': 'K15', 'dims': [2.6, 0.138, 0.15]}, {'kode': 'b', 'tipe': 'K15', 'dims': [2.6, 0.15, 0.152]},
+               {'kode': 'c', 'tipe': 'W', 'dims': [3, 2.6, 0.125]}, {'kode': 'd', 'tipe': 'X', 'dims': [1, 1, 1]}]
+        r = tipe_qty.cek_dimensi(els, kat)
+        self.assertEqual([x['kode'] for x in r['beda']], ['a'])
+        self.assertEqual(r['beda'][0]['model'], '15x13.8')
+        self.assertEqual(r['per_tipe']['K15']['beda'], 1)
+
+    def test_tipe_bab_baris_elemen(self):
+        kat = {'tipe': {'J2': {'kode': 'J2', 'nama': 'Jendela 120x120'}},
+               'komponen': [{'tipe': 'J2', 'slug': 'unit', 'bab': 'V', 'pekerjaan': 'Jendela', 'uraian_ahs': 'Jendela', 'ukur': 'unit', 'sat': 'unit', 'baris': 'elemen'}]}
+        el = [{'kode': 'J2-L000-B2', 'tipe': 'J2', 'lokasi': 'Kamar > Samping Kanan', 'dims': [1.2, 1.2, 0.05]},
+              {'kode': 'J2-L000-B1', 'tipe': 'J2', 'ruang': 'Kamar > Teras Samping', 'dims': [1.2, 1.2, 0.05]}]
+        spec = {'project': {'title': 'Uji', 'tab': 'RAB'}, 'walls': [], 'openings': [], 'audit': [], 'wall_specs': {},
+                'serasa': {'elements': el, 'katalog': kat}, 'bab': [{'no': 'V', 'title': 'Kusen', 'rows': [{'type': 'tipe_bab'}]}]}
+        b = Builder(spec, Ahs([{'u': 'Jendela', 's': 'unit', 'h': 1000, 'c': 'J'}])).build()
+        rows = [r['c'] for r in b.rows if r['k'] == 'ahs']
+        self.assertEqual([(c[2], c[7]) for c in rows], [('Kamar > Teras Samping', 1.0), ('Kamar > Samping Kanan', 1.0)])
 
 if __name__=='__main__': unittest.main()
