@@ -61,8 +61,7 @@ tulis catatan untuk agen agar pekerjaannya ditambahkan.
 - Total biaya langsung **dengan struktur**: **Rp5,5–7 jt per m² luas ekuivalen**. Tanpa struktur (struktur pending) rentang
   dikurangi porsi struktur ±26% → ±Rp4,1–5,2 jt/m².
 - Acuan: RAB Royal Blossom House (full spec, HPP Rp1.005.273.650) — luas ekuivalen 149,4 m² → **Rp6,73 jt/m²**.
-- Luas ekuivalen (koefisien Serasa, sama dengan RBL): bangunan induk ×1 · teras ×0,5 · void/dak ×0,5 · carport beratap ×0,3 ·
-  carport tanpa atap ×0,1 · planter ×0,1. Tulis di input `luasan.ekuivalen` (m²) dan rinciannya di `luasan.note`.
+- Ambil luas konstruksi ekuivalen dan koefisien dari [Rekap RAB](rekap-rab.md). Tulis hasil pada `luasan.ekuivalen` (m²) dan dasarnya pada `luasan.note`.
 - Porsi bab RBL (pembanding kasar, rumah 2–3 lantai full spec): persiapan 5% · struktur 26% · dinding (pasangan+plester+aci) 11% ·
   kusen 11% · atap 8% · plumbing & sanitair 10% · listrik 8% · finishing (dinding+lantai+plafon) 15% · lain-lain 3% · kolam 3%.
 - Di bawah rentang → periksa cakupan (objek merah), bab yang porsinya jauh di bawah acuan, dan spek yang terlalu murah,
