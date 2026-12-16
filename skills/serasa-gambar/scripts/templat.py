@@ -17,7 +17,8 @@ SINI = os.path.dirname(os.path.abspath(__file__)); AKAR = os.path.dirname(SINI)
 TPL = os.path.join(AKAR, "templat", "serasa-a3.dxf"); STD = os.path.join(AKAR, "templat", "standar.json"); ASET = os.path.join(AKAR, "aset")
 WAJIB = {"SRS_KOP_A3": ["PROYEK1", "PROYEK2", "PEMILIK", "KONSULTAN1", "KONSULTAN2", "ARSITEK", "STRUKTUR", "KONTRAKTOR", "JUDUL", "JUDUL2", "SKALA", "UNTUK", "KODE", "NOMOR", "TGL", "REV"],
          "SRS_AS": ["NO"], **{f"SRS_{a}_{b}": ["NO", "LEMBAR"] for a in ("POTONGAN", "TAMPAK") for b in ("ATAS", "BAWAH", "KIRI", "KANAN")}, "SRS_BUKAAN": ["KODE"], "SRS_PEIL": ["NAMA", "FFL"], "SRS_LEVEL": ["PEIL", "NAMA"],
-         "SRS_JUDUL": ["JUDUL", "SKALA"], "SRS_TIPE": ["KODE"], "SRS_UTARA": []}
+         "SRS_JUDUL": ["JUDUL", "SKALA"], "SRS_TIPE": ["KODE"], "SRS_UTARA": [], **{f"SRS_DINDING_{b}": ["KODE"] for b in ("ATAS", "BAWAH", "KIRI", "KANAN")}, "SRS_LANTAI": ["KODE"], "SRS_PLAFON": ["KODE"], "SRS_ATAP": ["KODE"],
+         "SRS_FFL": ["PEIL"], "SRS_CH": ["PEIL"], "SRS_PEIL_GARIS": ["NAMA", "PEIL"], "SRS_BEDA": ["NILAI"], "SRS_FD": [], "SRS_MIRING": ["NILAI"], "SRS_DETAIL": ["NO", "LEMBAR"], "SRS_NAIK": ["TEKS"], "SRS_SP": []}
 
 
 def std():
@@ -25,7 +26,7 @@ def std():
 
 
 def teks(b, s, x, y, h, al=TA.LEFT, **k):
-    e = b.add_text(s, height=h, dxfattribs={"style": "SERASA", "layer": k.pop("layer", "0"), **k}); e.set_placement((x, y), align=al); return e
+    e = b.add_text(s, height=h, dxfattribs={"layer": k.pop("layer", "0"), "style": "SERASA", **k}); e.set_placement((x, y), align=al); return e
 
 
 def att(b, tag, x, y, h, al=TA.MIDDLE_CENTER, bawaan="", layer="K - Isi", **k):
@@ -34,7 +35,7 @@ def att(b, tag, x, y, h, al=TA.MIDDLE_CENTER, bawaan="", layer="K - Isi", **k):
 
 def bikin(keluar=TPL):
     S = std(); d = ezdxf.new("R2018", setup=["linetypes"]); d.units = 4; d.header["$MEASUREMENT"] = 1; d.header["$LTSCALE"] = 1; d.header["$PSLTSCALE"] = 0; d.header["$LWDISPLAY"] = 1
-    d.styles.new("SERASA", dxfattribs={"font": S["font"]["utama"]}); d.styles.new("SIMPLEX", dxfattribs={"font": "simplex.shx"})
+    d.styles.new("SERASA", dxfattribs={"font": S["font"]["utama"]}); d.styles.new("SERASA TEBAL", dxfattribs={"font": S["font"].get("tebal", "ARIALNB.TTF")}); d.set_wipeout_variables(frame=0); d.styles.new("SIMPLEX", dxfattribs={"font": "simplex.shx"})
     for n, p in (("SRS_AS", [12.0, 8.0, -1.6, 0.8, -1.6]), ("SRS_PUTUS", [3.2, 2.0, -1.2]), ("SRS_SAMAR", [1.6, 0.9, -0.7])):
         d.linetypes.add(n, p, description=n)
     for n, (w, lw, k) in S["layer"].items():
@@ -43,7 +44,7 @@ def bikin(keluar=TPL):
     d.layers.get("N - Grid").dxf.linetype = "SRS_AS"
     for s in S["skala"]:
         x = d.dimstyles.new(f"SRS-{s}"); t = S["teks_mm"]["dimensi"]
-        x.dxf.dimscale = s; x.dxf.dimtxt = t; x.dxf.dimtsz = 1.1; x.dxf.dimasz = 1.1; x.dxf.dimexe = 1.2; x.dxf.dimexo = 1.5; x.dxf.dimdle = 1.2; x.dxf.dimgap = 0.7; x.dxf.dimtad = 1; x.dxf.dimtih = 0; x.dxf.dimtoh = 0; x.dxf.dimdec = 0; x.dxf.dimrnd = 1; x.dxf.dimlfac = 1; x.dxf.dimtxsty = "SERASA"; x.dxf.dimclrd = 256; x.dxf.dimclre = 256; x.dxf.dimclrt = 256; x.dxf.dimtmove = 2
+        x.dxf.dimscale = s; x.dxf.dimtxt = t; x.dxf.dimtsz = 1.1; x.dxf.dimasz = 1.1; x.dxf.dimexe = 1.2; x.dxf.dimexo = 1.5; x.dxf.dimdle = 1.2; x.dxf.dimgap = 0.7; x.dxf.dimtad = 1; x.dxf.dimtih = 0; x.dxf.dimtoh = 0; x.dxf.dimdec = 0; x.dxf.dimrnd = 1; x.dxf.dimlfac = 1; x.dxf.dimtxsty = "SERASA"; x.dxf.dimclrd = 256; x.dxf.dimclre = 256; x.dxf.dimclrt = 256; x.dxf.dimtmove = 2; x.dxf.dimtfill = 1
     # ---------------- logo
     b = d.blocks.new("SRS_LOGO"); lg = json.load(open(os.path.join(ASET, "logo-serasa.json")))
     for p in lg["bagian"]:
@@ -57,32 +58,56 @@ def bikin(keluar=TPL):
     for x in (394.5, 405.9): G((x, 175.0), (x, 206.8), 0)
     for y in (29.2, 26.0, 22.8): G((397.7, y), (x1, y), 0)
     G((397.7, 32.3), (397.7, 19.6), 0); G((401.9, 32.3), (401.9, 19.6), 0); G((387.8, 19.6), (387.8, y0), 0); G((400.9, 19.6), (400.9, y0), 0); G((kx, 16.4), (x1, 16.4), 0); G((kx, 9.5), (387.8, 9.5), 0); G((400.9, 9.5), (x1, 9.5), 0)
-    for s, x, y in (("CATATAN :", kx + 1.9, 287.4), ("PROYEK :", kx + 1.9, 172.2), ("PEMILIK :", kx + 1.9, 155.2), ("KONSULTAN :", kx + 1.9, 141.4), ("ARSITEK :", kx + 1.9, 100.1), ("STRUKTUR :", kx + 1.9, 88.9), ("KONTRAKTOR :", kx + 1.9, 75.7), ("JUDUL GAMBAR :", kx + 1.9, 47.6), ("SKALA", kx + 1.9, 29.6)): teks(b, s, x, y, 1.8, layer="K - Isi")
-    for s, x, y in (("PERBAIKAN", 382.4, 178.2), ("TGL", 400.2, 178.2), ("PARAF", 410, 178.2)): teks(b, s, x, y, 1.5 if s == "PARAF" else 1.8, TA.MIDDLE_CENTER, layer="K - Isi")
-    for y in (30.75, 27.6, 24.4, 21.2): teks(b, "TGL", 399.8, y, 1.3, TA.MIDDLE_CENTER, layer="K - Isi")
+    for s, x, y in (("CATATAN :", kx + 1.9, 287.4), ("PROYEK :", kx + 1.9, 172.2), ("PEMILIK :", kx + 1.9, 155.2), ("KONSULTAN :", kx + 1.9, 141.4), ("ARSITEK :", kx + 1.9, 100.1), ("STRUKTUR :", kx + 1.9, 88.9), ("KONTRAKTOR :", kx + 1.9, 75.7), ("JUDUL GAMBAR :", kx + 1.9, 47.6), ("SKALA", kx + 1.9, 29.6)): teks(b, s, x, y, 1.6, layer="K - Isi")
+    for s, x, y in (("PERBAIKAN", 382.4, 178.2), ("TGL", 400.2, 178.2), ("PARAF", 409.7, 178.2)): teks(b, s, x, y, 1.5, TA.MIDDLE_CENTER, layer="K - Isi")
+    for y in (30.75, 27.6, 24.4, 21.2): teks(b, "TGL", 399.8, y, 1.2, TA.MIDDLE_CENTER, layer="K - Isi")
     for s, x in (("DIKELUARKAN UNTUK", 379.0), ("KODE GAMBAR", 394.3), ("NO. GAMBAR", 407.2)): teks(b, s, x, 18.0, 1.2, TA.MIDDLE_CENTER, layer="K - Isi")
     cx = (kx + x1) / 2
-    att(b, "PROYEK1", cx, 168.0, 3.4); att(b, "PROYEK2", cx, 163.3, 3.4); att(b, "PEMILIK", cx, 149.8, 3.2); att(b, "KONSULTAN1", cx, 125.5, 3.0); att(b, "KONSULTAN2", cx, 121.3, 3.0); att(b, "ARSITEK", cx, 95.8, 2.8); att(b, "STRUKTUR", cx, 83.6, 2.8); att(b, "KONTRAKTOR", cx, 64.0, 2.8)
-    att(b, "JUDUL", cx, 42.4, 3.1); att(b, "JUDUL2", cx, 37.9, 3.1); att(b, "SKALA", 384.0, 25.6, 3.0); att(b, "UNTUK", 379.0, 13.0, 2.0); att(b, "KODE", 394.3, 11.4, 2.6); att(b, "NOMOR", 407.2, 13.0, 2.4); att(b, "TGL", 379.0, 8.0, 1.7); att(b, "REV", 407.2, 8.0, 1.8)
+    att(b, "PROYEK1", cx, 168.0, 2.9); att(b, "PROYEK2", cx, 163.3, 2.9); att(b, "PEMILIK", cx, 149.8, 2.6); att(b, "KONSULTAN1", cx, 125.5, 2.5); att(b, "KONSULTAN2", cx, 121.3, 2.5); att(b, "ARSITEK", cx, 95.8, 2.3); att(b, "STRUKTUR", cx, 83.6, 2.3); att(b, "KONTRAKTOR", cx, 64.0, 2.3)
+    att(b, "JUDUL", cx, 42.4, 3.0); att(b, "JUDUL2", cx, 37.7, 3.0); att(b, "SKALA", 384.0, 25.6, 2.4); att(b, "UNTUK", 379.0, 13.0, 1.6); att(b, "KODE", 394.3, 11.4, 2.1); att(b, "NOMOR", 407.2, 13.0, 2.1); att(b, "TGL", 379.0, 8.0, 1.4); att(b, "REV", 407.2, 8.0, 1.6)
     for i in range(4):
         for t, x in (("KET", kx + 1.5), ("TGL", 395.5)): att(b, f"R{i+1}_{t}", x, 182.95 + i * 3.15, 1.5, TA.MIDDLE_LEFT)
-    for i in range(18): att(b, f"CAT{i+1}", kx + 1.9, 283.2 - i * 3.3, 1.7, TA.LEFT)
-    # ---------------- simbol, digambar dalam mm kertas
-    N = {"layer": "N - Notasi"}
-    b = d.blocks.new("SRS_AS"); b.add_circle((0, 0), 4.6, dxfattribs={"layer": "N - Grid", "linetype": "Continuous"}); att(b, "NO", 0, 0, S["teks_mm"]["as"], layer="N - Text")
-    # tanda potongan dan tampak: empat arah, huruf dan nomor lembarnya selalu tegak
+    for i in range(18): att(b, f"CAT{i+1}", kx + 1.9, 283.2 - i * 3.35, 1.45, TA.LEFT)
+    # ---------------- simbol, digambar dalam mm kertas. Bentuknya mengikuti SGK Scrapbook. Tiap simbol punya penutup (wipeout),
+    # jadi garis gambar di belakangnya tidak menembus hurufnya.
     import math
-    for n in ("SRS_POTONGAN", "SRS_TAMPAK"):
+    N, T = {"layer": "N - Notasi"}, "N - Text"; bulat = lambda r, n=32: [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    def tutup(b, p): b.add_wipeout(p).dxf.layer = "N - Wipeout"
+    def isi(b, p): h = b.add_hatch(dxfattribs=N); h.set_solid_fill(); h.paths.add_polyline_path(p, is_closed=True)
+    def baru(n, p=None):
+        b = d.blocks.new(n)
+        if p: tutup(b, p)
+        return b
+    tebal = {"style": "SERASA TEBAL"}
+    b = baru("SRS_AS", bulat(4.6)); b.add_circle((0, 0), 4.6, dxfattribs=N); att(b, "NO", 0, 0, S["teks_mm"]["as"], layer=T)
+    for n in ("SRS_POTONGAN", "SRS_TAMPAK"):                  # empat arah, huruf dan nomor lembarnya selalu tegak
         for nm, sd in (("_ATAS", 0), ("_KIRI", 90), ("_BAWAH", 180), ("_KANAN", 270)):
-            b = d.blocks.new(n + nm); b.add_circle((0, 0), 4.2, dxfattribs=N); b.add_line((-4.2, 0), (4.2, 0), dxfattribs=N); r, c, s = 5.95, math.cos(math.radians(sd)), math.sin(math.radians(sd)); R = lambda p: (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
-            busur = [(4.2 * math.cos(math.radians(q)), 4.2 * math.sin(math.radians(q))) for q in range(0, 181, 12)]; h = b.add_hatch(dxfattribs=N); h.set_solid_fill(); h.paths.add_polyline_path([R(p) for p in [(-r, 0), (0, r), (r, 0)] + busur], is_closed=True)
-            att(b, "NO", 0, 1.9, 2.6, layer="N - Text"); att(b, "LEMBAR", 0, -1.6, 1.5, layer="N - Text")
-    b = d.blocks.new("SRS_BUKAAN"); b.add_circle((0, 0), 2.9, dxfattribs=N); att(b, "KODE", 0, 0, 2.1, layer="N - Text")
-    b = d.blocks.new("SRS_TIPE"); att(b, "KODE", 0, 0, 2.2, layer="N - Text")
-    b = d.blocks.new("SRS_PEIL"); att(b, "NAMA", 0, 3.1, S["teks_mm"]["ruang"], layer="N - Text"); b.add_lwpolyline([(-8.2, -2), (8.2, -2), (8.2, 1.2), (-8.2, 1.2)], close=True, dxfattribs=N); att(b, "FFL", 0, -0.4, 2.2, layer="N - Text")
-    b = d.blocks.new("SRS_LEVEL"); b.add_line((-4, 0), (26, 0), dxfattribs=N); h = b.add_hatch(dxfattribs=N); h.set_solid_fill(); h.paths.add_polyline_path([(0, 0), (-1.5, 2.2), (0, 2.2)], is_closed=True); b.add_lwpolyline([(0, 0), (-1.5, 2.2), (1.5, 2.2)], close=True, dxfattribs=N); att(b, "PEIL", 4, 2.1, 2.2, TA.MIDDLE_LEFT, layer="N - Text"); att(b, "NAMA", 4, -1.9, 1.8, TA.MIDDLE_LEFT, layer="N - Text")
-    b = d.blocks.new("SRS_JUDUL"); att(b, "JUDUL", 0, 1.2, S["teks_mm"]["judul"], TA.LEFT, layer="N - Text"); att(b, "SKALA", 0, -3.6, S["teks_mm"]["skala"], TA.LEFT, layer="N - Text")
-    b = d.blocks.new("SRS_UTARA"); b.add_circle((0, 0), 6.4, dxfattribs=N); h = b.add_hatch(dxfattribs=N); h.set_solid_fill(); h.paths.add_polyline_path([(0, 6.2), (-2.6, -5), (0, -3.4)], is_closed=True); b.add_lwpolyline([(0, 6.2), (2.6, -5), (0, -3.4), (-2.6, -5)], close=True, dxfattribs=N); teks(b, "U", 0, 9.2, 3.4, TA.MIDDLE_CENTER, layer="N - Text")
+            r, c, q = 5.95, math.cos(math.radians(sd)), math.sin(math.radians(sd)); R = lambda p: (p[0] * c - p[1] * q, p[0] * q + p[1] * c); b = baru(n + nm, bulat(4.2)); sayap = [(-r, 0), (0, r), (r, 0)]; tutup(b, [R(p) for p in sayap])
+            isi(b, [R(p) for p in sayap + [(4.2 * math.cos(math.radians(w)), 4.2 * math.sin(math.radians(w))) for w in range(0, 181, 12)]]); b.add_circle((0, 0), 4.2, dxfattribs=N); b.add_line((-4.2, 0), (4.2, 0), dxfattribs=N)
+            att(b, "NO", 0, 1.8, 2.4, layer=T); att(b, "LEMBAR", 0, -1.4, 1.35, layer=T)
+    b = baru("SRS_DETAIL", bulat(3.7)); b.add_circle((0, 0), 3.7, dxfattribs=N); b.add_line((-3.7, 0), (3.7, 0), dxfattribs=N); att(b, "NO", 0, 1.7, 2.2, layer=T); att(b, "LEMBAR", 0, -1.3, 1.2, layer=T)
+    b = baru("SRS_BUKAAN", bulat(2.9)); b.add_circle((0, 0), 2.9, dxfattribs=N); att(b, "KODE", 0, 0, 1.9, layer=T, **tebal)
+    for nm, sd in (("KANAN", 0), ("ATAS", 90), ("KIRI", 180), ("BAWAH", 270)):        # ujung segitiga menunjuk dinding yang diberi kode
+        c, q = round(math.cos(math.radians(sd))), round(math.sin(math.radians(sd))); R = lambda p: (p[0] * c - p[1] * q, p[0] * q + p[1] * c); p = [R(z) for z in ((-2.5, 3.3), (-2.5, -3.3), (2.5, 0))]
+        b = baru("SRS_DINDING_" + nm, p); b.add_lwpolyline(p, close=True, dxfattribs=N); att(b, "KODE", *R((-.82, 0)), 1.22, layer=T)
+    p = [(2.95 * math.cos(math.radians(90 + 60 * i)), 2.95 * math.sin(math.radians(90 + 60 * i))) for i in range(6)]; b = baru("SRS_LANTAI", p); b.add_lwpolyline(p, close=True, dxfattribs=N); att(b, "KODE", 0, 0, 1.45, layer=T)
+    b = baru("SRS_PLAFON", bulat(2.6)); b.add_circle((0, 0), 2.6, dxfattribs=N); att(b, "KODE", 0, 0, 1.45, layer=T)
+    p = [(-3.2, -1.8), (3.2, -1.8), (3.2, 1.8), (-3.2, 1.8)]; b = baru("SRS_ATAP", p); b.add_lwpolyline(p, close=True, dxfattribs=N); att(b, "KODE", 0, 0, 1.45, layer=T)
+    b = baru("SRS_TIPE"); att(b, "KODE", 0, 0, 2.2, layer=T, **tebal)
+    p = [(-8.2, -2), (8.2, -2), (8.2, 1.2), (-8.2, 1.2)]; b = baru("SRS_PEIL", p); b.add_lwpolyline(p, close=True, dxfattribs=N); att(b, "NAMA", 0, 3.2, S["teks_mm"]["ruang"], layer=T); att(b, "FFL", 0, -0.4, S["teks_mm"]["ffl"], layer=T)
+    b = baru("SRS_LEVEL"); b.add_line((-4, 0), (26, 0), dxfattribs=N); isi(b, [(0, 0), (-1.5, 2.2), (0, 2.2)]); b.add_lwpolyline([(0, 0), (-1.5, 2.2), (1.5, 2.2)], close=True, dxfattribs=N); att(b, "PEIL", 4, 2.1, 2.2, TA.MIDDLE_LEFT, layer=T); att(b, "NAMA", 4, -1.9, 1.8, TA.MIDDLE_LEFT, layer=T)
+    b = baru("SRS_PEIL_GARIS", bulat(1.85)); b.add_line((-4.7, 0), (27.2, 0), dxfattribs=N); b.add_circle((0, 0), 1.85, dxfattribs=N); b.add_line((0, -1.85), (0, 1.85), dxfattribs=N)
+    for a0 in (0, 180): isi(b, [(0, 0)] + [(1.85 * math.cos(math.radians(a0 + w)), 1.85 * math.sin(math.radians(a0 + w))) for w in range(0, 91, 10)])
+    att(b, "NAMA", 3.9, 1.9, 2.0, TA.MIDDLE_LEFT, layer=T); att(b, "PEIL", 3.9, -1.8, 2.0, TA.MIDDLE_LEFT, layer=T)
+    b = baru("SRS_FFL", [(-4.3, 1.9), (4.3, 1.9), (4.3, 7.9), (-4.3, 7.9)]); b.add_lwpolyline([(-1.3, 1.5), (0, 0), (1.3, 1.5)], dxfattribs=N); teks(b, "FFL", 0, 6.3, 1.9, TA.MIDDLE_CENTER, layer=T); att(b, "PEIL", 0, 3.5, 1.9, layer=T)
+    b = baru("SRS_CH", [(-6.6, -4.7), (6.6, -4.7), (6.6, -1.7), (-6.6, -1.7)]); b.add_lwpolyline([(-1.3, -1.5), (0, 0), (1.3, -1.5)], dxfattribs=N); att(b, "PEIL", 0, -3.2, 1.9, layer=T)
+    b = baru("SRS_BEDA"); b.add_lwpolyline([(0, 1.9), (0, .3), (.9, .3), (.9, -1.9)], dxfattribs=N); att(b, "NILAI", 2.3, 0, 1.6, TA.MIDDLE_LEFT, layer=T)
+    p = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; b = baru("SRS_FD", p); b.add_lwpolyline(p, close=True, dxfattribs=N); b.add_circle((0, 0), .55, dxfattribs=N); teks(b, "FD", -1.8, 0, 1.5, TA.MIDDLE_RIGHT, layer=T)
+    b = baru("SRS_MIRING"); b.add_line((-3.6, 0), (2, 0), dxfattribs=N); isi(b, [(3.6, 0), (1.5, .7), (1.5, -.7)]); att(b, "NILAI", -.6, 1.4, 1.5, layer=T)
+    b = baru("SRS_NAIK"); isi(b, [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)]); b.add_line((0, 0), (12, 0), dxfattribs=N); isi(b, [(13.6, 0), (11.5, .7), (11.5, -.7)]); att(b, "TEKS", -1.6, 0, 1.8, TA.MIDDLE_RIGHT, layer=T)
+    b = baru("SRS_SP"); b.add_lwpolyline([(0, -3.2), (0, 0), (3.2, 0)], dxfattribs=N); isi(b, [(0, -4), (-.5, -2.7), (.5, -2.7)]); isi(b, [(4, 0), (2.7, .5), (2.7, -.5)]); isi(b, bulat(.45, 12)); teks(b, "SP", 1.9, -1.5, 1.5, TA.MIDDLE_CENTER, layer=T)
+    b = baru("SRS_JUDUL"); att(b, "JUDUL", 0, 1.3, S["teks_mm"]["judul"], TA.LEFT, layer=T); att(b, "SKALA", 0, -3.4, S["teks_mm"]["skala"], TA.LEFT, layer=T)
+    b = baru("SRS_UTARA"); b.add_circle((0, 0), 6.4, dxfattribs=N); isi(b, [(0, 6.2), (-2.6, -5), (0, -3.4)]); b.add_lwpolyline([(0, 6.2), (2.6, -5), (0, -3.4), (-2.6, -5)], close=True, dxfattribs=N); teks(b, "U", 0, 9.2, 3.4, TA.MIDDLE_CENTER, layer=T, style="SERASA TEBAL")
     # ---------------- aset tambahan
     for f in sorted(os.listdir(ASET)):
         if f.lower().endswith(".dxf"): masuk(d, os.path.join(ASET, f), os.path.splitext(f)[0])
