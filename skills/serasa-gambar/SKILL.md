@@ -68,7 +68,7 @@ Di LayOut: File > Export > DWG/DXF. Layer LayOut dan tag SketchUp jadi layer DWG
 
 - Data viewport dibulatkan 0,5 mm. Detail baja ringan skala 1:10 atau lebih besar diiris langsung dari model dengan `SGKPotong.iris`.
 - Angka ukuran dibulatkan ke 5 mm kalau selisihnya sampai 2 mm. Peil tidak dibulatkan.
-- `SGKLembar.scene` belum pernah dijalankan di SketchUp. Cek scene hasilnya dulu sebelum `buat`.
+- `SGKLembar.scene` baru diuji di model Rumah Pegawai Cisarua. Tag yang tidak boleh ikut tergambar (as, dimensi, MEP) ditulis di `tag_mati`.
 
 ## Hemat token
 
