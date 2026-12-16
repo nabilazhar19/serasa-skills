@@ -1,4 +1,4 @@
-# serasa-core v0.2 — plugin SketchUp "Serasa" (Fase 1 Sistem Kerja Serasa)
+# serasa-core v0.3 — plugin SketchUp "Serasa" (SketchUp 2021–2027)
 
 Model SKP beratribut `serasa` + Katalog Tipe Serasa → satu klik **Serasa.sync** → `project.json`, RAB (Sheet, lewat
 `build_rab.py --prepare patch`), BBS, dan `snapshot.json` untuk dashboard. Claude membaca ringkasan, bukan model utuh.
@@ -10,9 +10,10 @@ Dibangun di atas yang sudah terbukti di RPC: `rpc_export.rb` (mesh dashboard), `
 serasa-core/
   plugin/serasa_core.rb     modul Ruby Serasa: atribut, assign, q, qa, sync, ekspor mesh, menu Extensions › Serasa
   scripts/serasa_sync.py    bagian Python sync: katalog, RAB, BBS, project.json, snapshot.json, diff
+  scripts/gabung.py         gabung hasil dua orang atau lebih, per kode elemen
   katalog/                  isi awal Katalog Tipe (CSV per tab) dari keputusan RPC
   examples/serasa.json      contoh konfigurasi proyek (RPC)
-  tests/test_sync.py        uji offline (tanpa Sheet)
+  tests/                    uji offline (tanpa Sheet, tanpa SketchUp)
 ```
 
 ## Pasang (sekali per komputer)
@@ -121,6 +122,19 @@ Serasa.unlock('/…/RPC 3x8 Alt3.skp', 'thread DED')
   (`.<nama>.serasa.lock` di samping SKP, kedaluwarsa 30 menit). Owner lain ditolak dengan pesan siapa yang memegang.
 - Konfigurasi `serasa.json` di-cache per file.
 
+## Yang baru di v0.3
+- **Dua orang, satu proyek.** SKP mencatat rev terakhirnya (`.<nama>.serasa.rev` + atribut model). Sync membandingkan isi SKP waktu
+  sync terakhir, isi SKP sekarang, dan `project.json` sekarang, lalu menggabung per kode. Elemen yang diubah dua orang dengan isi beda
+  menghentikan sync (kode keluar 4) tanpa menyentuh `project.json`. Arsip 20 rev terakhir di `riwayat/`.
+- **Elemen hilang atau tanpa kode ketahuan.** Lebih dari 5% elemen lenyap, atau lebih dari 10% objek tanpa kode, memunculkan `AWAS` dan
+  Sheet tidak ditulis sampai sync diulang dengan `--tetap`. Objek yang memang dibiarkan dicatat di `qa.tanpa_kode_wajar`.
+- **Baris ketikan disebut.** Kalau ada elemen ganti tipe, baris di bab yang sama yang volumenya diketik manual ditampilkan untuk dicek.
+- **AHS wilayah lain.** Harga dicari lewat kode, bukan uraian. Kode yang tidak ada di daftar itu disebut, penggantinya ditulis di
+  `rab.ahs_ganti` (contoh: `{"L18": "J92"}` untuk besi polos di AHS Tangerang Selatan dan Bengkulu).
+- **Mesh.** Muka tanpa tag ikut tag induknya di semua versi SketchUp (`Layer0` dan `Untagged`), ketelitian 1 mm, elemen berkode tetap ikut
+  walau tag-nya mati, dan `dashboard.per_elemen: true` memisahkan mesh per kode untuk viewport.
+- **Kartu dan paket viewport** dibuat otomatis di akhir sync (skill `serasa-os`).
+
 ## Dashboard
 `snapshot.json` = `{savedAt, dash, rab, rabSummary, bbs, bbsFull, model}` (format dashboard RPC). `dash` dan `model` dibawa
 dari snapshot sebelumnya. Claude: satu langkah `publish_files` snapshot.json (+ `upload_asset` model3d.json bila model
@@ -129,5 +143,7 @@ berubah). `index.html` tidak diubah.
 ## Uji
 ```
 python3 serasa-core/tests/test_sync.py
+ruby serasa-core/tests/test_multimodel.rb serasa-core/plugin/serasa_core.rb
+ruby serasa-core/tests/test_mesh.rb serasa-core/plugin/serasa_core.rb
 python3 skills/serasa-3drab/scripts/test_builder.py
 ```

@@ -1,0 +1,27 @@
+# Data proyek
+
+Semua modul membaca dan menulis folder `_serasa/` di folder proyek (Drive Serasa).
+
+| File | Isi | Siapa yang menulis | Dibaca AI |
+|---|---|---|---|
+| `kartu.json` | status modul, angka utama, penanggung jawab, keputusan, pertanyaan | `kartu.py` | selalu, pertama |
+| `project.json` | elemen, RAB, besi, QA, keputusan; punya `meta.rev` dan `meta.oleh` | `Serasa.sync` | lewat `tanya.py` |
+| `riwayat/elemen-N.json` | elemen per rev, 20 rev terakhir | `Serasa.sync` | tidak |
+| `katalog.json`, `ahs_cache.json`, `ahs_acuan.json` | salinan Katalog Tipe, AHS, dan kode AHS yang dipakai proyek | `Serasa.sync` | tidak |
+| `struktur.json`, `env.json`, `konstruksi.json` | hasil modul | skill modul | lewat kartu |
+| `viewport/elemen.json`, `model.json`, `tahap.json` | paket 3D ringkas untuk semua mode dan gambar kerja | `paket.py` | tidak |
+| `viewport/gambar.json` | kop, as, ruang, daftar lembar | skill `serasa-gambar` | saat membuat gambar |
+
+## Kenapa berlapis
+Contoh RPC (250 elemen, 115 baris RAB): kartu sekitar 1 KB, `project.json` 147 KB, `model_elements.json` 107 KB, mesh 3,5 MB. Pada rumah dua lantai mesh sudah 76 MB. Yang lambat dan mahal adalah membaca file besar, jadi AI cukup membaca kartu lalu bertanya potongan.
+
+## Kunci yang menyambungkan semuanya
+`kode` elemen. RAB, besi, batang struktur, lembar gambar, bentrok, dan catatan lapangan menunjuk ke kode yang sama. Elemen tanpa kode tidak masuk hitungan mana pun, jadi sync memberi peringatan kalau jumlahnya banyak.
+
+## serasa.json
+```jsonc
+{"saya": "Nama",                                  // nama yang tercatat di tiap sync
+ "dashboard": {"per_elemen": true},               // mesh dipisah per kode elemen, dibutuhkan viewport
+ "qa": {"tanpa_kode_wajar": 91},                  // objek yang sengaja belum dikode
+ "rab": {"ahs_ganti": {"L18": "J92"}}}            // kode AHS pengganti untuk daftar harga wilayah lain
+```

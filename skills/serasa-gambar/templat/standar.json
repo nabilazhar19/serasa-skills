@@ -1,0 +1,25 @@
+{
+ "versi": "1.0",
+ "diubah": "2026-12-16",
+ "sumber": ["TEMPLATE CAD 2024 (1).dwt", "Plot-A3 Blck.ctb", "kop A3 JRM, Binjai, Puri Bintaro", "DED RPC Rev2 (LayOut)"],
+ "kertas": {"ukuran": [420, 297], "bingkai": [10, 6.4, 413.6, 290.6], "kop_x": 370.3, "ctb": "Plot-A3 Blck.ctb"},
+ "font": {"utama": "ARIALN.TTF", "keluarga": "Arial Narrow"},
+ "teks_mm": {"judul": 4.2, "skala": 2.4, "ruang": 2.8, "biasa": 2.2, "kecil": 1.8, "dimensi": 2.2, "as": 3.6},
+ "skala": [10, 20, 25, 50, 75, 100, 200],
+ "layer": {
+  "A - Wall": [133, 0.35, "dinding terpotong"], "A - Wall Inside": [253, 0.13, "dinding di bawah potongan"], "A - Hatch": [252, 0.05, "arsiran"],
+  "A - Kusen": [43, 0.18, "kusen, daun, bukaan"], "A - Furniture": [151, 0.09, "perabot"], "A - Sanitair": [151, 0.13, "sanitair, tambahan"], "A - Lantai": [252, 0.09, "pola dan tepi lantai, tambahan"], "A - Plants": [85, 0.09, "tanaman"], "A - People": [253, 0.09, "orang"],
+  "S - Pondasi": [135, 0.30, "pondasi"], "S - Sloof": [135, 0.30, "sloof, tambahan"], "S - Kolom": [135, 0.35, "kolom"], "S - Balok": [135, 0.30, "balok dan ring, tambahan"], "S - Plat": [71, 0.25, "pelat"], "S - Tangga": [161, 0.20, "tangga"], "S - Atap": [241, 0.18, "rangka dan garis atap"],
+  "S - Tulangan": [1, 0.30, "tulangan pokok, tambahan"], "S - Sengkang": [3, 0.18, "begel, tambahan"],
+  "P - Air Bersih": [7, 0.25, "air bersih"], "P - Air Panas": [7, 0.25, "air panas"], "P - Limbah Cair": [7, 0.25, "air bekas"], "P - Limbah Padat": [7, 0.25, "air kotor"], "P - Equipment": [6, 0.18, "alat plumbing"],
+  "U - Electro": [7, 0.20, "titik listrik"], "U - Cable": [7, 0.18, "kabel"],
+  "N - Grid": [253, 0.13, "as bangunan"], "N - Dimension": [51, 0.13, "ukuran"], "N - Text": [51, 0.18, "teks"], "N - Notasi": [4, 0.15, "kode dan simbol"], "N - Potongan": [171, 0.20, "tanda potongan"], "N - Section": [255, 0.13, "garis di belakang potongan"], "N - Wipeout": [250, 0.00, "penutup"], "N - Transportation": [253, 0.09, "kendaraan"],
+  "K - Kop": [7, 0.25, "bingkai dan kop, tambahan"], "K - Isi": [7, 0.13, "isi kop, tambahan"]
+ },
+ "kelas": {
+  "dinding": ["A - Wall", "ANSI31", 0.6], "kolom": ["S - Kolom", "abu", 0], "ring": ["S - Balok", "abu", 0], "sloof": ["S - Sloof", "abu", 0], "latei": ["S - Balok", "abu", 0], "meja": ["S - Plat", "abu", 0], "pondasi": ["S - Pondasi", "GRAVEL", 0.35],
+  "tiang": ["S - Atap", "pekat", 0], "balok": ["S - Atap", "pekat", 0], "rangka": ["S - Atap", "", 0], "atap": ["S - Atap", "", 0], "kusen": ["A - Kusen", "", 0], "lantai": ["A - Lantai", "AR-CONC", 0.02], "keramik": ["A - Lantai", "", 0], "urugan": ["A - Hatch", "AR-SAND", 0.03],
+  "sanitair": ["A - Sanitair", "", 0], "perabot": ["A - Furniture", "", 0], "luar": ["A - Lantai", "", 0], "plumbing": ["P - Air Bersih", "", 0], "listrik": ["U - Electro", "", 0]
+ },
+ "nomor": {"AR": {"01": "situasi", "02": "denah", "03": "tampak", "04": "potongan", "06": "pola lantai", "08": "toilet", "10": "detail", "11": "kusen"}, "ST": {"02": "denah", "03": "detail", "04": "atap", "05": "BBS"}}
+}

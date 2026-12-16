@@ -65,16 +65,29 @@
  "acuan_total": 99597242,
  "dashboard": {
   "model3d": true,
-  "skip_tags": "KONTUR|Orang|Mobil"
+  "skip_tags": "KONTUR|Orang|Mobil",
+  "per_elemen": true
  },
  "qa": {
   "skip_tags": "_3dw|ANOT|GRID|KONTUR|Furnitur|Sanitari|Vegetasi|Orang|Mobil",
   "clash_disiplin": "STR|ARS",
   "clash_ignore": [
-   ["K-*", "RB-*"],
-   ["K-*", "LT-*"],
-   ["RB-*", "RB-*"],
-   ["LT-*", "LT-*"],
+   [
+    "K-*",
+    "RB-*"
+   ],
+   [
+    "K-*",
+    "LT-*"
+   ],
+   [
+    "RB-*",
+    "RB-*"
+   ],
+   [
+    "LT-*",
+    "LT-*"
+   ],
    [
     "W-*",
     "K-*"
@@ -154,5 +167,6 @@
    "G2": "^MEP"
   },
   "toleransi_dim_cm": 0.5
- }
+ },
+ "saya": "Nama"
 }

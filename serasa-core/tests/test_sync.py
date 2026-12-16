@@ -101,5 +101,64 @@ class AnalisaTest(unittest.TestCase):
         self.assertEqual(an[0]["components"][1]["price"], "AHS:Kaso C75")
 
 
+class KolaborasiTest(unittest.TestCase):
+    """dua orang, elemen lepas kode, dan AHS wilayah lain"""
+    def siapkan(self, d, ahs=AHS):
+        json.dump(KAT, open(os.path.join(d, "katalog.json"), "w")); json.dump(ahs, open(os.path.join(d, "ahs.json"), "w")); json.dump(INPUT, open(os.path.join(d, "rab_proyek.json"), "w"))
+        json.dump({"proyek": "Uji", "kode": "0000", "tier": "S", "gerbang": "G3", "rab": {"input": "rab_proyek.json", "tab": "RAB"}, "luasan": {"total_beratap": 10.0}}, open(os.path.join(d, "serasa.json"), "w"))
+
+    def sync(self, d, els, *arg, **meta):
+        json.dump({"meta": {"file": "uji.skp", "model_mtime": "2026-12-10T00:00:00Z", **meta}, "elements": els}, open(os.path.join(d, "model_elements.json"), "w"))
+        r = subprocess.run([sys.executable, SYNC, "--config", os.path.join(d, "serasa.json"), "--no-push", "--ahs", os.path.join(d, "ahs.json"), *arg], capture_output=True, text=True)
+        p = os.path.join(d, "project.json"); return r, json.load(open(p)) if os.path.exists(p) else None
+
+    E = [el(f"K15-L000-{x}", "K15", 0.0675, [3, 0.15, 0.15]) for x in ("A1", "A2", "B1", "B2")] + [el("W-HB12-L000-A", "W-HB12", 1.25, [4, 2.5, 0.125])]
+
+    def test_dua_orang_digabung(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.siapkan(d); r, p = self.sync(d, self.E, oleh="Rani"); self.assertEqual(p["meta"]["rev"], 1)
+            rani = [e for e in self.E if e["kode"] != "K15-L000-B2"]; r, p = self.sync(d, rani, oleh="Rani", basis_rev=1); self.assertEqual(p["meta"]["rev"], 2)
+            budi = [dict(e, vol=0.09, dims=[4, 0.15, 0.15], hz=4) if e["kode"] == "K15-L000-A1" else e for e in self.E]
+            r, p = self.sync(d, budi, oleh="Budi", basis_rev=1); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); k = {e["kode"]: e for e in p["elemen"]}
+            self.assertNotIn("K15-L000-B2", k); self.assertEqual(k["K15-L000-A1"]["vol"], 0.09); self.assertIn("sudah dihapus Rani", r.stdout); self.assertEqual(p["meta"]["rev"], 3)
+
+    def test_sync_lagi_setelah_digabung(self):
+        """Budi sync dua kali tanpa menarik perubahan Rani: hapusan Rani tetap terhapus, perubahan kedua Budi tetap masuk"""
+        with tempfile.TemporaryDirectory() as d:
+            self.siapkan(d); self.sync(d, self.E, oleh="Rani"); self.sync(d, [e for e in self.E if e["kode"] != "K15-L000-B2"], oleh="Rani", basis_rev=1)
+            budi = lambda v: [dict(e, vol=v) if e["kode"] == "K15-L000-A1" else e for e in self.E]
+            r, p = self.sync(d, budi(0.09), oleh="Budi", basis_rev=1); self.assertEqual(p["meta"]["rev"], 3)
+            r, p = self.sync(d, budi(0.12), oleh="Budi", basis_rev=3); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); k = {e["kode"]: e for e in p["elemen"]}
+            self.assertNotIn("K15-L000-B2", k); self.assertEqual(k["K15-L000-A1"]["vol"], 0.12); self.assertEqual(p["meta"]["rev"], 4)
+            # Rani sync lagi dari rev 2: angka Budi ikut, hapusannya sendiri tetap
+            r, p = self.sync(d, [e for e in self.E if e["kode"] != "K15-L000-B2"], oleh="Rani", basis_rev=2); k = {e["kode"]: e for e in p["elemen"]}
+            self.assertNotIn("K15-L000-B2", k); self.assertEqual(k["K15-L000-A1"]["vol"], 0.12)
+
+    def test_tabrakan_berhenti(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.siapkan(d); self.sync(d, self.E, oleh="Rani"); ubah = lambda v: [dict(e, vol=v) if e["kode"] == "K15-L000-A1" else e for e in self.E]
+            self.sync(d, ubah(0.08), oleh="Rani", basis_rev=1); r, p = self.sync(d, ubah(0.11), oleh="Budi", basis_rev=1)
+            self.assertEqual(r.returncode, 4); self.assertIn("K15-L000-A1", r.stdout); self.assertEqual(p["meta"]["rev"], 2); self.assertEqual({e["kode"]: e["vol"] for e in p["elemen"]}["K15-L000-A1"], 0.08)
+
+    def test_kode_lepas_ketahuan(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.siapkan(d); self.sync(d, self.E); r, p = self.sync(d, self.E[:1], tanpa_kode=4); self.assertFalse(p["meta"]["lengkap"]); self.assertIn("AWAS", r.stdout); self.assertIn("belum berkode", r.stdout)
+
+    def test_ahs_wilayah_lain_lewat_kode(self):
+        with tempfile.TemporaryDirectory() as d:
+            lain = [dict(a, u="Beton mutu setara K-225 (wilayah lain)") if a["c"] == "K156" else a for a in AHS]; self.siapkan(d, lain); json.dump(AHS, open(os.path.join(d, "acuan.json"), "w"))
+            r, p = self.sync(d, self.E, "--ahs-acuan", os.path.join(d, "acuan.json")); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("disamakan lewat kode", r.stdout)
+            it = {i["uraian"]: i for b in p["rab"]["bab"] for i in b["items"]}; self.assertEqual(it["Kolom - Beton"]["harga"], 1500000)
+
+    def test_ahs_kode_pengganti(self):
+        """daftar harga wilayah yang tidak punya kode itu: berhenti sambil menyebut kodenya, jalan setelah ahs_ganti diisi"""
+        with tempfile.TemporaryDirectory() as d:
+            lain = [dict(a, u="Besi BjTP 280 (wilayah lain)", c="J92") if a["c"] == "L18" else a for a in AHS]; self.siapkan(d, lain); json.dump(AHS, open(os.path.join(d, "acuan.json"), "w"))
+            r, p = self.sync(d, self.E, "--ahs-acuan", os.path.join(d, "acuan.json")); self.assertNotEqual(r.returncode, 0); self.assertIn("AHS L18 tidak ada", r.stdout); self.assertIn("ahs_ganti", r.stdout)
+            f = os.path.join(d, "serasa.json"); c = json.load(open(f)); c["rab"]["ahs_ganti"] = {"L18": "J92"}; json.dump(c, open(f, "w"))
+            r, p = self.sync(d, self.E, "--ahs-acuan", os.path.join(d, "acuan.json")); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual({i["uraian"]: i for b in p["rab"]["bab"] for i in b["items"]}["Kolom - Besi Polos"]["harga"], 15000)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,80 @@
+---
+name: serasa-os
+description: Jalankan proyek Serasa dari satu tempat, dari brief sampai serah terima. Gunakan saat membuka atau melanjutkan proyek Serasa, menilai folder proyek yang baru masuk, menyambung skematik ke RAB, struktur, analisis lingkungan, dan gambar kerja, atau saat dua orang mengerjakan proyek yang sama. Skill ini memanggil serasa-3drab, serasa-env, serasa-strfast, dan serasa-gambar dengan data proyek yang sama.
+---
+
+# Serasa OS
+
+Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca kartu proyek, menentukan langkah berikutnya, memanggil skill modul, lalu mengembalikan hasilnya ke data proyek yang sama.
+
+## Selalu mulai dari kartu
+
+```bash
+python3 scripts/tanya.py "<proyek>/_serasa"                 # kartu: status semua modul, angka utama, yang belum terjawab
+python3 scripts/tanya.py "<proyek>/_serasa" kode K-1515-A1  # satu elemen; juga: tipe, ruang, rab, besi, beda, bolong, cari
+```
+
+- Kartu di bawah 4 KB. `project.json` utuh tidak dibuka: ratusan KB, dan yang dibutuhkan biasanya 10 baris. Ambil potongannya lewat `tanya.py`.
+- SKP tidak dibaca ulang selama rev di kartu masih sama dengan rev model. Baca model hanya lewat `Serasa.q` atau hasil sync.
+- Isi bagian `Tanyakan` di kartu ke pengguna sebelum bekerja. Penanggung jawab (arsitek, struktur, RAB, gambar, lapangan) beda tiap proyek, jadi tidak boleh ditebak atau disalin dari proyek lain. Catat: `kartu.py <folder> --isi pj.struktur="Nama"`.
+
+## Proyek masuk
+
+Belum ada `_serasa/kartu.json`? Audit dulu, selesai dalam hitungan detik dan tidak membuka SKP:
+
+```bash
+python3 scripts/audit_masuk.py "<folder proyek>"            # satu proyek
+python3 scripts/audit_masuk.py --induk "<folder semua proyek>"
+```
+
+Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [references/skenario.md](references/skenario.md).
+
+| Yang tersedia | Langkah pertama |
+|---|---|
+| Brief saja | G0: program ruang, target biaya, KRK, tier, penanggung jawab. Lalu massa dan denah di SKP yang sejak awal diberi kode tipe |
+| Denah + 3D, belum berkode | Beri kode tipe (`Serasa.assign`, cek dulu dengan `dry: true`), sync, lalu pilih modul |
+| SKP sudah berkode | Sync, baca `tanya.py bolong`, lanjut ke modul yang diminta |
+| DWG/PDF saja | Petakan layer, baca denah dan elevasi, bangun SKP sederhana berkode. RAB dari gambar tetap ditandai estimasi |
+| Bangunan lama / renovasi | Pisahkan elemen lama, dibongkar, dan baru lewat atribut sebelum menghitung apa pun |
+
+## Gerbang
+
+G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED. Aturan lolos tiap gerbang mengikuti skill `serasa-project`. Kalau pengguna minta modul di luar urutan (misalnya RAB saja), kerjakan modul itu dan sebut apa yang belum ada, tanpa memaksa gerbang sebelumnya diulang.
+
+## Modul
+
+| Mode | Skill | Masuk dari data proyek | Kembali ke data proyek |
+|---|---|---|---|
+| RAB | `serasa-3drab` | elemen, katalog tipe, AHS wilayah | `rab`, `besi`, baris asumsi |
+| Struktur | `serasa-strfast` | as, level, elemen STR, beban per m² | elemen baru berkode, `struktur.json` |
+| Env | `serasa-env` | ruang, bukaan, material, lokasi | `env.json` |
+| Gambar | `serasa-gambar` | paket viewport, kop, as, ruang | lembar DXF dan PDF |
+| Konstruksi | viewport | tahap kerja, lembar, bentrok | centang dan catatan lapangan |
+
+Tiap modul membaca data yang sama. Tidak ada angka yang diketik ulang dari satu modul ke modul lain.
+
+## Sekali putaran kerja
+
+1. Baca kartu. Kalau ada yang memegang kunci modul itu, kabari pengguna dulu.
+2. Kerjakan di SKP atau di modul. Elemen baru langsung diberi `tipe`, `level`, `ruang`, `disiplin`.
+3. `Serasa.sync`. Perhatikan empat pesan: `AWAS` (elemen hilang atau tanpa kode; Sheet sengaja belum ditulis), `CEK ... baris` (volume ketikan yang tidak ikut berubah), `digabung` (ada hasil orang lain), dan `BERHENTI` (dua orang mengubah elemen yang sama).
+4. `python3 scripts/paket.py "<proyek>/_serasa"` menyusun paket viewport dan tahap kerja. Butuh `"dashboard": {"per_elemen": true}` di `serasa.json`.
+5. `python3 scripts/kartu.py "<proyek>/_serasa"` memperbarui kartu.
+6. Lapor maksimal 8 baris: yang berubah, angka sebelum dan sesudah, yang perlu diputuskan.
+
+## Kerja berdua atau lebih
+
+Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang wajib diingat:
+
+- Dua orang boleh sync dari dua SKP. Hasilnya digabung per kode elemen. Kalau dua orang mengubah elemen yang sama dengan isi beda, sync berhenti dan menyebut kodenya. Jangan dipaksa dengan menghapus `project.json` atau `riwayat/`.
+- Pembagian paling aman: satu SKP per disiplin (ARS, STR, MEP) dengan as dan level yang sama.
+- AI tidak mengunci modul lebih lama dari satu putaran kerja.
+
+## Aturan tetap
+
+- Bahasa Indonesia santai (gua/lu) ke pengguna, laporan pendek, tanpa cerita proses.
+- Penanggung jawab struktur adalah nama di kop. Jangan menambahkan catatan "perlu dicek ahli struktur".
+- Fee desain tidak dicampur ke RAB.
+- Furnitur dan sanitair dari 3D Warehouse (`_3dw`). Rangka atap baja ringan: segitiga tertutup, semua batang bertemu di buhul.
+- Target biaya klien adalah batas desain. Jangan mengusulkan kenaikan yang sudah ditolak klien.
+- Angka tanpa sumber ditandai asumsi dan muncul di `tanya.py bolong`.

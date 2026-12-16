@@ -18,16 +18,20 @@ Claude cukup publish snapshot.json (dan model3d.json bila berubah) ke artifact d
 serasa.json (kunci yang dibaca di sini):
   {"proyek","kode","tier","gerbang","export_dir",
    "katalog": {"sheet_id": "...", "cache": "katalog.json"},
-   "rab": {"input": "<input RAB proyek>.json", "spreadsheet": "...", "tab": "...", "creds": "<key.json>", "builder": "<build_rab.py opsional>"},
+   "rab": {"input": "<input RAB proyek>.json", "spreadsheet": "...", "tab": "...", "creds": "<key.json>", "builder": "<build_rab.py opsional>",
+           "ahs_ganti": {"L18": "L17"}},     kode AHS pengganti kalau di daftar harga wilayah ini kodenya tidak ada
+   "qa": {"tanpa_kode_wajar": 91},            jumlah objek tanpa kode yang memang dibiarkan (misal MEP yang belum dikode)
    "luasan": {"total_beratap": 39.6, ...}, "acuan_total": 101607778}
 """
-import argparse, copy, datetime, glob, json, os, re, subprocess, sys
+import argparse, copy, datetime, difflib, glob, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import gabung as GB
 
 
 def now():
-    return datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+    return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0, tzinfo=None).isoformat() + "Z"
 
 
 def rd(p, d=None):
@@ -142,6 +146,37 @@ def fetch_katalog(cfg, base, cache):
         return c, f"cache (Sheet gagal: {str(e)[:80]})"
 
 
+def samakan_ahs(spec, kat, ahs_items, acuan, ganti_kode=None):
+    """Uraian AHS beda-beda antar wilayah dan tahun, kodenya yang tetap. Uraian yang tidak ada di AHS ini diganti uraian dengan
+       kode yang sama, atau dengan kode pengganti dari serasa.json (rab.ahs_ganti). Komponen katalog membawa kodenya sendiri
+       (kolom kode_ahs); uraian di input proyek dicari kodenya lewat acuan [{u,c}].
+       -> (jumlah uraian diganti, [(kode, uraian lama, usulan terdekat)] yang kodenya pun tidak ada)"""
+    ada = {str(a["u"]).strip() for a in ahs_items}; kode = {}
+    for a in ahs_items: kode.setdefault(str(a.get("c", "")).strip(), str(a["u"]).strip())
+    lama = {str(a["u"]).strip(): str(a.get("c", "")).strip() for a in acuan or []}
+    for k in kat.get("komponen", []):
+        if k.get("uraian_ahs") and k.get("kode_ahs"): lama.setdefault(str(k["uraian_ahs"]).strip(), str(k["kode_ahs"]).strip())
+    ganti, hilang = {}, {}
+
+    def cari(c, u):
+        x = kode.get(c) or kode.get(str((ganti_kode or {}).get(c, "")).strip())
+        if x: ganti[u or c] = x
+        else: hilang[u or c] = (c, u or c, (difflib.get_close_matches(u, ada, 1, .5) or [""])[0] if u else "")
+        return x
+
+    def jalan(x):
+        if isinstance(x, dict): return {k: jalan(v) for k, v in x.items()}
+        if isinstance(x, list): return [jalan(v) for v in x]
+        if isinstance(x, str) and x.strip() in lama and x.strip() not in ada: return cari(lama[x.strip()], x.strip()) or x
+        return x
+
+    h = jalan(spec); spec.clear(); spec.update(h)
+    for k in kat.get("komponen", []):
+        u = str(k.get("uraian_ahs") or "").strip(); c = str(k.get("kode_ahs") or lama.get(u) or "").strip()
+        if c and u not in ada: k["uraian_ahs"] = cari(c, u) or k.get("uraian_ahs") or ""
+    return len(ganti), list(hilang.values())
+
+
 # ------------------------------------------------------------------ RAB
 def roman(s):
     return bool(re.match(r"^[IVXLC]+$", str(s).strip()))
@@ -224,6 +259,15 @@ def diff_elements(old, new):
             "elemen_berubah": cap([k for k in n if k in o and sig(n[k]) != sig(o[k])])}
 
 
+def baris_ketik(old, new, kat, babs):
+    """Elemen ganti tipe (misal hebel jadi bata merah) ikut mengubah baris yang volumenya dihitung dari model. Baris yang
+       volumenya diketik di input proyek tidak ikut. -> baris ketik di bab yang sama, supaya dicek orang"""
+    o = {e.get("kode"): e.get("tipe") for e in old or [] if e.get("kode")}
+    ganti = {t for e in new or [] if e.get("kode") in o and o[e["kode"]] != e.get("tipe") for t in (o[e["kode"]], e.get("tipe")) if t}
+    bab = {str(k.get("bab")) for k in kat.get("komponen", []) if k.get("tipe") in ganti}
+    return [(b["bab"], i["uraian"], i["ruang"], i["vol"], i["sat"]) for b in babs if str(b["bab"]) in bab for i in b["items"] if not i.get("src")]
+
+
 def rekap(prev, babs, total):
     """bahan/upah per bab: rasio dari rekap sebelumnya (Sheet 'Rekap Klien'); biaya tambahan dihitung ulang dari persen di nama"""
     if not prev: return None
@@ -262,7 +306,11 @@ def main():
     ap.add_argument("--no-push", action="store_true", help="hitung saja, Sheet tidak ditulis")
     ap.add_argument("--rebuild", action="store_true", help="izinkan bangun ulang tab bila struktur baris berubah")
     ap.add_argument("--ahs", help="cache AHS (offline): JSON [{u,s,h,c}] atau CSV tab AHS")
+    ap.add_argument("--ahs-acuan", help="cache AHS yang dipakai waktu katalog ditulis, untuk menyamakan uraian lewat kode")
     ap.add_argument("--elements", help="(uji) model_elements.json lain")
+    ap.add_argument("--oleh", help="nama yang sync, default dari model")
+    ap.add_argument("--basis", type=int, help="rev project.json terakhir yang diambil SKP ini, default dari model")
+    ap.add_argument("--tetap", action="store_true", help="tetap tulis Sheet walau banyak elemen hilang atau tanpa kode")
     a = ap.parse_args()
 
     cfgp = os.path.abspath(a.config); base = os.path.dirname(cfgp); cfg = rd(cfgp, {})
@@ -279,6 +327,32 @@ def main():
     prev_proj = rd(os.path.join(out, "project.json"), {})
     prev_snap = rd(os.path.join(out, "snapshot.json"), {})
     log = [f"katalog: {len(kat['tipe'])} tipe, {len(kat['komponen'])} komponen ({ksrc})", f"elemen: {len(els)} berkode"]
+    awas = []
+
+    # ---- dua orang sync: gabung per kode. Basisnya isi SKP ini waktu sync terakhir (riwayat/skp-N, atau elemen-N kalau waktu
+    #      itu tidak ada yang digabung), jadi perubahan orang lain yang belum ada di SKP ini tidak terhapus.
+    mt0 = me.get("meta", {}); oleh = a.oleh or mt0.get("oleh") or ""; basis = a.basis if a.basis is not None else mt0.get("basis_rev")
+    prev_rev = (prev_proj.get("meta") or {}).get("rev") or 0; rdir = os.path.join(out, "riwayat"); gab, els_skp = None, els
+    arsip = lambda n, r: os.path.join(rdir, f"{n}-{r}.json")
+    if basis is not None and prev_rev and (basis < prev_rev or os.path.exists(arsip("skp", basis))):
+        b0 = rd(arsip("skp", basis)) or rd(arsip("elemen", basis)); d0 = rd(arsip("elemen", prev_rev)) or {"elements": prev_proj.get("elemen")}
+        siapa = (prev_proj.get("meta") or {}).get("oleh") or "orang lain"
+        if siapa == oleh: siapa = "sync lain"
+        if b0 is None: sys.exit(f"BERHENTI: data proyek sudah rev {prev_rev} oleh {siapa}, SKP ini masih dari rev {basis} dan arsip rev itu sudah tidak ada. Tarik dulu data terbaru ke SKP.")
+        els, gab = GB.gabung(b0["elements"], els, d0["elements"]); pesan = GB.ringkas(gab, siapa)
+        if gab["tabrakan"]:
+            print(f"BERHENTI: rev {prev_rev} oleh {siapa} bertabrakan dengan SKP ini (basis rev {basis}). project.json tidak diubah.")
+            for x in pesan: print(x)
+            sys.exit(4)
+        log += pesan; me = dict(me, elements=els); elp = os.path.join(out, "model_elements.gabung.json"); wr(elp, me, compact=True)
+    kembar = [os.path.basename(f) for f in glob.glob(os.path.join(out, "project (*).json")) + glob.glob(os.path.join(out, "project*konflik*.json")) + glob.glob(os.path.join(out, "project*conflict*.json"))]
+    if kembar: awas.append(f"ada salinan bentrok dari Drive: {', '.join(kembar[:3])}. Dua orang menyimpan di waktu yang sama, samakan dulu.")
+
+    # ---- elemen yang hilang atau tidak berkode bikin RAB kelihatan lebih murah dari seharusnya
+    tk = mt0.get("tanpa_kode") or 0; lama = {e.get("kode") for e in prev_proj.get("elemen") or []}; lenyap = lama - {e.get("kode") for e in els} if lama else set()
+    if len(lenyap) > max(3, .05 * len(lama)): awas.append(f"{len(lenyap)} dari {len(lama)} elemen sync lalu tidak ada lagi. Kalau bukan sengaja dihapus, kodenya lepas.")
+    if tk > max((cfg.get("qa") or {}).get("tanpa_kode_wajar") or 0, .1 * (len(els) + tk)): awas.append(f"{tk} objek di model belum berkode, jadi belum masuk RAB.")
+    if awas and not a.tetap: a.no_push = True
 
     # ---- BBS + cek dimensi model vs tipe
     bb = T.bbs(els, kat)
@@ -303,11 +377,17 @@ def main():
             wr(os.path.join(out, "ahs_cache.json"), ahs_items, compact=True)
         else:
             ahs_items = rd(os.path.join(out, "ahs_cache.json"), []) or sys.exit("tidak ada AHS: isi rab.spreadsheet+creds atau --ahs")
+        acuan = (B.load_ahs(a.ahs_acuan) if a.ahs_acuan else []) + rd(os.path.join(out, "ahs_acuan.json"), []) + rd(os.path.join(HERE, "..", "katalog", "ahs_acuan.json"), [])
+        nsama, hil = samakan_ahs(spec, kat, ahs_items, acuan, rcfg.get("ahs_ganti"))
+        if nsama: log.append(f"{nsama} uraian AHS disamakan lewat kode")
+        for c, u, d in hil: log.append(f"AHS {c or '-'} tidak ada di daftar harga ini: {u[:70]}" + (f" · terdekat: {d[:70]}" if d else "") + " · isi rab.ahs_ganti")
         resolve_ahs_codes(kat, ahs_items); wr(spec["serasa"]["katalog"], kat)
         b = B.Builder(copy.deepcopy(spec), B.Ahs(ahs_items)).build()
         errs = [e for e in b.errors if not e.startswith("PERINGATAN")]
         warns = [e for e in b.errors if e.startswith("PERINGATAN")]
         if errs:
+            for x in log:
+                if x.startswith("AHS "): print(x)
             for e in errs: print("ERROR", e)
             sys.exit("BERHENTI: input RAB/katalog error, Sheet tidak ditulis")
         log += [w for w in warns[:5]]
@@ -326,6 +406,8 @@ def main():
         else:
             push_msg = "RAB: dihitung lokal (Sheet tidak ditulis)"
         total = sum(x["subtotal"] for x in babs)
+        pakai = {i["spec"]: i["kode"] for x in babs for i in x["items"] if i["sumber"] == "AHS" and i["kode"]}
+        wr(os.path.join(out, "ahs_acuan.json"), [{"u": u, "c": c} for u, c in sorted(pakai.items())], compact=True)
 
     # ---- tipe di model yang tidak masuk RAB
     unused = sorted({e.get("tipe") for e in els if e.get("tipe")} - (b.tipe.used_tipe if b is not None and b.tipe else set()))
@@ -345,16 +427,17 @@ def main():
         t["n"] += 1
     dif_rab = diff_rab((prev_proj.get("rab") or {}).get("bab"), babs) if babs else []
     dif_el = diff_elements(prev_proj.get("elemen"), els)
+    ketik = baris_ketik(prev_proj.get("elemen"), els, kat, babs)
     qa = rd(os.path.join(out, "qa", f"qa_{cfg.get('gerbang', 'G3')}.json"))
     proj = {
         "meta": {"proyek": cfg.get("proyek"), "kode": cfg.get("kode"), "tier": cfg.get("tier"), "gerbang": cfg.get("gerbang"),
-                 "file": me.get("meta", {}).get("file"), "model_mtime": me.get("meta", {}).get("model_mtime"), "sync": now(), "rev": rev,
+                 "file": me.get("meta", {}).get("file"), "model_mtime": me.get("meta", {}).get("model_mtime"), "sync": now(), "rev": rev, "oleh": oleh, "lengkap": not awas, "peringatan": awas,
                  "katalog": ksrc, "plugin": me.get("meta", {}).get("plugin")},
         "level": cfg.get("levels") or me.get("meta", {}).get("levels"), "grid": cfg.get("grid"), "luasan": lu,
         "elemen": [{k: e.get(k) for k in ("kode", "tipe", "level", "disiplin", "ruang", "n", "vol", "dims", "up", "side", "pid", "nama")} for e in els],
         "tipe_terpakai": tipe_used, "tipe_tanpa_rab": unused, "tipe_tanpa_katalog": no_kat,
         "rab": {"total": total, "per_m2": round(total / area) if total and area else None, "bab": babs,
-                "diff": {"total_lama": (prev_proj.get("rab") or {}).get("total"), "total_baru": total, "pekerjaan": dif_rab[:30]},
+                "diff": {"total_lama": (prev_proj.get("rab") or {}).get("total"), "total_baru": total, "pekerjaan": dif_rab[:30], "baris_ketik_perlu_cek": [list(x) for x in ketik]},
                 "acuan": cfg.get("acuan_total"), "selisih_acuan_persen": round(100 * (total - cfg["acuan_total"]) / cfg["acuan_total"], 3) if total and cfg.get("acuan_total") else None},
         "bbs": {"total_kg": bb["total_kg"], "rab_kg": round(rab_kg, 2), "selisih_persen": sel, "rekap": bb["rekap"], "tipe": bb["tipe"]},
         "qa": dict({k: qa.get(k) for k in ("gate", "waktu", "lolos", "tanpa_kode_n", "kode_ganda", "bentrok", "tanam", "ngambang")} if qa else {},
@@ -362,13 +445,18 @@ def main():
         "revisi": prev_proj.get("revisi", []), "keputusan": prev_proj.get("keputusan", []),
     }
     wr(os.path.join(out, "project.json"), proj)
+    os.makedirs(rdir, exist_ok=True); wr(arsip("elemen", rev), {"rev": rev, "oleh": oleh, "waktu": now(), "elements": els}, compact=True)
+    if gab and any(gab[k] for k in ("dari_dia", "dihapus_dia")): wr(arsip("skp", rev), {"rev": rev, "oleh": oleh, "waktu": now(), "elements": els_skp}, compact=True)
+    for n in ("elemen", "skp"):
+        for f in glob.glob(os.path.join(rdir, n + "-*.json")):
+            if int(re.search(r"(\d+)\.json$", f).group(1)) <= rev - 20: os.remove(f)
 
     # ---- dashboard snapshot (format dashboard RPC: rab/state, rabSummary, bbs/state, bbsFull)
     file = me.get("meta", {}).get("file"); mt = me.get("meta", {}).get("model_mtime")
     old_rab = prev_snap.get("rab") or {}
     rab_state = dict(old_rab, **{
         "bab": [{"bab": x["bab"], "judul": x["judul"], "subtotal": x["subtotal"]} for x in babs], "total": total,
-        "perM2": proj["rab"]["per_m2"], "file": file, "modelMtime": mt, "updatedAt": now(),
+        "perM2": proj["rab"]["per_m2"], "lengkap": not awas, "peringatan": awas, "oleh": oleh, "file": file, "modelMtime": mt, "updatedAt": now(),
         "jumlahBaris": sum(len(x["items"]) for x in babs), "pending": len(b.pend) if b else 0, "luasan": lu,
         "rev": (old_rab.get("rev") or 0) + (1 if total != old_rab.get("total") else 0),
         "diffTerakhir": dict(dif_el, pekerjaan=dif_rab[:15], selisih_total=(total or 0) - (old_rab.get("total") or 0),
@@ -397,7 +485,22 @@ def main():
             "model": prev_snap.get("model")}
     wr(os.path.join(out, "snapshot.json"), snap, compact=True)
 
+    # ---- kartu proyek dan paket viewport (skill serasa-os)
+    osk = None
+    sys.path += [os.path.join(HERE, "..", "..", "skills", "serasa-os", "scripts")]
+    try:
+        import kartu as KT
+        KT.susun(out)
+        if (cfg.get("dashboard") or {}).get("per_elemen") and os.path.exists(os.path.join(out, "model3d.json")):
+            import paket as PK
+            e, t, _, _ = PK.paket(out, os.path.join(out, "viewport")); osk = f"paket viewport: {len(e)} elemen, {len(t)} tahap"
+    except ImportError as e: osk = f"kartu/paket dilewati, skill serasa-os belum terpasang ({e})"
+    except (Exception, SystemExit) as e: osk = f"kartu/paket GAGAL, data RAB tetap tersimpan: {e}"
+
     # ---- ringkasan (maks ±10 baris)
+    for x in awas: print("AWAS:", x)
+    if awas and not a.tetap: print("RAB belum dikirim ke Sheet. Cek dulu, lalu ulang dengan --tetap kalau memang benar.")
+    print(f"rev {rev}" + (f" oleh {oleh}" if oleh else "") + (f", digabung dengan rev {prev_rev}" if gab else ""))
     print(push_msg)
     if total is not None:
         acu = proj["rab"]["selisih_acuan_persen"]
@@ -411,7 +514,11 @@ def main():
             f"{t} {v['nominal']} vs model {'/'.join(v['model'])} ({v['beda']}/{v['n']})" for t, v in dimc["per_tipe"].items() if v["beda"])[:300])
     if unused: print("tipe di model tanpa baris RAB:", ", ".join(unused))
     if no_kat: print("tipe tidak ada di katalog:", ", ".join(no_kat))
+    if ketik:
+        print(f"CEK {len(ketik)} baris di bab {', '.join(sorted({x[0] for x in ketik}))}: ada elemen ganti tipe, tapi volume baris ini diketik, jadi tidak ikut berubah: "
+              + "; ".join(f"{u} {v:g} {t} ({r[:40]})" for _, u, r, v, t in ketik[:6]) + (f"; dan {len(ketik) - 6} lagi" if len(ketik) > 6 else ""))
     print(f"elemen baru {len(dif_el['elemen_baru'])} · hilang {len(dif_el['elemen_hilang'])} · berubah {len(dif_el['elemen_berubah'])}")
+    if osk: print(osk)
     print("snapshot.json siap publish ->", os.path.join(out, "snapshot.json"))
 
 

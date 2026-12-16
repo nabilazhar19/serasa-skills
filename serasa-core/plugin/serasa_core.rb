@@ -19,7 +19,7 @@ require 'open3'
 require 'time'
 
 module Serasa
-  VERSION = '0.2'
+  VERSION = '0.3'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
   KEYS = %w[kode tipe level disiplin ruang lokasi lod rev n].freeze
@@ -636,10 +636,12 @@ module Serasa
     CM = 2.54
     module_function
 
-    def run(out_path, skip = nil)
+    # per_elemen: segitiga dipisah per kode elemen (kunci 'k'), supaya viewport bisa klik, isolasi, dan mengurutkan pekerjaan
+    # per elemen. Elemen berkode tetap ikut walau tag-nya sedang dimatikan; objek lain mengikuti yang terlihat.
+    def run(out_path, skip = nil, per_elemen: false)
       m = Serasa.model
-      @b = {}; @skip = skip
-      walk(m.entities, Geom::Transformation.new, nil, nil)
+      @b = {}; @skip = skip; @per = per_elemen; @dasar = m.layers[0]
+      walk(m.entities, Geom::Transformation.new, nil, nil, nil)
       meshes = @b.values
       tris = meshes.sum { |x| x[:p].size / 9 }
       File.write(out_path, JSON.generate(file: File.basename(m.path.to_s), exportedAt: Time.now.utc.strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -647,32 +649,65 @@ module Serasa
       { path: out_path, tris: tris, meshes: meshes.size }
     end
 
-    def walk(ents, tr, ptag, pmat)
+    # cm, satu angka di belakang koma (1 mm); bilangan bulat ditulis tanpa koma supaya file tetap kecil
+    def cm(v)
+      r = (v * CM).round(1)
+      r == r.to_i ? r.to_i : r
+    end
+
+    def walk(ents, tr, ptag, pmat, kode)
       ents.each do |e|
         next if e.respond_to?(:hidden?) && e.hidden?
-        next if e.layer && !e.layer.visible?
-        lname = e.layer ? e.layer.name : 'Untagged'
-        next if @skip && lname =~ @skip
-        if e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
+        grup = e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
+        k = grup ? (e.get_attribute(Serasa::DICT, 'kode') || kode) : kode
+        next if k.nil? && e.layer && !e.layer.visible?
+        # tag bawaan bernama Layer0 (sampai 2019) atau Untagged: dikenali dari objeknya, bukan namanya
+        lname = e.layer && e.layer != @dasar ? e.layer.name : nil
+        next if @skip && lname && lname =~ @skip
+        if grup
           d = e.respond_to?(:definition) ? e.definition : e.entities.parent
-          walk(d.entities, tr * e.transformation, lname == 'Untagged' ? ptag : lname, e.material || pmat)
+          walk(d.entities, tr * e.transformation, lname || ptag, e.material || pmat, k)
         elsif e.is_a?(Sketchup::Face)
-          tag = lname == 'Untagged' ? (ptag || 'Untagged') : lname
+          tag = lname || ptag || 'Untagged'
           mat = e.material || pmat
-          key = [tag, mat ? mat.name : '_']
+          key = [tag, mat ? mat.name : '_', @per ? k : nil]
           b = (@b[key] ||= begin
             col = mat ? mat.color : Sketchup::Color.new(210, 208, 202)
-            { tag: tag, mat: key[1], c: [col.red, col.green, col.blue], a: (mat ? mat.alpha.round(2) : 1), p: [], e: [] }
+            h = { tag: tag, mat: key[1], c: [col.red, col.green, col.blue], a: (mat ? mat.alpha.round(2) : 1), p: [], e: [] }
+            h[:k] = k if @per && k
+            h
           end)
           mesh = e.mesh(0)
-          mesh.polygons.each { |poly| poly.each { |i| pt = mesh.point_at(i.abs).transform(tr); b[:p] << (pt.x * CM).round << (pt.y * CM).round << (pt.z * CM).round } }
+          mesh.polygons.each { |poly| poly.each { |i| pt = mesh.point_at(i.abs).transform(tr); b[:p] << cm(pt.x) << cm(pt.y) << cm(pt.z) } }
           e.edges.each do |ed|
             next if ed.soft? || ed.smooth? || ed.hidden?
-            [ed.start.position, ed.end.position].each { |q| pt = q.transform(tr); b[:e] << (pt.x * CM).round << (pt.y * CM).round << (pt.z * CM).round }
+            [ed.start.position, ed.end.position].each { |q| pt = q.transform(tr); b[:e] << cm(pt.x) << cm(pt.y) << cm(pt.z) }
           end
         end
       end
     end
+  end
+
+  # ------------------------------------------------------------------ rev proyek
+  # Rev project.json terakhir yang dihasilkan SKP ini. Dikirim waktu sync berikutnya supaya serasa_sync.py bisa menggabung
+  # perubahan orang lain (scripts/gabung.py). Dicatat di SKP dan di file kecil sebelahnya, jadi tetap ada walau SKP belum disimpan lagi.
+  def saya
+    (config['saya'] || ENV['SERASA_NAMA'] || ENV['USER'] || ENV['USERNAME']).to_s
+  end
+
+  def rev_path(skp) File.join(File.dirname(skp), ".#{File.basename(skp, '.*')}.serasa.rev") end
+
+  def basis_rev
+    m = model; f = (JSON.parse(File.read(rev_path(m.path)))['rev'] rescue nil)
+    [m.get_attribute('serasa_proyek', 'rev'), f].compact.max
+  end
+
+  def catat_rev(rev)
+    return unless rev
+    model.set_attribute('serasa_proyek', 'rev', rev)
+    File.write(rev_path(model.path), JSON.generate(rev: rev, oleh: saya, waktu: Time.now.utc.iso8601))
+  rescue StandardError => e
+    puts "rev belum tercatat: #{e.message}"
   end
 
   # ------------------------------------------------------------------ Serasa.sync
@@ -686,12 +721,13 @@ module Serasa
     dir = export_dir
     els = elements
     meta = { file: File.basename(m.path), model_mtime: (File.mtime(m.path).utc.iso8601 rescue nil), exported: Time.now.utc.iso8601,
-             plugin: VERSION, levels: levels, tanpa_kode: unkoded.length }
+             plugin: VERSION, levels: levels, tanpa_kode: unkoded.length, oleh: saya, basis_rev: basis_rev }
     tmp = File.join(dir, 'model_elements.json.tmp')
     File.write(tmp, JSON.generate(meta: meta, elements: els)); File.rename(tmp, File.join(dir, 'model_elements.json'))
     mm = nil
     if opts.fetch(:model3d, config.dig('dashboard', 'model3d') != false)
-      skip = config.dig('dashboard', 'skip_tags'); mm = Mesh.run(File.join(dir, 'model3d.json'), skip ? Regexp.new(skip, Regexp::IGNORECASE) : nil)
+      skip = config.dig('dashboard', 'skip_tags'); mm = Mesh.run(File.join(dir, 'model3d.json'), skip ? Regexp.new(skip, Regexp::IGNORECASE) : nil,
+                                                                                 per_elemen: config.dig('dashboard', 'per_elemen') == true)
     end
     py = python or return "#{els.length} elemen ditulis, tapi Python 3 tidak ditemukan (pasang serasa-3drab setup)"
     script = sync_py or return 'serasa_sync.py tidak ditemukan -> Serasa.install'
@@ -699,6 +735,7 @@ module Serasa
     args << '--no-push' if opts[:push] == false
     args << '--rebuild' if opts[:rebuild]
     out, st = Open3.capture2e(*args)
+    catat_rev(JSON.parse(File.read(File.join(dir, 'project.json'), encoding: 'UTF-8')).dig('meta', 'rev')) if st.success?
     tail = out.strip.lines.last(12).join
     "Serasa.sync #{st.success? ? 'OK' : 'GAGAL'} (#{(Time.now - t0).round(1)} dtk, #{els.length} elemen#{mm ? ", mesh #{mm[:tris]} segitiga" : ''})\n#{tail}"
   end
@@ -727,7 +764,10 @@ module Serasa
     core = File.join(home_shared, 'core'); FileUtils.mkdir_p(core)
     sdir = File.expand_path(File.join(File.dirname(SRC), '..', 'scripts'))
     n = 0
-    Dir.glob(File.join(sdir, '*.py')).each { |f| FileUtils.cp(f, core); n += 1 } if File.directory?(sdir)
+    os_dir = File.expand_path(File.join(File.dirname(SRC), '..', '..', 'skills', 'serasa-os', 'scripts')) # kartu, tanya, paket
+    (Dir.glob(File.join(sdir, '*.py')) + Dir.glob(File.join(os_dir, '*.py'))).each { |f| FileUtils.cp(f, core); n += 1 }
+    acuan = File.expand_path(File.join(File.dirname(SRC), '..', 'katalog', 'ahs_acuan.json')); kd = File.join(home_shared, 'katalog')
+    (FileUtils.mkdir_p(kd); FileUtils.cp(acuan, kd)) if File.file?(acuan)
     rab = File.expand_path(File.join(File.dirname(SRC), '..', '..', 'skills', 'serasa-3drab', 'scripts', 'skp_extract.rb'))
     msg = []
     if File.file?(rab) && (!defined?(SerasaRAB) || SerasaRAB::VERSION < '2.8')
