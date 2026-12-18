@@ -13,6 +13,7 @@ import argparse, datetime, json, os, sys
 MAKS = 4096
 PJ = [("arsitek", "Siapa arsitek proyek ini?"), ("struktur", "Siapa penanggung jawab struktur yang namanya masuk kop?"), ("rab", "Siapa yang pegang RAB?"), ("mep", "Siapa yang pegang MEP?"), ("gambar", "Siapa yang pegang gambar kerja?"), ("lapangan", "Siapa site manager atau pengawasnya?")]
 MODUL = ("model", "rab", "struktur", "env", "gambar", "bentrok", "konstruksi")
+ANGKA = {"target", "luas", "per_m2"}  # isian lain tetap teks: kode "0084" tidak boleh jadi 84.0
 skrg = lambda: datetime.datetime.now().astimezone().isoformat(timespec="minutes")
 
 
@@ -49,7 +50,7 @@ def susun(d, isi=(), modul=None, status=None, ket=None):
     for x in isi:
         k, v = x.split("=", 1); a = k.split("."); v = v.strip().strip('"')
         if a[0] in ("keputusan", "tanya"): K.setdefault(a[0], []).append(v)
-        elif len(a) == 2: K.setdefault(a[0], {})[a[1]] = float(v) if v.replace(".", "", 1).isdigit() else v
+        elif len(a) == 2: K.setdefault(a[0], {})[a[1]] = float(v) if a[1] in ANGKA and v.replace(".", "", 1).isdigit() else v
         else: sys.exit(f"isian {k} tidak dikenal. Contoh: pj.arsitek, proyek.target, proyek.lokasi, keputusan")
     if modul:
         if modul not in MODUL: sys.exit(f"modul {modul} tidak dikenal: {', '.join(MODUL)}")
