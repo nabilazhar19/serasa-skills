@@ -1,0 +1,41 @@
+# Pelajaran dari proyek sebelumnya
+
+Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, LayOut, data model manual, atau Cloudflare.
+
+## SketchUp dan LayOut
+- `Sketchup.open_file` saat tidak ada model terbuka pernah menutup SketchUp di Mac Nabil (16 Des 2026). Untuk uji, impor SKP ke model kosong yang sudah terbuka: `definitions.load` + `add_instance` + `explode`.
+- `Sketchup::Model#save_copy` gagal pada model yang belum pernah disimpan ("Model must be saved before copying").
+- Operasi tulis hanya di model aktif. `ObjectSpace` membuat SketchUp crash saat ada model tertutup. Uji multi-model ada di `serasa-core/tests/test_multimodel.rb`.
+- Ruby LayOut hanya bisa export PDF, JPG, dan PNG. DWG/DXF lewat menu File › Export.
+- Viewport LayOut bergeser ke pusat kamera scene saat dijangkar. Buat ulang viewport dengan bingkai lebih besar. `Layout::Group` tidak punya `layer_instance`; periksa anak-anaknya.
+- Kode plugin diperiksa sintaksnya di Ruby 2.7, 3.2, dan 3.4 (SketchUp 2021, 2024, 2027).
+- MCP SketchUp: panggilan pertama tiap sesi kadang "Method not found", ulangi sekali. Batas waktu bawaan 15 detik; kerja berat dijalankan di belakang lalu dipantau.
+
+## Model manual
+- Di model manual, 95% grup bernama otomatis (Group#505) dan 78% objek hanya di Layer0. Nama dan tag cuma bukti tambahan; kenali elemen dari bentuk, ukuran, dan posisi.
+- Dinding L, U, dan miring: sisi terkecil kotak batas bukan tebal. `tipe_qty.py` (serasa-3drab 2.9) memakai tebal dari tipe kalau isi kotaknya di bawah 85%, atau muka tegak/2 kalau tipenya belum ada. Sebelumnya 74 m² terbaca 7,8 m² di JRM.
+- Lantai sering dimodel sebagai balok setebal 30–65 cm. Tebal pelat diambil dari struktur, bukan dari model arsitektur.
+- Komponen yang dipakai berulang: kode dihitung dari posisi saat sync, tidak disimpan di komponen.
+
+## RAB
+- Elemen tanpa kode tidak ikut dihitung, jadi RAB kelihatan lebih murah (uji: sepertiga tanpa kode, RAB turun 20%). Sync sekarang berhenti dengan `AWAS`.
+- Baris RAB yang diketik manual tidak ikut berubah saat model berubah. Sync menyebut barisnya.
+- AHS antarwilayah dicocokkan lewat kode, bukan uraian. 37 dari 39 kode RPC berharga sama di Cisarua, Tangerang Selatan, dan Bengkulu, jadi harga wilayah perlu dicek.
+- SE DJBK 47/SE/Dk/2026 merevisi 523 analisa Cipta Karya dan menambah 208. Analisa kantor perlu dicocokkan.
+
+## Drive dan pemantau
+- Dua sync di menit yang sama bisa membuat `project (1).json`. Sync berikutnya menolak menulis Sheet sampai disamakan.
+- Pemantau RAB Bengkulu gagal validasi sejak 13 Nov dan mengulang tiap 11 detik sampai log 1,9 GB. Pemantau harus berhenti sendiri setelah beberapa kali gagal dan membatasi ukuran log.
+
+## Tampilan 3D
+- Safari iPhone tidak mendukung layar penuh untuk selain video. Panel 3D dibentangkan menutupi layar; bilah Safari baru hilang kalau dibuka dari Layar Utama.
+- Pipa MEP tipis tidak terbaca dari jauh. Tampilkan silinder sepanjang sumbu dengan warna sistem, digambar setelah lapisan transparan.
+- Tekstur keramik: kanvas 4×4 ubin, nat minimal 3 px supaya tetap terlihat saat diperkecil, ukuran ubin dari tipe.
+- Label banyak harus diringkas: label yang bertumpuk jadi titik, yang terdekat ke kamera didahulukan.
+
+## Cloudflare
+- R2 baru bisa dipakai setelah diaktifkan dengan kartu atau PayPal di dashboard, walaupun gratis.
+- `cf init` (cf 1.1.0) memasang vite-plus 1.4.0 yang punya advisori kritis. Naikkan ke vite-plus 1.11.0 dan cek `npm audit` = 0.
+- `cf d1 migrations apply` butuh ID database, bukan nama.
+- Worker harus memeriksa sendiri JWT Cloudflare Access (aud, iss, exp, tanda tangan). Jangan hanya mengandalkan aturan Access.
+- Membaca pengaturan Worker atau isi KV akun pengguna bisa ditolak oleh pengaman; minta izin pengguna dulu kalau memang perlu.

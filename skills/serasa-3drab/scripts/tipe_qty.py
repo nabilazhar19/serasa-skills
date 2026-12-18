@@ -75,14 +75,32 @@ def load_elements(path):
 
 
 # ------------------------------------------------------------------ ukuran per elemen
-def evars(e, kg=0.0):
+ISI_KOTAK = 0.85          # volume/(a*b*c) di bawah ini = bukan kotak (dinding L, U, miring)
+
+
+def tebal_tipe(t):
+    """tebal bidang dari kolom dim tipe (cm -> m) bila tipenya bidang (satu angka, misal '12,5'); selain itu None"""
+    d = parse_dim((t or {}).get("dim"))
+    return d[0] / 100.0 if len(d) == 1 and d[0] > 0 else None
+
+
+def evars(e, kg=0.0, t_tipe=None):
+    """Variabel ukur satu elemen. c/t = tebal. Untuk elemen yang bukan kotak (dinding L, U, miring), sisi terkecil
+    kotak batas bukan tebal, jadi tebal diambil dari tipe; tanpa tipe, luas bidang diperkirakan dari muka tegak/2."""
     dims = sorted([_f(x) for x in (e.get("dims") or [0, 0, 0])] + [0, 0, 0], reverse=True)[:3]
     a, b, c = dims
     vol = e.get("vol")
     est = vol in (None, "") or _f(vol) <= 0
     vol = a * b * c if est else _f(vol)
+    side = _f(e.get("side"))
+    isi = vol / (a * b * c) if a * b * c > 0 else 1.0
+    if not est and isi < ISI_KOTAK:
+        if t_tipe:
+            c = t_tipe
+        elif side > 0:
+            c = vol / (side / 2.0)
     return {"n": _f(e.get("n"), 1.0) or 1.0, "vol": vol, "a": a, "b": b, "c": c or 1e-9, "t": c or 1e-9,
-            "hz": _f(e.get("hz")), "up": _f(e.get("up")), "side": _f(e.get("side")), "dn": _f(e.get("dn")), "kg": kg}, est
+            "hz": _f(e.get("hz")), "up": _f(e.get("up")), "side": side, "dn": _f(e.get("dn")), "kg": kg}, est
 
 
 def eval_ukur(expr, v):
@@ -242,7 +260,7 @@ class TipeData:
         tot, kodes, est = 0.0, [], False
         for e in self.el:
             if e.get("tipe") not in tipes or not _match(e, where): continue
-            v, e_est = evars(e, self.b["per_elemen"].get(e.get("kode"), 0.0))
+            v, e_est = evars(e, self.b["per_elemen"].get(e.get("kode"), 0.0), tebal_tipe((self.k.get("tipe") or {}).get(e.get("tipe"))))
             q = eval_ukur(c.get("ukur") or "n", v) * c["koef"]
             tot += q; kodes.append(e.get("kode") or e.get("pid")); est = est or (e_est and "vol" in UKUR.get(c.get("ukur"), c.get("ukur") or ""))
         self.used_tipe.update(tipes)

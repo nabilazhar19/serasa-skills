@@ -16,7 +16,7 @@ require 'fileutils'
 require 'open3'
 
 module SerasaRAB
-  VERSION = '2.8'
+  VERSION = '2.9'
   SRC = File.expand_path(__FILE__) rescue nil
   WIN = (Sketchup.platform == :platform_win rescue RUBY_PLATFORM =~ /mswin|mingw/)
   module_function

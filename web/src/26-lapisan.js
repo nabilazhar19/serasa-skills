@@ -1,0 +1,40 @@
+/* ============ lapisan disiplin (STR, ARS, MEP), label data di 3D, tekstur, layar penuh ============ */
+/* Kategori elemen -> disiplin. Di v0 diambil dari atribut serasa.disiplin; kategori hanya cadangan. */
+const DIS=c=>['pondasi','sloof','kolom','ring','latei','tiang','balok','rangka','plat','dak','tangga','urugan','bore'].includes(c)?'str':['plumbing','listrik','mep','ac','hydrant'].includes(c)?'mep':'ars';
+const LAPN={str:'Struktur',ars:'Arsitektur',mep:'MEP'};
+/* Sistem MEP: nama dan warna standar. Kunci = atribut sys di elemen (tag MEP-AB, MEP-AK, ... di SketchUp). */
+const SYS={'air-bersih':['Air bersih','#2a8cf0'],'air-panas':['Air panas','#e5484d'],'air-bekas':['Air bekas','#8e9aa6'],'air-kotor':['Air kotor','#8a5a2b'],'air-hujan':['Air hujan','#2fb7a6'],vent:['Vent','#6aa84f'],luapan:['Luapan','#58b0c9'],'kabel-stop':['Kabel stopkontak','#f08c00'],'kabel-lampu':['Kabel lampu','#e0a800'],titik:['Titik listrik','#d9480f']};
+/* Tekstur dari tipe. Di v0 dibaca dari kolom tekstur di Katalog Tipe (pola, ukuran, nat, warna). */
+const TX=e=>{const n=(e.n||'')+' '+(e.t||'');if(!/keramik|granit|homogen|\bKR\d|\bAT\d/i.test(n))return null;const m=n.match(/(\d{2,3})\s*[x×]\s*(\d{2,3})/i),k=(e.t||'').match(/KR(\d{2,3})/i);let w=60,h=60;if(m){w=+m[1];h=+m[2]}else if(k)w=h=+k[1];const sub=/subway/i.test(n);if(sub&&w<h)[w,h]=[h,w];const lt=/^F-/.test(e.t||'')||e.c==='lantai';return{k:[w,h,sub?1:0,lt?1:0].join('_'),w,h,nat:3,pola:sub?'subway':'grid',warna:lt?'#e8e4dc':'#f6f5f1',natW:lt?'#a9a296':'#c9c3b9'}};
+const Lap={S:null,
+ awal(){let v=null;try{v=JSON.parse(localStorage.getItem('serasa.lapisan')||'null')}catch(e){}const d={str:{on:1,a:100,lb:0},ars:{on:1,a:100,lb:0},mep:{on:1,a:100,lb:0},tx:1,warna:1,tebal:1};Lap.S=v&&v.str&&v.ars&&v.mep?Object.assign(d,v):d},
+ simpan(){try{localStorage.setItem('serasa.lapisan',JSON.stringify(Lap.S))}catch(e){}},
+ /* dipanggil setelah gaya mode: lapisan mati = sembunyi, opacity = transparan dengan warna asli, MEP diwarnai per sistem, keramik bertekstur */
+ gaya(e,g){if(!g||S.pasang||S.fok||(S.lembar!==null&&S.tampil))return g;const d=DIS(e.c),L=Lap.S[d],pilih=S.sel===e.i;if(!L.on&&!pilih)return null;
+  if(d==='mep'&&Lap.S.warna&&!g.c&&SYS[e.sys])g={...g,c:SYS[e.sys][1]};if(L.a<100&&!pilih)g={...g,op:L.a/100,asli:1};
+  if(Lap.S.tx&&!g.c&&!g.vc&&(g.a??1)>=.99&&(g.op??1)>=.99){const t=TX(e);if(t)g={...g,tx:t}}return g},
+ teksStr(e){const d=e.d||[],baja=/baja|C75|WF|CNP|UNP|hollow/i.test((e.n||'')+' '+(e.t||'')),u=e.t&&!baja&&['kolom','balok','sloof','ring','latei'].includes(e.c)&&d[1]?` ${Math.round(d[1]*100)}/${Math.round(d[2]*100)}`:'',z=['kolom','tiang'].includes(e.c)?e.b[2]:e.b[5];return `<b>${esc(e.t||namaEl(e))}</b>${u}<small>${peil((z-(PP().L0||0))/100)}</small>`},
+ /* label per lapisan; yang bertumpuk jadi titik (rapat) */
+ label(){const L=Lap.S,on=S.label&&!S.pasang&&S.lembar===null,el=G().el||[],tgh=e=>GL.V((e.b[0]+e.b[3])/2,(e.b[1]+e.b[4])/2,(e.b[2]+e.b[5])/2);
+  GL.label('lapS',on&&L.str.on&&L.str.lb?el.filter(e=>e&&e.b&&DIS(e.c)==='str'&&!['rangka','urugan'].includes(e.c)).map(e=>({h:Lap.teksStr(e),c:'lp str',rapat:1,p:tgh(e)})):null);
+  const R=(PP().ruang||{})[S.g]||[];GL.label('lapA',on&&L.ars.on&&L.ars.lb?R.map(([n,x,y])=>({h:esc(n),c:'lp ars',rapat:1,p:GL.V(x,y,(PP().L0||0)+110)})):null);
+  Lap.tebal();GL.label('lapM',on&&L.mep.on&&L.mep.lb?el.filter(e=>e&&e.b&&DIS(e.c)==='mep'&&(e.sys==='titik'||(e.L||0)>=.8)).map(e=>({h:`<i style="background:${(SYS[e.sys]||['','#8e8e93'])[1]}"></i>${esc(e.n)}`,c:'lp mep',rapat:1,p:tgh(e)})):null)},
+ tebal(){const L=Lap.S;if(!(L.mep.on&&L.tebal)||S.pasang||S.lembar!==null){GL.lapis('mepT',null);return}const seg=[];
+  for(const e of G().el||[]){if(!e||!e.b||DIS(e.c)!=='mep'||e.sys==='titik')continue;const g=gayaEl(e);if(!g||(g.a??1)<.5)continue;const b=e.b,dx=b[3]-b[0],dy=b[4]-b[1],dz=b[5]-b[2],m=Math.max(dx,dy,dz);if(m<4)continue;const cx=(b[0]+b[3])/2,cy=(b[1]+b[4])/2,cz=(b[2]+b[5])/2;
+   seg.push(m===dx?[GL.V(b[0],cy,cz),GL.V(b[3],cy,cz)]:m===dy?[GL.V(cx,b[1],cz),GL.V(cx,b[4],cz)]:[GL.V(cx,cy,b[2]),GL.V(cx,cy,b[5])]);seg[seg.length-1].push(g.c||(SYS[e.sys]||['','#8e8e93'])[1])}
+  GL.lapis('mepT',seg.length?GL.batang(seg,'#ffffff',.03,{potong:1,urut:7,dalam:L.str.a<100||L.ars.a<100?1:0,a:Math.min(.999,L.mep.a/100)}):null);return seg.length},
+ panel(){const L=Lap.S,b=k=>{const x=L[k];return `<div class="lpr ${x.on?'':'mati'}"><button class="lpt" data-a="lapOn" data-v="${k}" aria-pressed="${!!x.on}" aria-label="${LAPN[k]}: ${x.on?'nyala':'mati'}"><i class="sw"></i></button><span class="lpn">${LAPN[k]}</span><input type="range" min="10" max="100" step="5" value="${x.a}" data-lap="${k}" aria-label="Opacity ${LAPN[k]}" ${x.on?'':'disabled'}><span class="lpv">${x.a}%</span><button class="lpl ${x.lb?'on':''}" data-a="lapLb" data-v="${k}" aria-pressed="${!!x.lb}">Label</button></div>`};
+  const sys=[...new Set((G().el||[]).filter(e=>e&&DIS(e.c)==='mep'&&SYS[e.sys]).map(e=>e.sys))];
+  return `<div class="lph"><b>Lapisan</b><button class="x" data-a="lapTutup" aria-label="Tutup">${IK.silang}</button></div>${b('str')}${b('ars')}${b('mep')}${sys.length?`<div class="lps">${sys.map(s=>`<span><i style="background:${SYS[s][1]}"></i>${SYS[s][0]}</span>`).join('')}</div>`:''}<div class="lpo"><button class="pill ${L.tx?'on':''}" data-a="lapTx" aria-pressed="${!!L.tx}">Tekstur keramik</button><button class="pill ${L.warna?'on':''}" data-a="lapWarna" aria-pressed="${!!L.warna}">Warna sistem MEP</button><button class="pill ${L.tebal?'on':''}" data-a="lapTebal" aria-pressed="${!!L.tebal}">Pipa ditebalkan</button></div><div class="lpp"><span class="mut">Cepat:</span>${[['semua','Semua'],['str','Struktur'],['mep','Cek MEP'],['ruang','Nama ruang']].map(([k,n])=>`<button class="pill" data-a="lapPreset" data-v="${k}">${n}</button>`).join('')}</div>`},
+ tampil(){const p=$('#lapP');if(!p)return;p.hidden=!S.lapBuka;if(S.lapBuka)p.innerHTML=Lap.panel()},
+ preset(k){const L=Lap.S,s=(d,on,a,lb)=>Object.assign(L[d],{on,a,lb});if(k==='semua'){s('str',1,100,0);s('ars',1,100,0);s('mep',1,100,0)}else if(k==='str'){s('str',1,100,1);s('ars',1,15,0);s('mep',0,100,0)}else if(k==='mep'){s('mep',1,100,1);s('ars',1,12,0);s('str',1,20,0)}else if(k==='ruang'){s('ars',1,100,1);s('str',1,100,0);s('mep',0,100,0);S.atap=0}if(k==='mep')L.tebal=1;if(k!=='ruang')S.atap=1;S.label=1;Lap.simpan()}};
+Lap.awal();
+/* Layar penuh: Fullscreen API di Android dan desktop. iPhone tidak mendukungnya untuk selain video, jadi panel 3D dibentangkan menutupi layar (penuh-semu). */
+const Penuh={aktif:()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||document.body.classList.contains('penuh-semu'),
+ masuk(){const el=$('#kanan'),f=el.requestFullscreen||el.webkitRequestFullscreen,semu=()=>{document.body.classList.add('penuh-semu');Penuh.ui();if(/iP(hone|od)/.test(navigator.userAgent))Penuh.kabar('Di iPhone, bilah Safari hilang kalau halaman ini dibuka dari Layar Utama (Bagikan › Tambah ke Layar Utama).')};
+  if(f&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){try{const r=f.call(el);if(r&&r.catch)r.catch(semu)}catch(e){semu()}}else semu()},
+ keluar(){document.body.classList.remove('penuh-semu');try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}Penuh.ui()},
+ kabar(t){const k=$('#kabarPenuh');if(!k)return;k.textContent=t;k.hidden=false;clearTimeout(Penuh.tk);Penuh.tk=setTimeout(()=>{k.hidden=true},6000)},
+ ui(){const a=Penuh.aktif(),b=document.body.classList.contains('dlm-penuh');document.body.classList.toggle('dlm-penuh',a);if(a!==b&&typeof kam==='function')setTimeout(()=>{try{kam()}catch(e){}},120);if(!a){const k=$('#kabarPenuh');if(k)k.hidden=true}if(typeof rail==='function')rail()}};
+document.addEventListener('fullscreenchange',()=>Penuh.ui());document.addEventListener('webkitfullscreenchange',()=>Penuh.ui());
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.body.classList.contains('penuh-semu'))Penuh.keluar()});

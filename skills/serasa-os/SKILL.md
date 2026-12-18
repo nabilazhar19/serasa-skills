@@ -7,6 +7,17 @@ description: Jalankan proyek Serasa dari satu tempat, dari brief sampai serah te
 
 Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca kartu proyek, menentukan langkah berikutnya, memanggil skill modul, lalu mengembalikan hasilnya ke data proyek yang sama.
 
+## Baca dulu
+| File | Kapan |
+|---|---|
+| [references/aturan.md](references/aturan.md) | selalu, sebelum kerja apa pun |
+| [references/pelajaran.md](references/pelajaran.md) | sebelum menyentuh SketchUp, LayOut, model manual, atau Cloudflare |
+| [references/alur.md](references/alur.md) | menentukan tahap dan langkah berikutnya, termasuk proyek yang masuk di tengah atau sedang dibangun |
+| [references/gerbang.md](references/gerbang.md) | tier, gerbang G0–G4, QA wajib |
+| [references/peta-aset.md](references/peta-aset.md) | mencari template, standar, katalog, akun |
+| [references/data-proyek.md](references/data-proyek.md), [kolaborasi.md](references/kolaborasi.md), [skenario.md](references/skenario.md) | data `_serasa/`, kerja berdua, penjagaan tiap jalur |
+| [references/viewer.md](references/viewer.md) | tampilan 3D: lapisan, label, MEP, tekstur, layar penuh |
+
 ## Selalu mulai dari kartu
 
 ```bash
@@ -39,7 +50,7 @@ Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [reference
 
 ## Gerbang
 
-G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED. Aturan lolos tiap gerbang mengikuti skill `serasa-project`. Kalau pengguna minta modul di luar urutan (misalnya RAB saja), kerjakan modul itu dan sebut apa yang belum ada, tanpa memaksa gerbang sebelumnya diulang.
+G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konstruksi · konstruksi. Aturan lolos tiap gerbang ada di `references/gerbang.md`. Kalau pengguna minta modul di luar urutan (misalnya RAB saja), kerjakan modul itu dan sebut apa yang belum ada, tanpa memaksa gerbang sebelumnya diulang.
 
 ## Modul
 
@@ -49,7 +60,7 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED. Aturan lolos 
 | Struktur | `serasa-strfast` | as, level, elemen STR, beban per m² | elemen baru berkode, `struktur.json` |
 | Env | `serasa-env` | ruang, bukaan, material, lokasi | `env.json` |
 | Gambar | `serasa-gambar` | paket viewport, SKP, kop, as, ruang | file LayOut dan PDF, DWG lewat export LayOut |
-| Konstruksi | viewport | tahap kerja, lembar, bentrok | centang dan catatan lapangan |
+| Konstruksi | viewport (os.serasa.cloud) | tahap kerja, lembar, bentrok, biaya berjalan, supervisi | centang, catatan lapangan, revisi R-001 dst. |
 
 Tiap modul membaca data yang sama. Tidak ada angka yang diketik ulang dari satu modul ke modul lain.
 
@@ -70,7 +81,15 @@ Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang waj
 - Pembagian paling aman: satu SKP per disiplin (ARS, STR, MEP) dengan as dan level yang sama.
 - AI tidak mengunci modul lebih lama dari satu putaran kerja.
 
+## serasa.cloud
+
+- `os.serasa.cloud` untuk tim (login Cloudflare Access), `klien.serasa.cloud/<proyek>-<kode>` untuk klien. Kode dan cara pasangnya di folder `cloud/` repo ini (`cloud/PANDUAN.md`).
+- Sync mengirim rilis per modul. Klien hanya melihat rilis Env proyeknya lewat link rahasia; link bisa dicabut kapan saja.
+- Membuat, mengubah, atau deploy apa pun di Cloudflare hanya dengan izin pengguna.
+
 ## Aturan tetap
+
+Lengkapnya di `references/aturan.md`. Yang paling sering terlupa:
 
 - Bahasa Indonesia santai (gua/lu) ke pengguna, laporan pendek, tanpa cerita proses.
 - Penanggung jawab struktur adalah nama di kop. Jangan menambahkan catatan "perlu dicek ahli struktur".
@@ -78,3 +97,5 @@ Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang waj
 - Furnitur dan sanitair dari 3D Warehouse (`_3dw`). Rangka atap baja ringan: segitiga tertutup, semua batang bertemu di buhul.
 - Target biaya klien adalah batas desain. Jangan mengusulkan kenaikan yang sudah ditolak klien.
 - Angka tanpa sumber ditandai asumsi dan muncul di `tanya.py bolong`.
+- Semua file proyek di Drive Serasa. Gambar kerja di LayOut (SGK), bukan DXF. MEP dimodel 3D.
+- Jangan membuka SKP lewat `eval_ruby`; minta pengguna membukanya.

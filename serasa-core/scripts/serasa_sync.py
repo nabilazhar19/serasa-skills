@@ -61,7 +61,7 @@ def find_scripts(cfg, base):
     for d in cand:
         if os.path.isfile(os.path.join(d, "build_rab.py")) and os.path.isfile(os.path.join(d, "tipe_qty.py")):
             return os.path.abspath(d)
-    sys.exit("build_rab.py + tipe_qty.py (serasa-3drab >= 2.8) tidak ditemukan; jalankan setup serasa-3drab")
+    sys.exit("build_rab.py + tipe_qty.py (serasa-3drab >= 2.9) tidak ditemukan; jalankan setup serasa-3drab")
 
 
 # ------------------------------------------------------------------ katalog (Google Sheet -> cache)

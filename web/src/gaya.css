@@ -170,3 +170,40 @@ svg.grf{display:block;width:100%;height:auto;overflow:visible}svg.grf text{font:
  .ptg{left:12px;right:12px;width:auto;top:56px}
  .tabs button{min-height:50px}.grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 }
+/* ===== lapisan, label data, layar penuh ===== */
+.lapP{position:absolute;right:12px;top:60px;z-index:6;width:min(340px,calc(100% - 24px));max-height:calc(100% - 72px);overflow:auto;background:rgba(255,255,255,.97);border-radius:16px;padding:12px 12px 10px;box-shadow:0 2px 16px rgba(0,0,0,.16);font-size:13px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lph{position:relative;display:flex;align-items:center;min-height:28px;margin-bottom:4px;font-size:14px}
+.lph .x{top:0;right:0}
+.lpr{display:grid;grid-template-columns:38px minmax(64px,1fr) minmax(76px,120px) 38px auto;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line)}
+.lpr.mati .lpn,.lpr.mati .lpv,.lpr.mati input{opacity:.4}
+.lpt{width:38px;height:24px;border-radius:12px;background:#d1d1d6;position:relative;transition:background .15s}
+.lpt .sw{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.lpr:not(.mati) .lpt{background:var(--ok)}.lpr:not(.mati) .lpt .sw{left:17px}
+.lpn{font-weight:600}
+.lpr input[type=range]{width:100%;height:28px;accent-color:var(--acc);margin:0}
+.lpv{font-variant-numeric:tabular-nums;font-size:12px;color:var(--mut);text-align:right}
+.lpl{font-size:11px;padding:4px 9px;border-radius:980px;box-shadow:0 0 0 1px var(--line);background:#fff;min-height:26px}
+.lpl.on{background:var(--ink);color:#fff;box-shadow:none}
+.lps{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 0 8px 44px;font-size:11px;color:var(--mut)}
+.lps i,.lb.lp i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.lpo,.lpp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--line)}
+.lpp{border-top:0;padding-top:6px}.lpp .mut{font-size:12px;margin-right:2px}
+.lb.lp{font-weight:500;line-height:1.35}
+.lb.lp.str{background:rgba(36,44,56,.93);color:#fff;box-shadow:none}.lb.lp.str b{font-weight:700}.lb.lp small{font-size:10px;opacity:.78;margin-left:5px;font-weight:500}
+.lb.lp.ars{font-size:12px;font-weight:700;padding:2px 9px;border-radius:980px}
+.lb.lp.titik{width:9px;height:9px;padding:0;overflow:hidden;color:transparent;border-radius:50%;background:#636366;box-shadow:0 0 0 2px #fff}
+.lb.lp.titik i,.lb.lp.titik small,.lb.lp.titik b{display:none}
+.lb.lp.mep.titik{background:#f08c00}.lb.lp.ars.titik{background:var(--acc)}
+.kp{display:none}
+body.dlm-penuh .kp{display:block;position:absolute;right:12px;top:12px;z-index:8;background:var(--ink);color:#fff;border-radius:980px;padding:9px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+body.dlm-penuh .lapP{top:58px}
+body.dlm-penuh .atas{right:170px}
+.kabarP{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:8;width:min(420px,calc(100% - 24px));background:rgba(29,29,31,.92);color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.4;text-align:center}
+body.penuh-semu{overflow:hidden}
+body.penuh-semu #kanan{position:fixed!important;inset:0!important;z-index:1000;width:100%!important;height:100vh!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#f2f2f4;display:flex}
+#kanan:fullscreen{background:#f2f2f4;width:100%;height:100%;margin:0;padding:0;display:flex}
+#kanan:-webkit-full-screen{background:#f2f2f4;width:100%;height:100%;margin:0;padding:0;display:flex}
+body.dlm-penuh #kanan .stage{display:block!important;flex:1 1 auto;border-radius:0}
+body.dlm-penuh #kanan .kertas{display:none!important}
+@media (max-width:860px){.lapP{left:10px;right:10px;width:auto;top:auto;bottom:130px;max-height:58%}.lpr{grid-template-columns:38px minmax(60px,1fr) minmax(70px,1fr) 36px auto}
+ body.dlm-penuh .lapP{bottom:76px}body.dlm-penuh .atas{right:12px;top:58px}}

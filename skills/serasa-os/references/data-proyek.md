@@ -18,6 +18,14 @@ Contoh RPC (250 elemen, 115 baris RAB): kartu sekitar 1 KB, `project.json` 147 K
 ## Kunci yang menyambungkan semuanya
 `kode` elemen. RAB, besi, batang struktur, lembar gambar, bentrok, dan catatan lapangan menunjuk ke kode yang sama. Elemen tanpa kode tidak masuk hitungan mana pun, jadi sync memberi peringatan kalau jumlahnya banyak.
 
+## Atribut yang dibaca viewer
+- Semua elemen: `kode`, `tipe`, `level`, `disiplin` (`ARS`, `STR`, `MEP`), `ruang`, `fase`.
+- MEP: `sys`, `D` (cm), `bahan`, `L` (m), `tegak`, titik ujung sumbu `p0` dan `p1` (cm). Standar tag dan nama sistem di `viewer.md`.
+- Katalog Tipe kolom `tekstur` untuk keramik dan granit: pola, ukuran ubin, nat, warna.
+
+## Rilis
+Paket yang sudah disetujui untuk ditampilkan di serasa.cloud. Satu rilis per modul (`env`, `rab`, `konstruksi`, ...), disimpan di R2 `proyek/<kode>/rilis/<id>/`, dua rilis terakhir per modul disimpan. Link klien selalu menampilkan rilis Env terbaru.
+
 ## serasa.json
 ```jsonc
 {"saya": "Nama",                                  // nama yang tercatat di tiap sync

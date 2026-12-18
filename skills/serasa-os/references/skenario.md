@@ -28,6 +28,7 @@ Urutan: audit → beri kode tipe → sync → `tanya.py bolong` → RAB saja, at
 ## C. Kondisi lain
 | Kondisi | Yang dilakukan |
 |---|---|
+| Mau atau sedang dibangun, 3D + DED + RAB sudah ada | cocokkan model vs RAB vs DED sebelum rilis konstruksi; langkahnya di `alur.md` (pilot Andara House) |
 | Cuma ada DWG | `audit_masuk.py` membaca versi; layer dipetakan per proyek karena namanya beda-beda. DWG R12/R14 dibuka dulu di AutoCAD dan disimpan ulang |
 | Cuma ada PDF atau foto | pakai ukuran tertulis, sisanya ditandai asumsi; tidak ada RAB final dari foto |
 | Renovasi | atribut `fase`: baru, eksisting, bongkar. Yang eksisting dan dibongkar tetap ada di data dan viewport, tetapi tidak masuk volume pekerjaan baru; jumlah dan volume bongkaran ada di `project.json bongkar` |

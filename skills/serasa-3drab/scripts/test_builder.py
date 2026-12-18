@@ -160,4 +160,33 @@ class TipeTests(unittest.TestCase):
         rows = [r['c'] for r in b.rows if r['k'] == 'ahs']
         self.assertEqual([(c[2], c[7]) for c in rows], [('Kamar > Teras Samping', 1.0), ('Kamar > Samping Kanan', 1.0)])
 
+
+class LuasDindingTests(unittest.TestCase):
+    """Usulan 10 (18 Des 2026): dinding L, U, dan miring tidak boleh dibagi sisi terkecil kotak batas."""
+    def _luas(self, e, kat):
+        import tipe_qty
+        k = tipe_qty.norm_katalog(kat)
+        td = tipe_qty.TipeData([e], k)
+        return td.qty({'tipe': e['tipe'], 'ukur': 'm2', 'koef': 1.0})[0]
+
+    def test_dinding_lurus_tetap(self):
+        e = {'kode': 'W1', 'tipe': 'W-HB15', 'dims': [4, 3, 0.15], 'vol': 1.8}
+        self.assertAlmostEqual(self._luas(e, {'tipe': {'W-HB15': {'dim': '15'}}, 'komponen': []}), 12.0, 6)
+
+    def test_dinding_l_pakai_tebal_tipe(self):
+        vol = (4 + 3 - 0.15) * 0.15 * 3                     # kaki 4 m dan 3 m, tebal 15 cm, tinggi 3 m
+        e = {'kode': 'W2', 'tipe': 'W-HB15', 'dims': [4, 3, 3], 'vol': vol}
+        self.assertAlmostEqual(self._luas(e, {'tipe': {'W-HB15': {'dim': '15'}}, 'komponen': []}), 6.85 * 3, 6)
+
+    def test_dinding_l_tanpa_tebal_tipe_pakai_muka_tegak(self):
+        vol = (4 + 3 - 0.15) * 0.15 * 3
+        side = 2 * 6.85 * 3 + 2 * 0.15 * 3
+        e = {'kode': 'W3', 'tipe': 'W-X', 'dims': [4, 3, 3], 'vol': vol, 'side': side}
+        self.assertAlmostEqual(self._luas(e, {'tipe': {'W-X': {}}, 'komponen': []}), side / 2, 6)
+
+    def test_kolom_tidak_terpengaruh(self):
+        import tipe_qty
+        v, _ = tipe_qty.evars({'dims': [3, 0.15, 0.15], 'vol': 0.0675}, 0.0, tipe_qty.tebal_tipe({'dim': '15x15'}))
+        self.assertAlmostEqual(v['c'], 0.15, 9)
+
 if __name__=='__main__': unittest.main()
