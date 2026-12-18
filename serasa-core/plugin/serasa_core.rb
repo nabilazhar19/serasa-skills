@@ -770,7 +770,11 @@ module Serasa
     (FileUtils.mkdir_p(kd); FileUtils.cp(acuan, kd)) if File.file?(acuan)
     rab = File.expand_path(File.join(File.dirname(SRC), '..', '..', 'skills', 'serasa-3drab', 'scripts', 'skp_extract.rb'))
     msg = []
-    if File.file?(rab) && (!defined?(SerasaRAB) || SerasaRAB::VERSION < '2.8')
+    # pasang ulang serasa-3drab bila versi di repo lebih baru dari yang terpasang (sync butuh versi repo)
+    baru = File.file?(rab) ? File.read(rab)[/VERSION\s*=\s*'([\d.]+)'/, 1] : nil
+    lama = defined?(SerasaRAB::VERSION) ? SerasaRAB::VERSION.to_s : nil
+    versi = ->(v) { v.to_s.split('.').map(&:to_i) }
+    if baru && (lama.nil? || (versi.(lama) <=> versi.(baru)) < 0)
       load rab; msg << SerasaRAB.install_plugin.lines.first.to_s.strip
     end
     "Serasa #{VERSION} terpasang: #{File.join(plug, 'serasa_core.rb')} · #{n} script -> #{core} #{msg.join(' ')}".strip
