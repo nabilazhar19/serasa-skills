@@ -83,7 +83,7 @@ Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang waj
 
 ## serasa.cloud
 
-- `os.serasa.cloud` untuk tim (login Cloudflare Access), `klien.serasa.cloud/<proyek>-<kode>` untuk klien. Kode dan cara pasangnya di folder `cloud/` repo ini (`cloud/PANDUAN.md`).
+- `os.serasa.cloud` untuk tim (login Cloudflare Access), `klien.serasa.cloud/<proyek>-<kode>` untuk klien. Terpasang sejak 18 Des 2026 (Worker `serasa-os`, D1 `serasa-os`, R2 `serasa-os-berkas`). Kode, ID, dan cara deploy ulang di `cloud/PANDUAN.md`.
 - Sync mengirim rilis per modul. Klien hanya melihat rilis Env proyeknya lewat link rahasia; link bisa dicabut kapan saja.
 - Membuat, mengubah, atau deploy apa pun di Cloudflare hanya dengan izin pengguna.
 

@@ -17,16 +17,17 @@ export default defineConfig({
 		assets: { runWorkerFirst: true, notFoundHandling: "none" },
 		observability: { enabled: true },
 		env: {
-			DB: bindings.d1({ name: "serasa-os" }),
+			DB: bindings.d1({ name: "serasa-os", id: "2386b8dd-6420-41a2-a6bc-cfc162876678" }),
 			BERKAS: bindings.r2({ name: "serasa-os-berkas" }),
 			ASSETS: bindings.assets(),
 			HOST_OS: bindings.text("os.serasa.cloud"),
 			HOST_KLIEN: bindings.text("klien.serasa.cloud"),
 			// Nama tim Zero Trust (bagian depan <tim>.cloudflareaccess.com).
 			ACCESS_TIM: bindings.text("nabilazhar"),
-			// Diisi "Application Audience (AUD) Tag" setelah aplikasi Access os.serasa.cloud dibuat.
-			// Selama masih teks ini, semua permintaan ke os.serasa.cloud ditolak (aman bila lupa).
-			ACCESS_AUD: bindings.text("ISI-AUD-APLIKASI-ACCESS"),
+			// "Application Audience (AUD) Tag" aplikasi Access "Serasa OS" (os.serasa.cloud, dibuat 18 Des 2026).
+			// Kalau aplikasi Access dibuat ulang, AUD berubah: ganti di sini lalu deploy ulang.
+			// Token yang AUD-nya tidak cocok selalu ditolak.
+			ACCESS_AUD: bindings.text("80135f7f18ab43277f80579652ba7742806b33eb6f0615b4f2eb5c27a7594229"),
 		},
 	},
 });

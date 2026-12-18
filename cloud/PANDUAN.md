@@ -9,20 +9,32 @@ Satu Worker Cloudflare bernama `serasa-os` melayani dua alamat:
 
 `env.serasa.cloud` yang sekarang tetap jalan dengan kode proyek sampai link klien di sini dipakai. Setelah itu baru dialihkan.
 
-## Yang dibuat di akun Cloudflare
+**Status: terpasang 18 Des 2026.** Isi aplikasinya masih halaman sementara ("Serasa OS v0 sedang dipasang."). Viewport, terbit rilis dari sync, dan tampilan env klien menyusul di v0.
+
+## Yang ada di akun Cloudflare
 
 Semuanya di akun `nabilazhar19@gmail.com` (account `de96c553c5d481e0c490a912f9316662`), zone `serasa.cloud`.
 
-| Barang | Nama | Isi |
-|---|---|---|
-| Worker | `serasa-os` | kode di `src/index.ts`, aset di `public/` |
-| Custom domain | `os.serasa.cloud`, `klien.serasa.cloud` | DNS dibuat otomatis saat deploy |
-| D1 | `serasa-os` | daftar proyek, rilis, link klien, catatan, centang, log (`migrations/`) |
-| R2 | `serasa-os-berkas` | berkas rilis per proyek: `proyek/<id>/rilis/<rilis>/...` |
-| Access | aplikasi "Serasa OS" untuk `os.serasa.cloud` | izinkan `nabilazhar19@gmail.com` dan `tim.serasa.architect@gmail.com`, sesi 30 hari |
-| Service token | `serasa-sync` | dipakai sync di komputer kantor untuk mengirim rilis. Rahasianya disimpan di config lokal, tidak di repo atau chat |
+| Barang | Nama | ID / isi | Status |
+|---|---|---|---|
+| Worker | `serasa-os` | kode di `src/index.ts`, aset di `public/`; workers.dev dan preview URL dimatikan | terpasang |
+| Custom domain | `os.serasa.cloud`, `klien.serasa.cloud` | DNS dan sertifikat dibuat otomatis | terpasang |
+| D1 | `serasa-os` | `2386b8dd-6420-41a2-a6bc-cfc162876678`, lokasi APAC; skema `0001_awal.sql` sudah jalan dan tercatat di `d1_migrations` | terpasang |
+| R2 | `serasa-os-berkas` | lokasi APAC; berkas rilis per proyek: `proyek/<id>/rilis/<rilis>/...` | terpasang, masih kosong |
+| Access | aplikasi "Serasa OS" untuk `os.serasa.cloud` | app `ab3c907f-7304-46b0-8fe8-73085e1c2973`, sesi 30 hari (720 jam). AUD-nya ada di `ACCESS_AUD` di `cloudflare.config.ts` | terpasang |
+| Kebijakan Access | "Tim Serasa" (bisa dipakai ulang) | `553959f1-0eae-440d-9d8c-12461687de8d`: Allow, email `nabilazhar19@gmail.com` dan `tim.serasa.architect@gmail.com` | terpasang |
+| Service token | `serasa-sync` | untuk sync di komputer kantor mengirim rilis | **belum dibuat**, lihat di bawah |
 
 Tidak ada yang menyentuh Worker lama (`serasa-env`, `outing-serasa`, `serasa-si-ai`, `serasa-whatsapp-cs`) atau aplikasi Access Financial Tracker.
+
+### Kenapa service token belum dibuat
+
+Rahasia service token cuma ditampilkan sekali saat dibuat, dan harus langsung disimpan di config sync komputer kantor. Sync yang mengirim rilis ke `/api/terbit` belum ada, jadi belum ada tempat aman untuk rahasianya. Token dibuat bersamaan dengan fitur terbit di sync, oleh Nabil di dashboard:
+
+1. Zero Trust › Access › Service credentials › Service tokens › Create: nama `serasa-sync`, masa berlaku 1 tahun.
+2. Salin Client ID dan Client Secret langsung ke config sync di komputer kantor. Jangan ke chat, repo, atau Drive.
+3. Access › Applications › Serasa OS › Policies › Add: nama "Sync", Action **Service Auth**, Include Service Token `serasa-sync`.
+4. Worker mengenali token ini sebagai `mesin:<Client ID>`: boleh terbit rilis, tidak boleh membuat atau mencabut link klien.
 
 ## Biaya
 
@@ -37,42 +49,49 @@ Semua masih di paket gratis:
 
 Login kantor memakai satu akun bersama, jadi hitungannya baru 2 orang dari 50.
 
-## Langkah Nabil (sekali, sekitar 10 menit)
+## Yang sudah dikerjakan Nabil (18 Des 2026)
 
-1. **Aktifkan R2.** Dashboard Cloudflare › Storage & databases › R2 › Overview, ikuti checkout. Cloudflare minta kartu atau PayPal walaupun pemakaiannya gratis. Tagihan tetap Rp0 selama di bawah 10 GB.
-2. **Tambah admin kedua.** Manage Account › Members › Invite, isi `tim.serasa.architect@gmail.com`, peran Super Administrator. Buka email undangannya dari akun tim.serasa lalu terima.
-3. **Repo GitHub jadi privat.** github.com/nabilazhar19/serasa-skills › Settings › General › Danger Zone › Change visibility › Private.
-4. Kabari Claude: "pasang serasa.cloud".
+1. R2 diaktifkan.
+2. `tim.serasa.architect@gmail.com` jadi admin kedua akun Cloudflare.
+3. Repo GitHub `nabilazhar19/serasa-skills` jadi privat.
 
-## Langkah pasang (dikerjakan Claude setelah diizinkan)
+## Cara pasang yang dipakai
+
+Pemasangan pertama (18 Des 2026) dikerjakan Claude lewat API Cloudflare, dengan izin Nabil:
+
+1. Buat R2 `serasa-os-berkas` dan D1 `serasa-os`, jalankan `migrations/0001_awal.sql`, catat di tabel `d1_migrations`.
+2. Buat kebijakan Access "Tim Serasa" dan aplikasi "Serasa OS", salin AUD ke `cloudflare.config.ts`.
+3. `npm test` (18 lolos), `npm run check` (bersih), `npx cf build`.
+4. Unggah aset dan bundle hasil build (hash SHA-256 dicek sama dengan hasil build lokal), matikan workers.dev, pasang dua custom domain.
+
+Deploy berikutnya cukup dari folder ini:
 
 ```bash
 cd cloud
 npm ci
-npm test                    # 18 uji harus lolos
+npm test                    # semua uji harus lolos
 npm run check               # format, lint, dan tipe harus bersih
-npx cf auth login --no-browser   # Nabil membuka link yang muncul dan menyetujui
+npx cf auth login --no-browser   # sekali per komputer; Nabil membuka link yang muncul dan menyetujui
 npx cf deploy --dry-run
-npx cf deploy               # membuat D1 dan R2 kalau belum ada, memasang dua custom domain
-npx cf d1 migrations apply <ID D1>   # ID dari keluaran deploy; tulis juga ke bindings.d1({ id }) di cloudflare.config.ts
+npx cf deploy
+npx cf d1 migrations apply 2386b8dd-6420-41a2-a6bc-cfc162876678   # hanya kalau ada file baru di migrations/
 ```
 
-Lalu di Zero Trust:
-
-1. Access › Applications › Add › Self-hosted: nama "Serasa OS", domain `os.serasa.cloud`, sesi 30 hari.
-2. Kebijakan "Tim Serasa": Allow, Emails `nabilazhar19@gmail.com` dan `tim.serasa.architect@gmail.com`.
-3. Service token `serasa-sync`, lalu kebijakan "Sync": Service Auth, token itu.
-4. Salin Application Audience (AUD) Tag ke `ACCESS_AUD` di `cloudflare.config.ts`, lalu `npx cf deploy` lagi. Selama nilainya belum diisi, semua permintaan ke os.serasa.cloud ditolak.
+Kalau aplikasi Access dibuat ulang, AUD berubah: ganti `ACCESS_AUD` lalu deploy lagi. Selama AUD tidak cocok, semua permintaan ke os.serasa.cloud ditolak.
 
 ## Cek setelah pasang
 
-| Cek | Hasil yang benar |
-|---|---|
-| Buka `https://os.serasa.cloud` di jendela samaran | halaman login Cloudflare Access minta email |
-| Login dengan email tim, buka `/api/saya` | `{"akun": "...", "jenis": "orang"}` |
-| Buka `https://klien.serasa.cloud` | halaman "Halaman klien Serasa", tanpa daftar proyek |
-| Terbitkan rilis env uji, buat link, buka di HP | halaman proyek itu saja |
-| Cabut link uji, buka lagi | "Link ini tidak aktif" |
+| Cek | Hasil yang benar | 18 Des 2026 |
+|---|---|---|
+| Buka `https://os.serasa.cloud` tanpa login | dialihkan ke halaman login Cloudflare Access | lolos |
+| Login dengan email tim, buka `/api/saya` | `{"akun": "<email>", "jenis": "orang"}` | menunggu Nabil login |
+| Buka `https://klien.serasa.cloud` | halaman "Halaman klien Serasa", tanpa daftar proyek | lolos |
+| Link dengan kode salah, berkas yang tidak ada, atau jalur selain `data/` | "Link ini tidak aktif." (404), sama persis untuk semua | lolos |
+| Rilis env uji + link uji, buka halaman dan `data/env.json` | halaman proyek itu saja dan berkasnya | lolos |
+| Nama proyek di link salah tapi kode benar | dialihkan ke alamat yang benar | lolos |
+| Cabut link uji, buka lagi | "Link ini tidak aktif." | lolos |
+
+Data uji sudah dihapus lagi; D1 dan R2 kosong.
 
 ## Cara kerja singkat
 

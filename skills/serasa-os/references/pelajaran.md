@@ -39,3 +39,6 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - `cf d1 migrations apply` butuh ID database, bukan nama.
 - Worker harus memeriksa sendiri JWT Cloudflare Access (aud, iss, exp, tanda tangan). Jangan hanya mengandalkan aturan Access.
 - Membaca pengaturan Worker atau isi KV akun pengguna bisa ditolak oleh pengaman; minta izin pengguna dulu kalau memang perlu.
+- Tanpa login `cf` di sandbox, deploy bisa lewat API: sesi unggah aset (manifest hash blake3 dari base64 isi + ekstensi, 32 huruf hex), unggah dengan JWT sesi, lalu PUT script multipart dengan `assets.jwt`. Binding D1 di metadata API pakai `database_id`. Cocokkan SHA-256 bundle dengan hasil `cf build` sebelum PUT.
+- Custom domain Worker dipasang lewat `PUT /accounts/<id>/workers/domains` (hostname, service, zone_id); DNS dan sertifikat dibuat otomatis. Matikan workers.dev dan preview URL supaya hanya dua alamat itu yang hidup.
+- Uji link klien di situs asli: isi data uji di D1 dan R2, buka, cabut, buka lagi, lalu hapus data ujinya.
