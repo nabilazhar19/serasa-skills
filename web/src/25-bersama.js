@@ -57,7 +57,7 @@ const lembar=()=>(D.lembar||[]).filter(l=>l.g===S.g);
 const katL=l=>l.kat||l.no.slice(0,2);
 /* denah DED transparan di lantai model: ov=[berkas, 4 sudut (cm) kiri-atas searah jarum jam, z cm] */
 const Ovl={img:new Map(),kunci:'',
- pasang(){const l=S.lembar!==null&&lembar()[S.lembar],t=l&&l.p[S.titik],o=t&&t[4]&&t[4].ov,k=o?S.p+'/'+o[0]:'';if(k===Ovl.kunci)return;Ovl.kunci=k;if(!o){GL.lapis('dedL',null);return}
+ pasang(){const l=S.lembar!==null&&lembar()[S.lembar],t=l&&l.p[S.titik],o=t&&t[4]&&t[4].ov,k=o?S.p+'/'+o[0]:'';if(k===Ovl.kunci)return;Ovl.kunci=k;GL.lapis('dedL',null);if(!o)return;
   const u=`data/${S.p}/gambar/${o[0]}.webp`,buat=im=>{if(Ovl.kunci!==k)return;const tx=new THREE.Texture(im);tx.needsUpdate=true;tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
    const P=o[1].map(c=>GL.V(c[0],c[1],o[2])),g=new THREE.BufferGeometry(),v=[P[3],P[2],P[1],P[0]];g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(v.flatMap(x=>[x.x,x.y,x.z])),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2));g.setIndex([0,1,2,0,2,3]);
    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.renderOrder=3;GL.lapis('dedL',m)};
