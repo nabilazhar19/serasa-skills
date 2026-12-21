@@ -73,6 +73,8 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konst
 
 Tiap modul membaca data yang sama. Tidak ada angka yang diketik ulang dari satu modul ke modul lain.
 
+Skill modul yang tidak ada di daftar skill sesi dibaca dari repo: `~/serasa-skills/skills/<nama>/SKILL.md` di komputer pengguna (cabang `serasa-os`), atau dari repo `nabilazhar19/serasa-skills` yang dipasang ke sesi. Skrip skill ini sendiri juga ada di sana (`skills/serasa-os/scripts/`) dan di `SerasaRAB/core/` setelah `Serasa.install`.
+
 ## Sekali putaran kerja
 
 1. Baca kartu. Kalau ada yang memegang kunci modul itu, kabari pengguna dulu.
