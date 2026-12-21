@@ -319,6 +319,21 @@ def susun(E, M, ded):
     return dict(simpul=simpul, batang=batang, tumpuan=tumpuan, penampang=PN, pelat=pelat, panel=panel, dinding=dinding, titik=titik, catatan=cat, lantai=lantai)
 
 
+def kap_tiang(ded, dalam):
+    """Daya dukung izin satu tiang bor (kN) dari sondir: Meyerhof seperti laporan sondir, qc terkecil antara nilai ujung
+    dan rata-rata 4D atas-bawah, dibatasi kuat bahan. dalam = kedalaman ujung dari muka tanah (m)."""
+    S = ded.get("sondir")
+    if not S: return None
+    T = S["titik"][S["pakai"]]; dd, qc, jh = T["dalam"], T["qc"], T["jhp"]; D = ded["pondasi"]["tiang"]["D"] / 10   # cm
+    A, K = math.pi * D * D / 4, math.pi * D; x = min(max(dalam, 0), dd[-1])
+    ip = lambda a: float(np.interp(x, dd, a))
+    rr = [q for z, q in zip(dd, qc) if x - 4 * D / 100 - 1e-6 <= z <= x + 4 * D / 100 + 1e-6] or [ip(qc)]
+    q = min(ip(qc), sum(rr) / len(rr))
+    tanah = (A * q / 3 + K * ip(jh) / 5) * 0.00981
+    bahan = S.get("bahan", .25) * ded["bahan"]["fc"] * A * 100 / 1000
+    return dict(kap=round(min(tanah, bahan), 1), tanah=round(tanah, 1), bahan=round(bahan, 1), dalam=round(dalam, 2), qc=round(q, 1))
+
+
 def main(d):
     E, M, ded = muat(d)
     R = susun(E, M, ded)
@@ -329,8 +344,13 @@ def main(d):
     pel = {}
     for e in E:
         t = e.get("t") or ""
-        if t.startswith("PD-"): pel[e["i"]] = dict(k=e.get("k"), tipe=t, tiang=ded["pondasi"].get(t, {}).get("tiang", 1), berat=round(24 * (e.get("v") or 0), 2))
-    out = dict(jenis="beton", pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"],
+        if t.startswith("PD-"):
+            pel[e["i"]] = dict(k=e.get("k"), tipe=t, tiang=ded["pondasi"].get(t, {}).get("tiang", 1), berat=round(24 * (e.get("v") or 0), 2))
+            b = e["b"]; mt = (ded.get("sondir") or {}).get("muka_tanah_z", 0)
+            tg = [p for p in E if (p.get("t") or "").startswith("BP") and b[0] <= (p["b"][0] + p["b"][3]) / 2 <= b[3] and b[1] <= (p["b"][1] + p["b"][4]) / 2 <= b[4]]
+            ks = [kap_tiang(ded, (mt - p["b"][2]) / 100) for p in tg]
+            if ks and ks[0]: pel[e["i"]]["sondir"] = min(ks, key=lambda k: k["kap"]); pel[e["i"]]["kap"] = pel[e["i"]]["sondir"]["kap"]
+    out = dict(jenis="beton", pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
                grup={"kolom": ["Kolom", "#3f6fae"], "balok": ["Balok", "#d9663f"], "sloof": ["Sloof", "#8a6fd1"]}, **R)
     json.dump(out, open(os.path.join(d, "struktur.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     nb = len(R["batang"]); print(f"struktur.json: {len(R['simpul'])} simpul, {nb} batang ({sum(m['g']=='kolom' for m in R['batang'])} kolom), {len(R['tumpuan'])} tumpuan, "
