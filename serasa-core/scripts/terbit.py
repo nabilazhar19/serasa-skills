@@ -68,7 +68,8 @@ def cfg_proyek(pj, ged, berkas, ukuran):
     """konfigurasi yang dibaca viewport: bangunan, as, level, berkas yang ada"""
     meta = pj.get("meta") or {}
     lv = [x for x in (pj.get("level") or []) if isinstance(x, dict)]
-    z0 = next((float(x.get("z") or 0) for x in lv if x.get("kode") == "L+000"), 0.0)
+    # z di serasa.json adalah ambang pembagi level (cm), bukan peil lantai. Peil ±0,00 = "elev" kalau diisi, kalau tidak 0.
+    z0 = next((float(x["elev"]) for x in lv if x.get("kode") == "L+000" and x.get("elev") is not None), 0.0)
     zmin = min([float(x.get("z") or 0) for x in lv] or [0.0])
     g = pj.get("grid") or {}
     sync = str(meta.get("sync") or "")[:10]

@@ -19,7 +19,7 @@ TAG = [(r"MEP.*PLB|PLUMB|PIPA", "plumbing"), (r"MEP|ELK|LISTRIK", "listrik"), (r
 
 def kelas(tipe, tag, kat):
     t = str(tipe or "").upper(); k = (kat.get("tipe") or {}).get(tipe or "", {}) if isinstance(kat.get("tipe"), dict) else {}
-    if k.get("kategori") == "kusen" or re.match(r"^(P|J|PJ|BV)\d*[A-Z]?$", t): return "kusen"
+    if k.get("kategori") == "kusen" or re.match(r"^(P|J|PJ|JP|G|BV)\d*[A-Z]?$", t): return "kusen"
     for a, c in AWAL:
         if re.match(rf"^{a}(-|\d|$)", t): return c
     if k.get("kategori") in KATEGORI: return KATEGORI[k["kategori"]]
@@ -153,5 +153,5 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("data"); a.add_argument("-o", "--keluar"); o = a.parse_args()
     k = o.keluar or os.path.join(o.data, "viewport"); E, T, lain, ekor = paket(o.data, k)
     print(f"{len(E)} elemen, {len(T)} tahap kerja -> {k}"); print("  " + " · ".join(f"{t['id']} {t['n']} ({sum(e['th'] == t['id'] for e in E)})" for t in T))
-    if ekor: print("belum berkode, dikelompokkan per tag:", ", ".join(dict.fromkeys(t for t, _ in ekor)))
+    if ekor: print("belum berkode, dikelompokkan per tag:", ", ".join(dict.fromkeys(t for t, *_ in ekor)))
     if lain: print("kelas belum dikenal:", ", ".join(sorted({str(e['t'] or e['n']) for e in lain})[:12]))
