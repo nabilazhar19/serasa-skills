@@ -19,7 +19,7 @@ require 'open3'
 require 'time'
 
 module Serasa
-  VERSION = '0.3'
+  VERSION = '0.4'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
   KEYS = %w[kode tipe level disiplin ruang lokasi lod rev n fase].freeze   # fase: baru (default), eksisting, bongkar
@@ -768,16 +768,83 @@ module Serasa
     (Dir.glob(File.join(sdir, '*.py')) + Dir.glob(File.join(os_dir, '*.py'))).each { |f| FileUtils.cp(f, core); n += 1 }
     acuan = File.expand_path(File.join(File.dirname(SRC), '..', 'katalog', 'ahs_acuan.json')); kd = File.join(home_shared, 'katalog')
     (FileUtils.mkdir_p(kd); FileUtils.cp(acuan, kd)) if File.file?(acuan)
-    rab = File.expand_path(File.join(File.dirname(SRC), '..', '..', 'skills', 'serasa-3drab', 'scripts', 'skp_extract.rb'))
+    # modul kecil yang ikut dimuat plugin ini (archviz, perbaikan Curic): <SerasaRAB>/core/plugin/*.rb
+    md = File.join(core, 'plugin'); FileUtils.mkdir_p(md)
+    Dir.glob(File.join(File.dirname(SRC), 'modul', '*.rb')).each { |f| FileUtils.cp(f, md) }
     msg = []
-    # pasang ulang serasa-3drab bila versi di repo lebih baru dari yang terpasang (sync butuh versi repo)
-    baru = File.file?(rab) ? File.read(rab)[/VERSION\s*=\s*'([\d.]+)'/, 1] : nil
-    lama = defined?(SerasaRAB::VERSION) ? SerasaRAB::VERSION.to_s : nil
-    versi = ->(v) { v.to_s.split('.').map(&:to_i) }
-    if baru && (lama.nil? || (versi.(lama) <=> versi.(baru)) < 0)
-      load rab; msg << SerasaRAB.install_plugin.lines.first.to_s.strip
+    # folder bersama serasa-3drab dan serasa-env selalu disamakan dengan repo (setup.py masing-masing).
+    # setup.py tidak lagi menaruh plugin sendiri di folder Plugins yang sudah punya serasa_core.rb.
+    py = python
+    { 'RAB' => 'serasa-3drab', 'Env' => 'serasa-env' }.each do |nama, skill|
+      setup = File.expand_path(File.join(File.dirname(SRC), '..', '..', 'skills', skill, 'scripts', 'setup.py'))
+      next unless File.file?(setup)
+      (msg << "#{nama}: Python 3 belum ada"; next) unless py
+      out, st = Open3.capture2e(py, setup)
+      msg << "#{nama} #{st.success? ? 'ok' : 'GAGAL: ' + out.lines.last.to_s.strip[0, 120]}"
     end
-    "Serasa #{VERSION} terpasang: #{File.join(plug, 'serasa_core.rb')} · #{n} script -> #{core} #{msg.join(' ')}".strip
+    msg << rapikan
+    msg << muat_modul(true)
+    "Serasa #{VERSION} terpasang: #{File.join(plug, 'serasa_core.rb')} · #{n} script -> #{core} · #{msg.compact.join(' · ')}".strip
+  end
+
+  # ------------------------------------------------------------------ satu plugin: modul lain dimuat dari folder bersama
+  # Di folder Plugins cukup ada serasa_core.rb. Dia memuat SerasaRAB, SerasaEnv, dan modul kecil dari folder bersama,
+  # lalu menyalakan server MCP for SketchUp (plugin pihak ketiga, terenkripsi; tetap terpasang sendiri).
+  LAMA = %w[serasa_skp_extract.rb serasa_env.rb serasa_archviz.rb serasa_archviz curic_scene_manager_export_fix.rb].freeze
+
+  def shared(nama)
+    File.join(File.dirname(home_shared), nama)
+  end
+
+  # file modul: [konstanta, path]. Yang punya salinan lama di Plugins dilewati (dia memuat dirinya sendiri).
+  def modul_list
+    plug = Sketchup.find_support_file('Plugins').to_s
+    l = [['SerasaRAB', File.join(shared('SerasaRAB'), 'scripts', 'skp_extract.rb'), 'serasa_skp_extract.rb'],
+         ['SerasaEnv', File.join(shared('SerasaEnv'), 'scripts', 'skp_env.rb'), 'serasa_env.rb']]
+    l += Dir.glob(File.join(home_shared, 'core', 'plugin', '*.rb')).sort.map { |f| [nil, f, { 'archviz.rb' => 'serasa_archviz.rb', 'curic_fix.rb' => 'curic_scene_manager_export_fix.rb' }[File.basename(f)]] }
+    l.reject { |_, f, lama| !File.file?(f) || (lama && File.exist?(File.join(plug, lama))) }
+  end
+
+  def muat_modul(ulang = false)
+    @dimuat ||= {}
+    ok = []; gagal = []
+    modul_list.each do |_, f, _|
+      next ok << File.basename(f) if @dimuat[f] && !ulang
+      begin
+        load f; @dimuat[f] = true; ok << File.basename(f)
+      rescue Exception => e # modul yang rusak tidak boleh menghentikan plugin
+        gagal << "#{File.basename(f)}: #{e.message[0, 80]}"
+      end
+    end
+    "modul #{ok.join(', ')}#{gagal.empty? ? '' : ' · GAGAL ' + gagal.join('; ')}"
+  end
+
+  # pindahkan plugin Serasa lama dari Plugins ke <SerasaRAB>/plugin_lama/<tanggal> (tidak dihapus)
+  def rapikan
+    plug = Sketchup.find_support_file('Plugins').to_s
+    ada = LAMA.select { |f| File.exist?(File.join(plug, f)) }
+    return nil if ada.empty?
+    arsip = File.join(home_shared, 'plugin_lama', Time.now.strftime('%Y%m%d-%H%M%S')); FileUtils.mkdir_p(arsip)
+    ada.each { |f| FileUtils.mv(File.join(plug, f), File.join(arsip, f)) }
+    "plugin lama dipindah (#{ada.size}) -> #{arsip}"
+  end
+
+  # server MCP for SketchUp: nyalakan kalau terpasang dan belum jalan
+  def mcp
+    app = (MCPforSketchUp::Core::Application rescue nil)
+    return 'MCP for SketchUp belum terpasang' unless app
+    return 'MCP sudah jalan' if app.running?
+    app.start
+    app.running? ? 'MCP dinyalakan' : 'MCP gagal nyala: buka Extensions > MCP Server'
+  rescue StandardError => e
+    "MCP gagal nyala: #{e.message[0, 100]}"
+  end
+
+  def status
+    m = Sketchup.active_model
+    ["Serasa #{VERSION}", "RAB #{defined?(SerasaRAB::VERSION) ? SerasaRAB::VERSION : 'belum'}", "Env #{defined?(SerasaEnv::VERSION) ? SerasaEnv::VERSION : 'belum'}",
+     "Archviz #{defined?(SerasaArchitect::ArchvizPromptGenerator) ? 'ada' : 'belum'}", mcp, "Python #{python ? 'ada' : 'belum'}",
+     "model #{m && !m.path.to_s.empty? ? File.basename(m.path) : 'belum disimpan'}", "konfigurasi #{((m && config_path) rescue nil) ? 'ada' : 'belum'}"].join(' · ')
   end
 end
 
@@ -789,6 +856,15 @@ unless $serasa_core_menu
   sub.add_item('QA G3') { UI.messagebox(Serasa.qa('G3')) }
   sub.add_item('Ringkasan kode') { UI.messagebox(Serasa.q('ringkas')) }
   sub.add_item('Model terbuka & kunci') { UI.messagebox(Serasa.models_info.map { |x| "#{File.basename(x[:file])}#{x[:aktif] ? ' (aktif)' : ''}: #{x[:kunci] ? x[:kunci]['owner'] : 'bebas'}" }.join("\n")) }
+  sub.add_separator
+  sub.add_item('Status (plugin, MCP, Python)') { UI.messagebox(Serasa.status.gsub(' · ', "\n")) }
+  sub.add_item('Nyalakan MCP') { UI.messagebox(Serasa.mcp) }
   sub.add_item("Tentang (v#{Serasa::VERSION})") { UI.messagebox("Serasa #{Serasa::VERSION}\nkonfigurasi: #{Serasa.config_path || 'belum'}") }
+end
+# modul lain dan MCP: sekali saat SketchUp mulai (MCP diberi jeda supaya ekstensinya selesai dimuat lebih dulu)
+unless $serasa_core_mulai || !Sketchup.respond_to?(:find_support_file)
+  $serasa_core_mulai = true
+  Serasa.muat_modul
+  UI.start_timer(3, false) { Serasa.muat_modul; Serasa.mcp } if defined?(UI) && UI.respond_to?(:start_timer)
 end
 "Serasa #{Serasa::VERSION} loaded"

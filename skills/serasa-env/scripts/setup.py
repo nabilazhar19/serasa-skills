@@ -86,6 +86,8 @@ def install_plugins(dry):
     rb = os.path.join(SKILL, "scripts", "skp_env.rb"); out = []
     for d in sketchup_plugin_dirs():
         target = os.path.join(d, "serasa_env.rb")
+        if os.path.exists(os.path.join(d, "serasa_core.rb")):  # satu plugin: serasa_core memuat modul ini dari folder bersama
+            out.append(f"{d} (lewat serasa_core)"); continue
         if dry: out.append(f"{target} ({'ada' if os.path.exists(target) else 'belum'})"); continue
         try:
             os.makedirs(d, exist_ok=True); shutil.copy2(rb, target); out.append(target)

@@ -7,7 +7,7 @@ aturan dan aset di repo ini. Apa pun yang baru dipelajari dan berlaku umum ditul
 (aturan hanya atas keputusan Nabil), supaya agen berikutnya tahu.
 
 Folder lain di repo:
-- `serasa-core/` plugin SketchUp (sync, kode tipe, QA) dan katalog tipe
+- `serasa-core/` satu-satunya plugin SketchUp (sync, kode tipe, QA; memuat RAB, Env, Archviz, dan menyalakan MCP) dan katalog tipe
 - `web/` sumber viewport Serasa OS (halaman depan dan lima mode)
 - `cloud/` Worker serasa.cloud: os.serasa.cloud untuk tim, klien.serasa.cloud untuk link klien. Pasang hanya dengan izin, ikuti `cloud/PANDUAN.md`
 

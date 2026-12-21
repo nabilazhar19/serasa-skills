@@ -10,6 +10,7 @@ Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca ka
 ## Baca dulu
 | File | Kapan |
 |---|---|
+| [references/cara-pakai.md](references/cara-pakai.md) | pengguna bilang `mulai`, `lanjut`, `status`, atau bingung harus mulai dari mana; juga persiapan komputer |
 | [references/aturan.md](references/aturan.md) | selalu, sebelum kerja apa pun |
 | [references/pelajaran.md](references/pelajaran.md) | sebelum menyentuh SketchUp, LayOut, model manual, atau Cloudflare |
 | [references/alur.md](references/alur.md) | menentukan tahap dan langkah berikutnya, termasuk proyek yang masuk di tengah atau sedang dibangun |
@@ -17,6 +18,14 @@ Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca ka
 | [references/peta-aset.md](references/peta-aset.md) | mencari template, standar, katalog, akun |
 | [references/data-proyek.md](references/data-proyek.md), [kolaborasi.md](references/kolaborasi.md), [skenario.md](references/skenario.md) | data `_serasa/`, kerja berdua, penjagaan tiap jalur |
 | [references/viewer.md](references/viewer.md) | tampilan 3D: lapisan, label, MEP, tekstur, layar penuh |
+
+## Sesi dan perintah
+
+- Satu proyek dikerjakan di satu Project Claude miliknya. Di Project lain (misalnya setup Serasa OS) jangan mengerjakan proyek: siapkan `_serasa/titik-mulai.md` dan arahkan ke Project proyek itu.
+- Pekerjaan proyek dimulai hanya kalau pengguna bilang `mulai <proyek>` atau `lanjut`. Jawaban atas pertanyaan (folder, RAB, nama orang) bukan perintah mulai.
+- Awal sesi: `Serasa.status` lewat `eval_ruby` (plugin, MCP, Python, model yang terbuka). Model yang terbuka bukan proyek ini: minta pengguna membukanya.
+- Perintah pengguna: `mulai`, `lanjut`, `status`, `kode`, `sync`, `rab`, `struktur`, `env`, `gambar`, `selisih`, `cek`, `rilis`, `link klien`. Arti tiap perintah di `references/cara-pakai.md`.
+- Tiap laporan diakhiri satu langkah berikutnya, bukan daftar pilihan.
 
 ## Selalu mulai dari kartu
 
@@ -99,3 +108,4 @@ Lengkapnya di `references/aturan.md`. Yang paling sering terlupa:
 - Angka tanpa sumber ditandai asumsi dan muncul di `tanya.py bolong`.
 - Semua file proyek di Drive Serasa. Gambar kerja di LayOut (SGK), bukan DXF. MEP dimodel 3D.
 - Jangan membuka SKP lewat `eval_ruby`; minta pengguna membukanya.
+- Plugin SketchUp cuma satu: `serasa_core.rb`. Pasang dan perbarui lewat `load "<repo>/serasa-core/plugin/serasa_core.rb"; Serasa.install`. Jangan menaruh plugin Serasa lain di folder Plugins.

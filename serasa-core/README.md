@@ -1,4 +1,4 @@
-# serasa-core v0.3 — plugin SketchUp "Serasa" (SketchUp 2021–2027)
+# serasa-core v0.4 — plugin SketchUp "Serasa" (SketchUp 2021–2027)
 
 Model SKP beratribut `serasa` + Katalog Tipe Serasa → satu klik **Serasa.sync** → `project.json`, RAB (Sheet, lewat
 `build_rab.py --prepare patch`), BBS, dan `snapshot.json` untuk dashboard. Claude membaca ringkasan, bukan model utuh.
@@ -122,6 +122,14 @@ Serasa.unlock('/…/RPC 3x8 Alt3.skp', 'thread DED')
 - Operasi `set assign clear init_project qa sync save` lewat `at`/`on` mengunci file selama operasi
   (`.<nama>.serasa.lock` di samping SKP, kedaluwarsa 30 menit). Owner lain ditolak dengan pesan siapa yang memegang.
 - Konfigurasi `serasa.json` di-cache per file.
+
+## Yang baru di v0.4
+
+- **Satu plugin.** Di folder Plugins cukup `serasa_core.rb`. Saat SketchUp mulai dia memuat SerasaRAB (`SerasaRAB/scripts/skp_extract.rb`), SerasaEnv (`SerasaEnv/scripts/skp_env.rb`), dan modul kecil di `SerasaRAB/core/plugin/` (sumber: `plugin/modul/`: Archviz Prompt Generator, perbaikan export 2D Curic Scene Manager). Modul yang rusak dilaporkan, tidak menghentikan yang lain.
+- **`Serasa.install`** selalu menjalankan `setup.py` serasa-3drab dan serasa-env dari repo, lalu memindahkan plugin Serasa lama (`serasa_skp_extract.rb`, `serasa_env.rb`, `serasa_archviz*`, `curic_scene_manager_export_fix.rb`) ke `SerasaRAB/plugin_lama/<waktu>/`. `setup.py` kedua skill melewati folder Plugins yang sudah punya `serasa_core.rb`.
+- **MCP otomatis nyala.** `Serasa.mcp` menyalakan server MCP for SketchUp 3 detik setelah SketchUp mulai kalau belum jalan. Plugin MCP-nya sendiri tetap terpasang terpisah (pihak ketiga, terenkripsi).
+- **`Serasa.status`** dan menu Extensions > Serasa > Status: versi tiap modul, MCP, Python, model, konfigurasi.
+- Uji: `ruby serasa-core/tests/test_bundel.rb serasa-core/plugin/serasa_core.rb`.
 
 ## Yang baru di v0.3
 - **Dua orang, satu proyek.** SKP mencatat rev terakhirnya (`.<nama>.serasa.rev` + atribut model). Sync membandingkan isi SKP waktu
