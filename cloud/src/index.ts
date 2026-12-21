@@ -197,8 +197,9 @@ const perann = (x: string | null | undefined): Peran =>
 // Link lapangan membaca rilis viewport, yang memuat RAB, jadi daftarnya ditutup:
 // cuma berkas yang sudah dipastikan bersih setelah bersihHarga. Berkas modul baru
 // harus ditambahkan di sini dulu, supaya harga tidak ikut bocor diam-diam.
+// Gambar kerja (lembar DED) boleh: gambar tidak memuat harga.
 const BERKAS_LAPANGAN =
-	/^(elemen|model|struktur|bentrok|rab|bidang)-[A-Za-z0-9_-]+\.json$|^(env|konstruksi|lembar|besi|proyek)\.json$/;
+	/^(elemen|model|struktur|bentrok|rab|bidang)-[A-Za-z0-9_-]+\.json$|^(env|konstruksi|lembar|besi|proyek)\.json$|^gambar\/[A-Za-z0-9_-]+\.webp$/;
 const bolehBerkas = (peran: Peran, berkas: string): boolean =>
 	peran === "klien" || BERKAS_LAPANGAN.test(berkas);
 
@@ -454,10 +455,11 @@ const layaniKlien = async (
 	const sisa = bagian.slice(2);
 	if (sisa.length === 1 && sisa[0] === "proyek.json")
 		return daftarProyek(env, { slug: t.slug, peran });
-	if (sisa.length !== 2 || sisa[0] !== t.slug) return tidakAktif();
-	if (!bolehBerkas(peran, sisa[1]))
+	if (sisa.length < 2 || sisa.length > 3 || sisa[0] !== t.slug) return tidakAktif();
+	const nama = sisa.slice(1).join("/");
+	if (!bolehBerkas(peran, nama))
 		return json({ galat: "peran ini tidak boleh membuka berkas itu" }, 403);
-	return berkasViewport(env, t.slug, sisa[1], peran);
+	return berkasViewport(env, t.slug, nama, peran);
 };
 
 /* ---------- os.serasa.cloud: API tim ---------- */

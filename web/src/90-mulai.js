@@ -15,7 +15,7 @@ const panggung=()=>{$('#views').innerHTML=pilihan([['iso','3D'],['denah','Denah'
 const LAPIS=['surya','ruangE','dfE','anginE','rangka','gayaS','besiS'];
 let kunciTiga='';
 const tiga=()=>{if(!GL.siap()||!GL.ada(S.p+'/'+S.g)||!G().el)return;GL.potong();const m=MD[S.mode],kt=[S.p,S.g,S.mode,tabKini(),!!S.pasang,S.lembar!==null].join();if(kt!==kunciTiga){kunciTiga=kt;for(const n of LAPIS)GL.lapis(n,null);GL.label('env',null);GL.label('strL',null)}if(m.tiga&&!S.pasang&&S.lembar===null)try{m.tiga()}catch(e){console.error(e)}else{for(const n of LAPIS)GL.lapis(n,null);GL.label('env',null);GL.label('strL',null);GL.cahayaUmum()}
- if(S.mode!=='struktur'&&S.sel!==null&&elDari(S.sel)&&elDari(S.sel).bar)GL.lapis('besiS',besi3D(S.sel));GL.terap(gayaEl);Bd.tiga();GL.gambarAs();GL.label('gk',S.label&&S.mode==='konstruksi'&&D.lembar&&!S.pasang&&S.sel===null&&(tabKini()==='gambar'||S.lembar!==null||S.langkah&&tabKini()==='tahap')?Lbr.penanda(tabKini()==='tahap'&&S.lembar===null?S.langkah:0,S.lembar):null);Lap.label();Cat.titik();Ukur.gambar()};
+ if(S.mode!=='struktur'&&S.sel!==null&&elDari(S.sel)&&elDari(S.sel).bar)GL.lapis('besiS',besi3D(S.sel));GL.terap(gayaEl);Bd.tiga();Ovl.pasang();GL.gambarAs();GL.label('gk',S.label&&S.mode==='konstruksi'&&D.lembar&&!S.pasang&&S.sel===null&&(tabKini()==='gambar'||S.lembar!==null||S.langkah&&tabKini()==='tahap')?Lbr.penanda(tabKini()==='tahap'&&S.lembar===null?S.langkah:0,S.lembar):null);Lap.label();Cat.titik();Ukur.gambar()};
 const DLM=['plumbing','listrik','pondasi','sloof','ring','kolom','latei','urugan','rangka','balok'];
 const gayaEl=e=>Lap.gaya(e,gayaEl0(e));
 const gayaEl0=e=>{const m=MD[S.mode];if(S.pasang){const k=S.pasang.indexOf(e.i);if(k>=0){const x=Btr.semua()[+S.fokNama.slice(2)]||{};return{c:k?'#0071e3':'#ff3b30',a:x.jn==='kaca'&&k?.45:.82,tembus:!k&&x.jn==='kaca'}}return['perabot','sanitair','listrik','plumbing'].includes(e.c)?null:{a:.07,tepi:0}}
@@ -55,7 +55,7 @@ const muat=async()=>{const p=S.p,g=S.g,k=p+'/'+g,o=f=>ambil(`${p}/${f}.json`);
 const muatModel=async()=>{const k=S.p+'/'+S.g;if(!GL.mulai()){$('#kosong').hidden=false;$('#kosong').innerHTML='<div><b>3D belum bisa jalan di browser ini</b>Panel di kiri tetap bisa dipakai semua.</div>';return}
  if(!adaBerkas('model-'+S.g)){$('#kosong').hidden=false;$('#kosong').innerHTML='<div><b>Model 3D belum diterbitkan</b>Jalankan sync lalu terbitkan lagi dari SketchUp.</div>';return}
  if(!GL.ada(k)){$('#load').hidden=false;$('#loadb').style.width='4%';const besar=(PP().ukuran||{})[S.g]||1e6;const m=await ambilBesar(`${S.p}/model-${S.g}.json`,n=>{$('#loadb').style.width=Math.min(100,100*n/besar)+'%';$('#loadt').textContent=`Memuat model 3D, ${nf(n/1e6,1)} dari ${nf(besar/1e6,1)} MB`}).catch(e=>{console.error(e);return null});if(!m){$('#loadt').textContent='Model 3D gagal dimuat. Panel di kiri tetap bisa dipakai.';return}if(S.p+'/'+S.g!==k)return;GL.susun(k,m,G().el)}
- $('#load').hidden=true;if(S.aktif!==k){GL.pakai(k);S.aktif=k;GL.kamera().userData.siap=0;kam()}tiga();if(S.tuju){S.tuju=0;Lbr.kamera();tampakkan()}};
+ $('#load').hidden=true;if(S.aktif!==k){GL.pakai(k);Ovl.kunci='';S.aktif=k;GL.kamera().userData.siap=0;kam()}tiga();if(S.tuju){S.tuju=0;Lbr.kamera();tampakkan()}};
 /* ============ aksi ============ */
 const aksi={
  lapOn(v){const L=Lap.S[v];L.on=L.on?0:1;Lap.simpan();Lap.tampil();tiga()},lapLb(v){const L=Lap.S[v];L.lb=L.lb?0:1;if(L.lb){L.on=1;S.label=1}Lap.simpan();Lap.tampil();rail();tiga()},

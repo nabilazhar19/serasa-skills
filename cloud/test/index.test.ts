@@ -521,12 +521,13 @@ describe("link lapangan dan klien, tanpa login", () => {
 			(await naik("konstruksi.json", { total: 5, tahap: [{ id: 1, n: "Pondasi", nilai: 9 }] }))
 				.status,
 		).toBe(200);
+		expect((await naik("gambar/ded-101.webp", "RIFF-uji")).status).toBe(200);
 		const tutup = await minta(`${KLIEN}/_terbit/uji-lap/viewport/r-lap-1/selesai`, {
 			method: "POST",
 			body: JSON.stringify({
 				nama: "Rumah Uji Lapangan",
 				kode: "9001",
-				berkas: ["rab-rumah.json", "proyek.json", "konstruksi.json"],
+				berkas: ["rab-rumah.json", "proyek.json", "konstruksi.json", "gambar/ded-101.webp"],
 				cfg: { ged: { rumah: "Rumah" } },
 				ringkas: { rab: { total: 500_000_000 }, siap: { rab: { s: "jalan" } } },
 			}),
@@ -633,6 +634,19 @@ describe("link lapangan dan klien, tanpa login", () => {
 				?.replace(/-[A-Za-z0-9]{16}$/, "") ?? "";
 		expect((await minta(`${lap}/data/${slug}/rahasia.json`)).status).toBe(403);
 		expect((await minta(`${lap}/data/proyek-lain/rab-rumah.json`)).status).toBe(404);
+		expect((await minta(`${lap}/data/${slug}/rahasia/rab.json`)).status).toBe(403);
+		expect((await minta(`${lap}/data/${slug}/gambar/a/b.webp`)).status).toBe(404);
+	});
+
+	it("lembar gambar kerja (webp) terbuka di link lapangan", async () => {
+		const slug =
+			lap
+				.split("/")
+				.pop()
+				?.replace(/-[A-Za-z0-9]{16}$/, "") ?? "";
+		const r = await minta(`${lap}/data/${slug}/gambar/ded-101.webp`);
+		expect(r.status).toBe(200);
+		expect(r.headers.get("content-type")).toBe("image/webp");
 	});
 
 	it("PIN: link terkunci sampai PIN benar, lalu perangkat itu diingat", async () => {

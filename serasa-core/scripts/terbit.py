@@ -109,6 +109,13 @@ def susun(d, out, ged):
         if os.path.exists(f):
             shutil.copyfile(f, os.path.join(out, f"{nama}-{ged}.json" if nama in PER_GEDUNG else f"{nama}.json"))
     berkas = sorted(x for x in os.listdir(out) if x.endswith(".json"))
+    # lembar gambar kerja (webp) ikut kalau lembar.json ada: lembar.json menunjuk gambar/<f>.webp
+    g = os.path.join(d, "gambar")
+    if os.path.exists(os.path.join(d, "lembar.json")) and os.path.isdir(g):
+        os.makedirs(os.path.join(out, "gambar"), exist_ok=True)
+        for x in sorted(os.listdir(g)):
+            if re.match(r"^[A-Za-z0-9_-]+\.webp$", x):
+                shutil.copyfile(os.path.join(g, x), os.path.join(out, "gambar", x)); berkas.append("gambar/" + x)
     return berkas, {ged: os.path.getsize(os.path.join(out, f"model-{ged}.json"))}
 
 
@@ -132,7 +139,7 @@ def kirim(c, proyek, rilis, out, berkas, isi, coba=False):
         return {"ok": True, "coba": True}
     for b in berkas:
         with open(os.path.join(out, b), "rb") as h:
-            panggil(f"{proyek}/viewport/{rilis}/{b}", h.read(), "application/json", "PUT")
+            panggil(f"{proyek}/viewport/{rilis}/{b}", h.read(), "image/webp" if b.endswith(".webp") else "application/json", "PUT")
         print("  terkirim", b)
     return panggil(f"{proyek}/viewport/{rilis}/selesai", json.dumps(isi).encode(), "application/json", "POST")
 
