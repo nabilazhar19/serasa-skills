@@ -11,7 +11,9 @@ Untuk orang (arsitek, drafter, site manager) dan untuk agen yang menjelaskan ke 
 | 3. MCP for SketchUp | pasang sekali dari Extension Warehouse, isi token di aplikasi Claude | menyala sendiri tiap SketchUp dibuka (dinyalakan plugin Serasa) |
 | 4. Skill | skill `serasa-os` tersimpan di akun Claude | muncul di daftar skill |
 
-Di folder Plugins SketchUp cuma ada satu file Serasa: `serasa_core.rb`. Dia memuat RAB, Env, Archviz, dan perbaikan Curic dari folder bersama. Plugin Serasa lama dipindah otomatis ke `SerasaRAB/plugin_lama/`.
+Di folder Plugins SketchUp cuma ada satu file Serasa: `serasa_core.rb`, dan di SketchUp cuma ada satu menu: **Extensions > Serasa**. Dia memuat RAB, Env, Archviz, dan perbaikan Curic dari folder bersama; menu lama mereka tidak didaftarkan lagi. Plugin Serasa lama dipindah otomatis ke `SerasaRAB/plugin_lama/`.
+
+Token terbit dibuat sendiri di https://os.serasa.cloud/sambung dan cuma ditampilkan sekali. Dia disimpan di `SerasaRAB/cloud.json` di komputer itu saja: tidak pernah lewat chat, repo, atau Drive. Kalau bocor, buat token baru lalu minta Claude mencabut yang lama.
 
 ## Aturan sesi
 
@@ -30,7 +32,9 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 | `status` | baca kartu saja | 8 baris: modul, angka utama, yang ditunggu |
 | `kode` | beri kode tipe ke elemen (coba dulu tanpa menulis, tulis setelah lu setuju) | daftar elemen yang belum berkode |
 | `sync` | `Serasa.sync`: model ke data proyek, RAB, dan besi | yang berubah, angka sebelum dan sesudah |
-| `rab`, `struktur`, `env`, `gambar` | jalankan modul itu dari data proyek | hasil modul dan viewport-nya |
+| `rab`, `struktur`, `env`, `gambar` | jalankan modul itu dari data proyek | hasil modul, lalu tampil di viewport setelah `terbit` |
+| `terbit` | kirim paket viewport proyek ini ke serasa.cloud (`Serasa.terbit`) | link proyek di os.serasa.cloud |
+| `viewport` | buka proyek ini di os.serasa.cloud | halaman proyek di browser |
 | `selisih` | bandingkan model, RAB, dan DED | Sheet selisih, satu baris satu keputusan |
 | `cek` | QA gerbang yang sedang aktif | lolos atau daftar yang harus dibereskan |
 | `rilis` | kunci versi untuk konstruksi dan kirim ke serasa.cloud | link os.serasa.cloud (belum jalan, lihat bawah) |
@@ -40,7 +44,7 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 
 1. **Buka.** Buat Project Claude untuk proyek itu, buka SKP-nya, ketik `mulai <proyek>`. Jawab pertanyaan penanggung jawab dan target biaya.
 2. **Kode.** `kode`, lalu `sync`. Sejak ini model, RAB, dan gambar memakai kode elemen yang sama.
-3. **Putaran kerja.** Ubah model di SketchUp, `sync`, lihat angkanya. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi.
+3. **Putaran kerja.** Ubah model di SketchUp, `sync`, `terbit`, lalu lihat hasilnya di os.serasa.cloud. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi.
 4. **Gerbang.** `cek` di akhir tiap tahap (G0 brief, G1 konsep, G2 skematik, G3 pengembangan, G4 DED).
 5. **Sebelum dibangun.** `selisih`, putuskan tiap baris, terapkan, `cek`, `rilis`.
 6. **Konstruksi.** Site manager membuka os.serasa.cloud di HP: tahap kerja, gambar per tahap, centang, catatan. Revisi diberi nomor R-001 dst.
@@ -53,9 +57,18 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 | Bagian | Keadaan |
 |---|---|
 | Audit folder, kartu, tanya data | jalan |
-| Kode tipe, sync, QA (plugin Serasa 0.4) | jalan; teruji penuh di RPC, di proyek lain baru perintah baca |
+| Kode tipe, sync, QA (plugin Serasa 0.5) | jalan; teruji penuh di RPC, di proyek lain baru perintah baca |
 | RAB (serasa-3drab 2.9), Env (serasa-env 1.0) | jalan |
 | Struktur (serasa-strfast), Gambar (serasa-gambar 2.0) | jalan untuk rumah sederhana; lembar pola lantai, kamar mandi, kusen, MEP, BBS belum |
-| Viewport lima mode | prototipe (artifact Claude), belum di os.serasa.cloud |
-| os.serasa.cloud, klien.serasa.cloud | terpasang, isinya masih halaman sementara |
-| `rilis`, `link klien` dari sync | belum dibuat |
+| Viewport lima mode di os.serasa.cloud | jalan sejak 21 Des. Datanya dari `terbit`; dua rilis terakhir disimpan |
+| Viewport lokal (localhost 8765 dan 8766) | tidak dipakai lagi dan tidak ada di menu. Server lokalnya masih dipakai di balik layar untuk hitung RAB (push Sheet) dan menyiapkan analisis Env |
+| Link klien Env di klien.serasa.cloud | halaman klien masih sementara; isinya menyusul |
+
+## Kalau ada yang tidak beres
+
+| Keluhan | Cek |
+|---|---|
+| Menu Serasa dobel atau masih ada menu lama | SketchUp belum dibuka ulang sejak plugin dipasang |
+| "belum tersambung" waktu `terbit` | buat token di https://os.serasa.cloud/sambung, lalu Extensions > Serasa > Sambungkan |
+| Proyek tidak muncul di os.serasa.cloud | proyek itu belum pernah `terbit` |
+| "Model 3D belum diterbitkan" | `sync` dulu dengan `"dashboard": {"per_elemen": true}` di `serasa.json`, baru `terbit` |

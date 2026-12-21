@@ -9,7 +9,7 @@ Satu Worker Cloudflare bernama `serasa-os` melayani dua alamat:
 
 `env.serasa.cloud` yang sekarang tetap jalan dengan kode proyek sampai link klien di sini dipakai. Setelah itu baru dialihkan.
 
-**Status: terpasang 18 Des 2026.** Isi aplikasinya masih halaman sementara ("Serasa OS v0 sedang dipasang."). Viewport, terbit rilis dari sync, dan tampilan env klien menyusul di v0.
+**Status: viewport jalan sejak 21 Des 2026.** `os.serasa.cloud` menampilkan halaman depan dan lima mode; datanya dari rilis yang dikirim `Serasa.terbit`. Halaman klien di `klien.serasa.cloud` masih sementara.
 
 ## Yang ada di akun Cloudflare
 
@@ -27,7 +27,17 @@ Semuanya di akun `nabilazhar19@gmail.com` (account `de96c553c5d481e0c490a912f931
 
 Tidak ada yang menyentuh Worker lama (`serasa-env`, `outing-serasa`, `serasa-si-ai`, `serasa-whatsapp-cs`) atau aplikasi Access Financial Tracker.
 
-### Kenapa service token belum dibuat
+### Token terbit
+
+Komputer kantor mengirim rilis dengan token terbit, bukan login Access:
+
+1. Orang kantor membuka `https://os.serasa.cloud/sambung` (sudah lewat Access), tekan Buat token. Token tampil sekali.
+2. Di SketchUp: Extensions > Serasa > Sambungkan ke serasa.cloud, tempel token. Tersimpan di `SerasaRAB/cloud.json` (mode 600) di komputer itu.
+3. `Serasa.terbit` mengirim ke `https://klien.serasa.cloud/_terbit/...` dengan `Authorization: Bearer <token>`.
+
+Kiriman lewat host klien, bukan host tim, karena `os.serasa.cloud` dijaga Cloudflare Access untuk **semua** jalurnya dan penjagaan itu sengaja tidak dilonggarkan. Yang disimpan di D1 cuma sidik SHA-256 token, jadi token aslinya tidak bisa dibaca lagi dari mana pun. Mencabut token: `POST /api/token/<id>/cabut` lewat Claude.
+
+### Kenapa service token Access belum dibuat
 
 Rahasia service token cuma ditampilkan sekali saat dibuat, dan harus langsung disimpan di config sync komputer kantor. Sync yang mengirim rilis ke `/api/terbit` belum ada, jadi belum ada tempat aman untuk rahasianya. Token dibuat bersamaan dengan fitur terbit di sync, oleh Nabil di dashboard:
 

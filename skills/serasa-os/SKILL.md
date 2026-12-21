@@ -71,6 +71,8 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konst
 | Gambar | `serasa-gambar` | paket viewport, SKP, kop, as, ruang | file LayOut dan PDF, DWG lewat export LayOut |
 | Konstruksi | viewport (os.serasa.cloud) | tahap kerja, lembar, bentrok, biaya berjalan, supervisi | centang, catatan lapangan, revisi R-001 dst. |
 
+Hasil tiap modul tampil di os.serasa.cloud setelah `Serasa.terbit` (perintah pengguna: `terbit`). Viewport lokal localhost sudah tidak dipakai.
+
 Tiap modul membaca data yang sama. Tidak ada angka yang diketik ulang dari satu modul ke modul lain.
 
 Skill modul yang tidak ada di daftar skill sesi dibaca dari repo: `~/serasa-skills/skills/<nama>/SKILL.md` di komputer pengguna (cabang `serasa-os`), atau dari repo `nabilazhar19/serasa-skills` yang dipasang ke sesi. Skrip skill ini sendiri juga ada di sana (`skills/serasa-os/scripts/`) dan di `SerasaRAB/core/` setelah `Serasa.install`.
@@ -94,8 +96,10 @@ Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang waj
 
 ## serasa.cloud
 
-- `os.serasa.cloud` untuk tim (login Cloudflare Access), `klien.serasa.cloud/<proyek>-<kode>` untuk klien. Terpasang sejak 18 Des 2026 (Worker `serasa-os`, D1 `serasa-os`, R2 `serasa-os-berkas`). Kode, ID, dan cara deploy ulang di `cloud/PANDUAN.md`.
-- Sync mengirim rilis per modul. Klien hanya melihat rilis Env proyeknya lewat link rahasia; link bisa dicabut kapan saja.
+- `os.serasa.cloud` untuk tim (login Cloudflare Access): halaman depan semua proyek dan lima mode. `klien.serasa.cloud/<proyek>-<kode>` untuk klien. Terpasang sejak 18 Des 2026 (Worker `serasa-os`, D1 `serasa-os`, R2 `serasa-os-berkas`). Kode, ID, dan cara deploy ulang di `cloud/PANDUAN.md`.
+- `Serasa.terbit` mengirim satu rilis modul `viewport` berisi paket `paket.py` dan hasil modul yang sudah ada. Dua rilis terakhir disimpan.
+- Kiriman masuk lewat `klien.serasa.cloud/_terbit` dengan token terbit. `os.serasa.cloud` dijaga Access untuk semua jalurnya dan tidak dilonggarkan.
+- Klien hanya melihat rilis Env proyeknya lewat link rahasia; link bisa dicabut kapan saja.
 - Membuat, mengubah, atau deploy apa pun di Cloudflare hanya dengan izin pengguna.
 
 ## Aturan tetap
