@@ -131,6 +131,9 @@ def kirim(c, proyek, rilis, out, berkas, isi, coba=False):
                 pesan = e.read().decode("utf-8", "replace")[:300]
                 if e.code in (502, 503, 504) and n < 2: time.sleep(2 * (n + 1)); continue
                 sys.exit(f"terbit gagal ({e.code}) di {jalan}: {pesan}")
+            except (TimeoutError, ConnectionResetError) as e:
+                if n < 2: time.sleep(3 * (n + 1)); continue
+                sys.exit(f"terbit putus di {jalan}: {e}")
             except urllib.error.URLError as e:
                 if n < 2: time.sleep(2 * (n + 1)); continue
                 sys.exit(f"tidak bisa menghubungi {c['url']}: {e.reason}")
