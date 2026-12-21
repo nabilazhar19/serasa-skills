@@ -19,7 +19,7 @@ require 'open3'
 require 'time'
 
 module Serasa
-  VERSION = '0.4'
+  VERSION = '0.5'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
   KEYS = %w[kode tipe level disiplin ruang lokasi lod rev n fase].freeze   # fase: baru (default), eksisting, bongkar
@@ -808,9 +808,12 @@ module Serasa
   def muat_modul(ulang = false)
     @dimuat ||= {}
     ok = []; gagal = []
+    # menu modul lama dimatikan: semuanya masuk satu menu "Serasa" di bawah
+    $serasa_menu = $serasa_env_menu = true
     modul_list.each do |_, f, _|
       next ok << File.basename(f) if @dimuat[f] && !ulang
       begin
+        file_loaded(f) if respond_to?(:file_loaded) # modul dengan menu sendiri (archviz) melewati pendaftaran menunya
         load f; @dimuat[f] = true; ok << File.basename(f)
       rescue Exception => e # modul yang rusak tidak boleh menghentikan plugin
         gagal << "#{File.basename(f)}: #{e.message[0, 80]}"
@@ -829,6 +832,62 @@ module Serasa
     "plugin lama dipindah (#{ada.size}) -> #{arsip}"
   end
 
+  # ------------------------------------------------------------------ serasa.cloud
+  CLOUD = 'https://os.serasa.cloud'.freeze
+
+  def cloud_file
+    File.join(home_shared, 'cloud.json')
+  end
+
+  def cloud_url
+    (JSON.parse(File.read(cloud_file))['url'] rescue nil) || CLOUD
+  end
+
+  def tersambung?
+    !(JSON.parse(File.read(cloud_file))['token'].to_s.empty? rescue true)
+  end
+
+  # Token diketik pengguna dari halaman /sambung lalu disimpan ke cloud.json oleh terbit.py.
+  # Token tidak pernah lewat chat, tidak ditulis ke repo, dan tidak ditampilkan lagi setelah disimpan.
+  def sambung(token = nil)
+    token = token.to_s.strip
+    if token.empty?
+      UI.openURL("#{cloud_url}/sambung")
+      j = UI.inputbox(['Token dari halaman sambung'], [''], 'Sambungkan komputer ini ke serasa.cloud')
+      return 'dibatalkan' unless j
+      token = j[0].to_s.strip
+    end
+    return 'token kosong' if token.empty?
+    return 'token tidak seperti token terbit (48 huruf/angka)' unless token =~ /\A[A-Za-z0-9_-]{24,120}\z/
+    py = python or return 'Python 3 belum ada di komputer ini'
+    t = File.join(home_shared, 'core', 'terbit.py')
+    return 'terbit.py belum terpasang: jalankan Serasa.install dari repo' unless File.file?(t)
+    out, st = Open3.capture2e(py, '-c',
+      "import sys; sys.path.insert(0, #{File.dirname(t).inspect}); import terbit; print(terbit.simpan_cloud(sys.argv[1], sys.argv[2]))",
+      token, cloud_url)
+    st.success? ? "tersambung ke #{cloud_url}" : "gagal menyimpan token: #{out.lines.last.to_s.strip}"
+  end
+
+  # Terbitkan paket viewport proyek yang modelnya sedang aktif.
+  def terbit(label = nil)
+    d = (export_dir rescue nil) or return 'buka dulu model proyeknya, lalu jalankan Serasa.sync'
+    return 'belum tersambung: Extensions > Serasa > Sambungkan ke serasa.cloud' unless tersambung?
+    py = python or return 'Python 3 belum ada di komputer ini'
+    t = File.join(home_shared, 'core', 'terbit.py')
+    return 'terbit.py belum terpasang: jalankan Serasa.install dari repo' unless File.file?(t)
+    cmd = [py, t, d]; cmd += ['--label', label.to_s] if label && !label.to_s.empty?
+    out, st = Open3.capture2e(*cmd)
+    st.success? ? out.lines.last(2).map(&:strip).join(' ') : "terbit gagal: #{out.lines.last(3).map(&:strip).join(' ')}"
+  end
+
+  def buka_viewport
+    m = Sketchup.active_model
+    nama = (config['proyek'] rescue nil) || ((m && !m.path.to_s.empty?) ? File.basename(File.dirname(m.path)) : nil)
+    s = nama.to_s.downcase.gsub(/[^a-z0-9]+/, '-').gsub(/-+/, '-').sub(/\A-/, '').sub(/-\z/, '')
+    UI.openURL(s.empty? ? cloud_url : "#{cloud_url}/\#/#{s}/proyek/ringkas")
+    'viewport dibuka di browser'
+  end
+
   # server MCP for SketchUp: nyalakan kalau terpasang dan belum jalan
   def mcp
     app = (MCPforSketchUp::Core::Application rescue nil)
@@ -844,6 +903,7 @@ module Serasa
     m = Sketchup.active_model
     ["Serasa #{VERSION}", "RAB #{defined?(SerasaRAB::VERSION) ? SerasaRAB::VERSION : 'belum'}", "Env #{defined?(SerasaEnv::VERSION) ? SerasaEnv::VERSION : 'belum'}",
      "Archviz #{defined?(SerasaArchitect::ArchvizPromptGenerator) ? 'ada' : 'belum'}", mcp, "Python #{python ? 'ada' : 'belum'}",
+     "serasa.cloud #{tersambung? ? 'tersambung' : 'belum tersambung'}",
      "model #{m && !m.path.to_s.empty? ? File.basename(m.path) : 'belum disimpan'}", "konfigurasi #{((m && config_path) rescue nil) ? 'ada' : 'belum'}"].join(' · ')
   end
 end
@@ -856,6 +916,14 @@ unless $serasa_core_menu
   sub.add_item('QA G3') { UI.messagebox(Serasa.qa('G3')) }
   sub.add_item('Ringkasan kode') { UI.messagebox(Serasa.q('ringkas')) }
   sub.add_item('Model terbuka & kunci') { UI.messagebox(Serasa.models_info.map { |x| "#{File.basename(x[:file])}#{x[:aktif] ? ' (aktif)' : ''}: #{x[:kunci] ? x[:kunci]['owner'] : 'bebas'}" }.join("\n")) }
+  sub.add_separator
+  sub.add_item('Buka viewport (serasa.cloud)') { Serasa.buka_viewport }
+  sub.add_item('Terbitkan ke serasa.cloud') { UI.messagebox(Serasa.terbit) }
+  sub.add_item('Sambungkan ke serasa.cloud') { UI.messagebox(Serasa.sambung) }
+  sub.add_separator
+  sub.add_item('Prompt render (Archviz)') {
+    if defined?(SerasaArchitect::ArchvizPromptGenerator) then SerasaArchitect::ArchvizPromptGenerator.show_dialog
+    else UI.messagebox('Modul Archviz belum termuat. Jalankan Serasa.install dari repo.') end }
   sub.add_separator
   sub.add_item('Status (plugin, MCP, Python)') { UI.messagebox(Serasa.status.gsub(' · ', "\n")) }
   sub.add_item('Nyalakan MCP') { UI.messagebox(Serasa.mcp) }
