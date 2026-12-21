@@ -96,7 +96,9 @@ Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang waj
 
 ## serasa.cloud
 
-- `os.serasa.cloud` untuk tim (login Cloudflare Access): halaman depan semua proyek dan lima mode. `klien.serasa.cloud/<proyek>-<kode>` untuk klien. Terpasang sejak 18 Des 2026 (Worker `serasa-os`, D1 `serasa-os`, R2 `serasa-os-berkas`). Kode, ID, dan cara deploy ulang di `cloud/PANDUAN.md`.
+- `os.serasa.cloud` untuk tim (login Cloudflare Access, satu akun bersama `tim.serasa.architect@gmail.com`): halaman depan semua proyek dan lima mode. Terpasang sejak 18 Des 2026 (Worker `serasa-os`, D1 `serasa-os`, R2 `serasa-os-berkas`). Kode, ID, dan cara deploy ulang di `cloud/PANDUAN.md`.
+- `klien.serasa.cloud/<proyek>-<token>` untuk orang di luar login, tanpa akun: peran `lapangan` (viewport tanpa harga, buat mandor dan tukang) dan peran `klien` (analisis lingkungan). Tim bikin dan mencabut linknya di `os.serasa.cloud/tautan`.
+- Jangan pernah mengirim harga ke peran lapangan. Harga dibuang di server, dan daftar berkas yang boleh dibuka peran itu ditutup: berkas modul baru harus didaftarkan dulu di `BERKAS_LAPANGAN` di `cloud/src/index.ts`.
 - `Serasa.terbit` mengirim satu rilis modul `viewport` berisi paket `paket.py` dan hasil modul yang sudah ada. Dua rilis terakhir disimpan.
 - Kiriman masuk lewat `klien.serasa.cloud/_terbit` dengan token terbit. `os.serasa.cloud` dijaga Access untuk semua jalurnya dan tidak dilonggarkan.
 - Klien hanya melihat rilis Env proyeknya lewat link rahasia; link bisa dicabut kapan saja.

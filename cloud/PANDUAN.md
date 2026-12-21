@@ -27,6 +27,20 @@ Semuanya di akun `nabilazhar19@gmail.com` (account `de96c553c5d481e0c490a912f931
 
 Tidak ada yang menyentuh Worker lama (`serasa-env`, `outing-serasa`, `serasa-si-ai`, `serasa-whatsapp-cs`) atau aplikasi Access Financial Tracker.
 
+### Siapa buka apa
+
+| Orang | Caranya |
+|---|---|
+| Tim Serasa | login Access di `os.serasa.cloud` dengan akun bersama `tim.serasa.architect@gmail.com` (dan `nabilazhar19@gmail.com`), sesi 30 hari |
+| Mandor, tukang | link `klien.serasa.cloud/<slug>-<token>` peran `lapangan`: viewport lima mode tanpa harga |
+| Klien | link yang sama, peran `klien`: halaman analisis lingkungan |
+
+Link dibuat di `os.serasa.cloud/tautan` (POST `/api/proyek/<id>/tautan` dengan `peran`, `label`, `pin` opsional). Peran `lapangan` membaca rilis `viewport`, peran `klien` membaca rilis `env`.
+
+Harga dibuang di Worker (`bersihHarga`) sebelum berkas dikirim ke peran lapangan: `h`, `t`, `up` per baris RAB, lalu `analisa`, `rekap`, `total`, `batas` dan `target` tiap gedung di `proyek.json`, serta `nilai` tiap tahap di `konstruksi.json`. Daftar berkas yang boleh dibuka peran lapangan ditutup di `BERKAS_LAPANGAN`; berkas modul baru harus ditambahkan di sana dulu, supaya modul baru tidak diam-diam membocorkan harga.
+
+PIN opsional per link: 4-8 angka, disimpan sebagai sidik SHA-256 bergaram token, kuki 60 hari per perangkat, dan dikunci 15 menit setelah 10 kali salah.
+
 ### Token terbit
 
 Komputer kantor mengirim rilis dengan token terbit, bukan login Access:
