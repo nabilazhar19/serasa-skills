@@ -1,6 +1,7 @@
 import { createExecutionContext, env as envAsli, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import skema from "../migrations/0001_awal.sql?raw";
+import skema2 from "../migrations/0002_viewport.sql?raw";
 import worker, { buatSlug, buatToken } from "../src/index.ts";
 
 const AUD = "aud-uji-serasa";
@@ -54,7 +55,8 @@ const tanya = async (
 };
 
 beforeAll(async () => {
-	for (const q of skema
+	for (const q of [skema, skema2]
+		.join(";\n")
 		.replace(/--[^\n]*/g, "")
 		.split(";")
 		.map((x) => x.trim())
@@ -291,5 +293,133 @@ describe("terbit rilis lalu link klien", () => {
 		});
 		const { url: u } = (await r.json()) as { url: string };
 		expect((await tanya(u)).status).toBe(404);
+	});
+});
+
+describe("viewport di os.serasa.cloud", () => {
+	const minta = async (jalan: string, init?: RequestInit, token?: string) => {
+		const h = new Headers(init?.headers);
+		if (token) h.set("authorization", `Bearer ${token}`);
+		const ctx = createExecutionContext();
+		const r = await worker.fetch(
+			new Request(OS + jalan, { ...init, headers: h }) as Request<
+				unknown,
+				IncomingRequestCfProperties
+			>,
+			env,
+			ctx,
+		);
+		await waitOnExecutionContext(ctx);
+		return r;
+	};
+	const sebagaiOrang = async (jalan: string, init?: RequestInit) => {
+		const h = new Headers(init?.headers);
+		h.set("cf-access-jwt-assertion", await jwt({ email: "nabilazhar19@gmail.com" }));
+		return minta(jalan, { ...init, headers: h });
+	};
+
+	let token = "";
+
+	it("orang bisa membuat token terbit, dan token itu hanya ditampilkan sekali", async () => {
+		const r = await sebagaiOrang("/api/token", {
+			method: "POST",
+			body: JSON.stringify({ nama: "sync uji" }),
+		});
+		expect(r.status).toBe(200);
+		const j = (await r.json()) as { token: string; id: string };
+		expect(j.token).toMatch(/^[A-Za-z0-9]{48}$/);
+		token = j.token;
+		const daftar = (await (await sebagaiOrang("/api/token")).json()) as Record<string, unknown>[];
+		expect(daftar.some((x) => x.nama === "sync uji")).toBe(true);
+		expect(JSON.stringify(daftar)).not.toContain(token);
+	});
+
+	it("terbit dengan token jalan; token salah atau dicabut ditolak", async () => {
+		const naik = async (tok: string, rilis: string) =>
+			(
+				await minta(
+					`/api/terbit/uji-vp/viewport/${rilis}/proyek.json`,
+					{ method: "PUT", body: "{}" },
+					tok,
+				)
+			).status;
+		expect(await naik(token, "r-vp-1")).toBe(200);
+		expect(await naik("x".repeat(48), "r-vp-1")).toBe(403);
+		expect(
+			await minta("/api/terbit/uji-vp/viewport/r-vp-1/proyek.json", { method: "PUT", body: "{}" }),
+		).toHaveProperty("status", 403);
+
+		const tutup = await minta(
+			"/api/terbit/uji-vp/viewport/r-vp-1/selesai",
+			{
+				method: "POST",
+				body: JSON.stringify({
+					nama: "Proyek Uji Viewport",
+					kode: "9999",
+					berkas: ["proyek.json"],
+					cfg: { bangunan: { rumah: "Rumah" }, L0: 10 },
+					ringkas: { jenis: "Rumah tinggal", siap: { rab: { s: "jalan" } } },
+				}),
+			},
+			token,
+		);
+		expect(tutup.status).toBe(200);
+	});
+
+	it("daftar proyek memakai slug, cfg, dan ringkasan dari rilis", async () => {
+		const j = (await (await sebagaiOrang("/data/proyek.json")).json()) as {
+			proyek: {
+				id: string;
+				nama: string;
+				buka: boolean;
+				cfg: { L0: number };
+				siap: Record<string, { s: string }>;
+			}[];
+		};
+		const p = j.proyek.find((x) => x.nama === "Proyek Uji Viewport");
+		expect(p).toBeTruthy();
+		expect(p?.id).toBe("proyek-uji-viewport");
+		expect(p?.buka).toBe(true);
+		expect(p?.cfg.L0).toBe(10);
+		expect(p?.siap.rab.s).toBe("jalan");
+		expect(p?.siap.env.s).toBe("belum");
+	});
+
+	it("berkas data diambil dari rilis aktif; proyek dan berkas asing ditolak", async () => {
+		expect((await sebagaiOrang("/data/proyek-uji-viewport/proyek.json")).status).toBe(200);
+		expect((await sebagaiOrang("/data/proyek-uji-viewport/tidak-ada.json")).status).toBe(404);
+		expect((await sebagaiOrang("/data/entah/proyek.json")).status).toBe(404);
+		// ".." sudah dibereskan URL sebelum sampai Worker; yang disandikan ditolak nama berkasnya
+		expect((await sebagaiOrang("/data/proyek-uji-viewport/../rahasia")).status).toBe(404);
+		expect((await sebagaiOrang("/data/proyek-uji-viewport/nama aneh$.json")).status).toBe(400);
+	});
+
+	it("tanpa login Access, halaman dan data ditolak", async () => {
+		expect((await minta("/data/proyek.json")).status).toBe(403);
+		expect((await minta("/sambung")).status).toBe(403);
+	});
+
+	it("halaman sambung tampil untuk orang", async () => {
+		const r = await sebagaiOrang("/sambung");
+		expect(r.status).toBe(200);
+		expect(await r.text()).toContain("Sambungkan komputer");
+	});
+
+	it("token yang dicabut tidak bisa dipakai lagi", async () => {
+		const daftar = (await (await sebagaiOrang("/api/token")).json()) as {
+			id: string;
+			nama: string;
+		}[];
+		const id = daftar.find((x) => x.nama === "sync uji")?.id;
+		expect((await sebagaiOrang(`/api/token/${id}/cabut`, { method: "POST" })).status).toBe(200);
+		expect(
+			(
+				await minta(
+					"/api/terbit/uji-vp/viewport/r-vp-2/proyek.json",
+					{ method: "PUT", body: "{}" },
+					token,
+				)
+			).status,
+		).toBe(403);
 	});
 });

@@ -45,11 +45,16 @@ const buka=async h=>{const a=decodeURIComponent((h||'').replace(/^#\/?/,'')).spl
  render();try{await muat()}catch(e){console.error(e);$('#isi').innerHTML='<section class="card"><p class="verdict bad">Data proyek gagal dimuat. Coba muat ulang halaman ini.</p></section>';return}
  if(a[3]&&D.lembar){const i=lembar().findIndex(l=>l.no===a[3]);if(i>=0){const t=a[4]?lembar()[i].p.findIndex(x=>x[0]===a[4]):0;Lbr.buka(i,Math.max(0,t));S.tuju=1}else if(S.mode==='konstruksi'&&+a[3])S.langkah=+a[3]}else if(S.lembar!==null){S.lembar=null;S.tampil=null;S.sys=null;S.pt=null;S.view='iso';S.perluKam=1}
  render();K.hadir();await muatModel()};
-const muat=async()=>{const p=S.p,g=S.g,k=p+'/'+g,o=f=>ambil(`${p}/${f}.json`);if(!D[k]){const[el,rab,bentrok]=await Promise.all([o('elemen-'+g),o('rab-'+g),o('bentrok-'+g)]);const x={el,rab,bentrok};if(g==='rumah')x.env=await o('env');if(p==='rpc'&&g==='rumah')x.struktur=await o('struktur-rumah');D[k]=x}
- if(p==='rpc'){if(!D.rpcSemua)D.rpcSemua=await Promise.all(['proyek','besi','lembar','konstruksi'].map(o));[D.prj,D.besi,D.lembar,D.kon]=D.rpcSemua}else{D.prj=D.besi=D.lembar=D.kon=null}};
-const UKURAN={'rpc/rumah':704057,'rpc/pupuk':43801,'jrm/rumah':518235};
+// Berkas mana yang ada ditentukan rilis (cfg.berkas), bukan nama proyek: modul yang belum jalan tinggal tidak ikut terbit.
+const PERGEDUNG={el:'elemen',rab:'rab',bentrok:'bentrok',struktur:'struktur'},SEPROYEK={env:'env',prj:'proyek',besi:'besi',lembar:'lembar',kon:'konstruksi'};
+const adaBerkas=n=>(PP().berkas||[]).includes(n+'.json');
+const muat=async()=>{const p=S.p,g=S.g,k=p+'/'+g,o=f=>ambil(`${p}/${f}.json`);
+ if(!D[k]){const n=Object.entries(PERGEDUNG).map(([t,f])=>[t,f+'-'+g]).filter(([,f])=>adaBerkas(f));const v=await Promise.all(n.map(([,f])=>o(f)));D[k]=Object.fromEntries(n.map(([t],i)=>[t,v[i]]))}
+ if(D.umumP!==p){const n=Object.entries(SEPROYEK).filter(([,f])=>adaBerkas(f));const v=await Promise.all(n.map(([,f])=>o(f)));D.prj=D.besi=D.lembar=D.kon=null;n.forEach(([t],i)=>{t==='env'?D[k].env=v[i]:D[t]=v[i]});D.umumP=p}
+ else if(D[k].env===undefined&&adaBerkas('env'))D[k].env=await o('env')};
 const muatModel=async()=>{const k=S.p+'/'+S.g;if(!GL.mulai()){$('#kosong').hidden=false;$('#kosong').innerHTML='<div><b>3D belum bisa jalan di browser ini</b>Panel di kiri tetap bisa dipakai semua.</div>';return}
- if(!GL.ada(k)){$('#load').hidden=false;$('#loadb').style.width='4%';const m=await ambilBesar(`${S.p}/model-${S.g}.json`,n=>{$('#loadb').style.width=Math.min(100,100*n/UKURAN[k])+'%';$('#loadt').textContent=`Memuat model 3D, ${nf(n/1e6,1)} dari ${nf(UKURAN[k]/1e6,1)} MB`}).catch(e=>{console.error(e);return null});if(!m){$('#loadt').textContent='Model 3D gagal dimuat. Panel di kiri tetap bisa dipakai.';return}if(S.p+'/'+S.g!==k)return;GL.susun(k,m,G().el)}
+ if(!adaBerkas('model-'+S.g)){$('#kosong').hidden=false;$('#kosong').innerHTML='<div><b>Model 3D belum diterbitkan</b>Jalankan sync lalu terbitkan lagi dari SketchUp.</div>';return}
+ if(!GL.ada(k)){$('#load').hidden=false;$('#loadb').style.width='4%';const besar=(PP().ukuran||{})[S.g]||1e6;const m=await ambilBesar(`${S.p}/model-${S.g}.json`,n=>{$('#loadb').style.width=Math.min(100,100*n/besar)+'%';$('#loadt').textContent=`Memuat model 3D, ${nf(n/1e6,1)} dari ${nf(besar/1e6,1)} MB`}).catch(e=>{console.error(e);return null});if(!m){$('#loadt').textContent='Model 3D gagal dimuat. Panel di kiri tetap bisa dipakai.';return}if(S.p+'/'+S.g!==k)return;GL.susun(k,m,G().el)}
  $('#load').hidden=true;if(S.aktif!==k){GL.pakai(k);S.aktif=k;GL.kamera().userData.siap=0;kam()}tiga();if(S.tuju){S.tuju=0;Lbr.kamera();tampakkan()}};
 /* ============ aksi ============ */
 const aksi={
@@ -99,5 +104,5 @@ document.addEventListener('input',ev=>{const t=ev.target,v=t.value;
 document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='sKom'){Sr.k=+t.value;render()}else if(t.id==='bT'){Sr.P.situs=t.value;render()}else if(t.id==='bR'){Sr.P.Rs=+t.value;render()}else if(['bLr','bV','bS','enBl','hB','hU'].includes(t.id)){t.blur();render()}else if(t.id==='kMat'){S.langkah=+t.value;render()}else if(t.dataset.i)K.taruh('peran',t.dataset.i,{nama:t.value.trim().slice(0,120)}).then(()=>{const k=$('#kartuP');if(k&&S.hal==='masuk')k.textContent=JSON.stringify(kartuJSON(cariP(S.p),isian(S.p)),null,1)});else if(t.dataset.b)render()});
 document.addEventListener('keydown',ev=>{if(/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;if(ev.key==='Escape'&&S.hal==='proyek'){if(S.alat||S.tb||S.fok||S.pasang||S.sel!==null){S.alat=null;S.ukur=[];bersih();render()}else if(S.lembar!==null)aksi.lbrTutup()}else if(S.lembar!==null&&(ev.key==='ArrowRight'||ev.key==='ArrowLeft'))aksi.lbrGeser(ev.key==='ArrowRight'?1:-1)});
 addEventListener('hashchange',()=>{if(location.hash===diam){diam='';return}buka(location.hash)});
-(async()=>{Lbr.pasang();try{D.daftar=await ambil('proyek.json')}catch(e){$('#isi').innerHTML='<section class="card"><p class="verdict bad">Daftar proyek gagal dimuat. Coba muat ulang halaman ini.</p></section>';return}await buka(location.hash);K.hidup()})();
+(async()=>{Lbr.pasang();try{D.daftar=await ambil('proyek.json');pasangProy(D.daftar)}catch(e){$('#isi').innerHTML='<section class="card"><p class="verdict bad">Daftar proyek gagal dimuat. Coba muat ulang halaman ini.</p></section>';return}await buka(location.hash);K.hidup()})();
 window.OS={S,D,GL,K,Sr,En,Kn,Lap,Penuh,render,aksi,buka};

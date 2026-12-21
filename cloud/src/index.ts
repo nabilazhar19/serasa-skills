@@ -30,11 +30,11 @@ const esc = (s: string): string =>
 	);
 
 const HURUF = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-export const buatToken = (): string => {
+export const buatToken = (panjang = 16): string => {
 	let t = "";
-	while (t.length < 16) {
-		for (const b of crypto.getRandomValues(new Uint8Array(24))) {
-			if (b < 248 && t.length < 16) t += HURUF[b % 62];
+	while (t.length < panjang) {
+		for (const b of crypto.getRandomValues(new Uint8Array(panjang + 8))) {
+			if (b < 248 && t.length < panjang) t += HURUF[b % 62];
 		}
 	}
 	return t;
@@ -150,6 +150,23 @@ type BarisTautan = {
 	dicabut: string | null;
 	nama: string;
 	slug: string;
+};
+
+const sha256 = async (teks: string): Promise<string> => {
+	const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(teks));
+	return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+};
+
+// Token terbit: dipakai sync di komputer kantor untuk mengirim rilis tanpa login Access.
+// Yang disimpan cuma sidik SHA-256-nya, jadi token aslinya tidak bisa dibaca lagi dari D1.
+const periksaToken = async (req: Request, env: Env): Promise<Identitas | null> => {
+	const h = /^Bearer ([A-Za-z0-9_-]{24,120})$/.exec(req.headers.get("authorization") ?? "");
+	if (!h) return null;
+	const t = await env.DB.prepare("SELECT id, nama, dicabut FROM token WHERE hash = ?")
+		.bind(await sha256(h[1]))
+		.first<{ id: string; nama: string; dicabut: string | null }>();
+	if (!t || t.dicabut) return null;
+	return { akun: `mesin:${t.nama}`, jenis: "mesin" };
 };
 
 const cariTautan = async (env: Env, token: string): Promise<BarisTautan | null> => {
@@ -277,6 +294,38 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 
 	if (m === "GET" && b[0] === "saya") return json({ akun: siapa.akun, jenis: siapa.jenis });
 
+	// token terbit: buat (sekali tampil), daftar, cabut
+	if (b[0] === "token") {
+		if (siapa.jenis !== "orang") return json({ galat: "khusus orang" }, 403);
+		if (m === "POST" && b.length === 1) {
+			const isi = await ambilJson<{ nama?: string }>(req);
+			const nama = (isi?.nama ?? "sync").slice(0, 40).replace(/[^A-Za-z0-9 ._-]/g, "") || "sync";
+			const rahasia = buatToken(48);
+			const id = buatToken(12);
+			await env.DB.prepare("INSERT INTO token (id, nama, hash, dibuat_oleh) VALUES (?, ?, ?, ?)")
+				.bind(id, nama, await sha256(rahasia), siapa.akun)
+				.run();
+			await catat(env, siapa.akun, "token.buat", id, { nama });
+			return json({ ok: true, id, nama, token: rahasia });
+		}
+		if (m === "GET" && b.length === 1) {
+			const r = await env.DB.prepare(
+				"SELECT id, nama, dibuat, dibuat_oleh, dipakai, dicabut FROM token ORDER BY dibuat DESC",
+			).all();
+			return json(r.results);
+		}
+		if (m === "POST" && b[2] === "cabut" && b.length === 3) {
+			const r = await env.DB.prepare(
+				"UPDATE token SET dicabut = datetime('now') WHERE id = ? AND dicabut IS NULL",
+			)
+				.bind(b[1])
+				.run();
+			if (!r.meta.changes) return json({ galat: "token tidak ada atau sudah dicabut" }, 404);
+			await catat(env, siapa.akun, "token.cabut", b[1]);
+			return json({ ok: true });
+		}
+	}
+
 	if (m === "GET" && b[0] === "proyek" && b.length === 1) {
 		const r = await env.DB.prepare(
 			"SELECT id, kode, nama, slug, folder_drive, dibuat, diubah FROM proyek ORDER BY nama",
@@ -363,6 +412,8 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 				kode?: string;
 				label?: string;
 				berkas?: string[];
+				cfg?: unknown;
+				ringkas?: unknown;
 			}>(req);
 			if (!isi?.nama || !Array.isArray(isi.berkas) || isi.berkas.length === 0)
 				return json({ galat: "nama proyek dan daftar berkas wajib" }, 400);
@@ -382,6 +433,13 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 				env.DB.prepare(
 					"INSERT INTO proyek (id, kode, nama, slug) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET nama = excluded.nama, kode = COALESCE(excluded.kode, proyek.kode), diubah = datetime('now')",
 				).bind(proyek, isi.kode ?? null, isi.nama, buatSlug(isi.nama)),
+				env.DB.prepare(
+					"UPDATE proyek SET cfg = COALESCE(?, cfg), ringkas = COALESCE(?, ringkas), diubah = datetime('now') WHERE id = ?",
+				).bind(
+					isi.cfg === undefined ? null : JSON.stringify(isi.cfg),
+					isi.ringkas === undefined ? null : JSON.stringify(isi.ringkas),
+					proyek,
+				),
 				env.DB.prepare("UPDATE rilis SET aktif = 0 WHERE proyek_id = ? AND modul = ?").bind(
 					proyek,
 					modul,
@@ -429,7 +487,115 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 	return json({ galat: "tidak ditemukan" }, 404);
 };
 
+/* ---------- data viewport (os.serasa.cloud/data/...) ---------- */
+// Halaman depan: daftar proyek dari D1. Angka dan status tiap modul datang dari penerbit (ringkas),
+// jadi Worker tidak perlu tahu isi tiap modul.
+const daftarProyek = async (env: Env): Promise<Response> => {
+	const r = await env.DB.prepare(
+		`SELECT p.id, p.kode, p.nama, p.slug, p.cfg, p.ringkas, p.dibuat, p.diubah,
+		        (SELECT group_concat(modul) FROM rilis WHERE proyek_id = p.id AND aktif = 1 AND dihapus = 0) modul
+		 FROM proyek p ORDER BY p.nama`,
+	).all<{
+		id: string;
+		kode: string | null;
+		nama: string;
+		slug: string;
+		cfg: string | null;
+		ringkas: string | null;
+		dibuat: string;
+		diubah: string | null;
+		modul: string | null;
+	}>();
+	// kolom cfg dan ringkas berisi teks JSON; isinya sendiri sudah berupa objek
+	const urai = (t: unknown): Record<string, unknown> => {
+		try {
+			const o = typeof t === "string" ? JSON.parse(t) : t;
+			return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : {};
+		} catch {
+			return {};
+		}
+	};
+	const KOSONG = { s: "belum" };
+	const proyek = r.results.map((p) => {
+		const mod = (p.modul ?? "").split(",").filter(Boolean);
+		const ringkas = urai(p.ringkas);
+		const siap = urai(ringkas.siap);
+		return {
+			jenis: "",
+			folder: "",
+			ket: "",
+			...ringkas,
+			id: p.slug,
+			nama: p.nama,
+			kode: p.kode,
+			diubah: (p.diubah ?? p.dibuat).slice(0, 10),
+			buka: mod.includes("viewport"),
+			cfg: urai(p.cfg),
+			siap: {
+				rab: KOSONG,
+				env: KOSONG,
+				struktur: KOSONG,
+				gambar: KOSONG,
+				konstruksi: KOSONG,
+				...siap,
+			},
+		};
+	});
+	return json({
+		tgl: new Date().toISOString().slice(0, 19).replace("T", " "),
+		detik: 0,
+		proyek,
+		perhatian: [],
+	});
+};
+
+const berkasViewport = async (env: Env, slug: string, berkas: string): Promise<Response> => {
+	if (!BERKAS_AMAN.test(berkas) || berkas.includes(".."))
+		return json({ galat: "nama berkas salah" }, 400);
+	const p = await env.DB.prepare("SELECT id FROM proyek WHERE slug = ?")
+		.bind(slug)
+		.first<{ id: string }>();
+	if (!p) return json({ galat: "proyek tidak ada" }, 404);
+	const r = await rilisAktif(env, p.id, "viewport");
+	if (!r) return json({ galat: "proyek ini belum diterbitkan" }, 404);
+	const o = await env.BERKAS.get(`proyek/${p.id}/rilis/${r.id}/${berkas}`);
+	if (!o) return json({ galat: "berkas tidak ada di rilis ini" }, 404);
+	return new Response(o.body, {
+		headers: {
+			"content-type": tipeBerkas(berkas),
+			"cache-control": "private, max-age=60",
+			etag: o.httpEtag,
+		},
+	});
+};
+
+/* ---------- halaman token (os.serasa.cloud/sambung) ---------- */
+const halamanSambung = (): Response =>
+	new Response(
+		`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sambungkan komputer ke Serasa OS</title>
+<style>body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f5f7;color:#1d1d1f}main{max-width:620px;margin:0 auto;padding:40px 24px}h1{font-size:24px;margin:0 0 4px}p{color:#6e6e73}button{font:inherit;font-weight:600;border:0;border-radius:980px;padding:10px 18px;background:#0071e3;color:#fff;cursor:pointer}button.kcl{background:#e8e8ed;color:#1d1d1f}code{display:block;word-break:break-all;background:#fff;border:1px solid #d2d2d7;border-radius:12px;padding:14px;margin:14px 0;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}ol{padding-left:20px}li{margin:6px 0}.sem{display:none}</style></head>
+<body><main><h1>Sambungkan komputer ke Serasa OS</h1>
+<p>Token ini dipakai SketchUp di komputer ini untuk mengirim data proyek ke serasa.cloud. Token cuma ditampilkan sekali.</p>
+<p><button id="buat">Buat token baru</button></p>
+<div id="hasil" class="sem"><code id="tok"></code><p><button class="kcl" id="salin">Salin</button></p>
+<ol><li>Buka SketchUp.</li><li>Menu Extensions, Serasa, lalu Sambungkan ke serasa.cloud.</li><li>Tempel token di situ.</li></ol>
+<p>Kalau token bocor, buat token baru: yang lama bisa dicabut lewat Claude.</p></div>
+<script>
+document.getElementById('buat').onclick=async()=>{const b=document.getElementById('buat');b.disabled=true;b.textContent='Membuat…';
+ try{const r=await fetch('/api/token',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({nama:'sync'})});const j=await r.json();
+  if(!j.token)throw new Error(j.galat||'gagal');document.getElementById('tok').textContent=j.token;document.getElementById('hasil').style.display='block';b.style.display='none'}
+ catch(e){b.disabled=false;b.textContent='Buat token baru';alert('Gagal membuat token: '+e.message)}};
+document.getElementById('salin').onclick=()=>navigator.clipboard.writeText(document.getElementById('tok').textContent).then(()=>{document.getElementById('salin').textContent='Tersalin'});
+</script></main></body></html>`,
+		{ headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+	);
+
 const layaniOs = async (req: Request, env: Env, url: URL): Promise<Response> => {
+	// /api/terbit boleh dengan token terbit (Access dilewati di jalur ini), selain lewat login Access
+	if (url.pathname.startsWith("/api/terbit/")) {
+		const mesin = await periksaToken(req, env);
+		if (mesin) return layaniApi(req, env, mesin, url);
+	}
 	const siapa = await periksaAccess(req, env);
 	if (!siapa)
 		return new Response("Masuk lewat os.serasa.cloud dengan email tim Serasa.", {
@@ -439,6 +605,13 @@ const layaniOs = async (req: Request, env: Env, url: URL): Promise<Response> => 
 	if (url.pathname === "/api" || url.pathname.startsWith("/api/"))
 		return layaniApi(req, env, siapa, url);
 	if (siapa.jenis !== "orang") return new Response("Khusus orang", { status: 403 });
+	if (url.pathname === "/sambung") return halamanSambung();
+	if (url.pathname === "/data/proyek.json") return daftarProyek(env);
+	if (url.pathname.startsWith("/data/")) {
+		const bagian = url.pathname.slice(6).split("/");
+		if (bagian.length >= 2) return berkasViewport(env, bagian[0], bagian.slice(1).join("/"));
+		return json({ galat: "tidak ditemukan" }, 404);
+	}
 	return env.ASSETS.fetch(req);
 };
 

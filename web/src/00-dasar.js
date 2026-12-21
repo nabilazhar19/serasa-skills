@@ -37,12 +37,10 @@ const TAB={
  struktur:[['model','Model'],['beban','Beban'],['gaya','Gaya'],['cek','Cek'],['besi','Besi'],['bentrok','Bentrok']],
  konstruksi:[['tahap','Tahap'],['gambar','Gambar'],['letak','Letak'],['periksa','Periksa'],['material','Material'],['bentrok','Bentrok']]};
 const MODE=[['proyek','Proyek'],['rab','RAB'],['env','Env'],['struktur','Struktur'],['konstruksi','Konstruksi']];
-const PROY={
- rpc:{nama:'Rumah Pegawai Cisarua',ged:{rumah:'Rumah',pupuk:'Gudang pupuk'},L0:19.8,tanah:-.2,stat:'Sync 10 Des 2026 · DED Rev2',
-  as:{rumah:{x:[['1',-67.5],['2',127.5],['3',412.5]],y:[['A',87.5],['B',287.5],['C',680],['D',872.5]]},pupuk:{x:[['1',0],['2',300]],y:[['A',0],['B',250],['C',500]]}},
-  ruang:{rumah:[['Kamar tidur',270,480],['KM',270,775],['Dapur',28,690],['Teras',270,185],['Teras samping',28,300]],pupuk:[['Gudang pupuk',150,250]]},
-  iris:{rumah:[['Potongan 1','y',527.4],['Potongan 2','x',239.8]],pupuk:[['A-A','x',150],['B-B','y',250]]}},
- jrm:{nama:'JRM House',ged:{rumah:'Rumah'},L0:80,tanah:0,stat:'SKP 1 Des 2026 · env 3 Des 2026',as:{},ruang:{},iris:{},longgar:1}};
+// Konfigurasi tiap proyek (bangunan, as, ruang, potongan, berkas yang ada) datang dari data/proyek.json,
+// diisi penerbit di komputer kantor. Kosong = proyek belum pernah diterbitkan.
+const PROY={};
+const pasangProy=d=>{for(const p of (d&&d.proyek)||[])if(p.cfg&&Object.keys(p.cfg).length)PROY[p.id]={nama:p.nama,ged:{rumah:'Rumah'},L0:0,tanah:0,stat:'',as:{},ruang:{},iris:{},berkas:[],ukuran:{},...p.cfg}};
 const S={hal:'depan',p:null,g:'rumah',mode:'proyek',tab:{proyek:'ringkas',rab:'rincian',env:'matahari',struktur:'model',konstruksi:'tahap'},view:'iso',sel:null,fok:null,fokNama:'',tb:null,fokWarna:'#0071e3',
  atap:1,dinding:1,xray:0,label:1,bayang:1,tepi:1,pt:null,alat:null,ukur:[],lembar:null,titik:0,q:'',cari:'',saring:'semua'};
 const D={},janji={};
