@@ -198,7 +198,7 @@ const perann = (x: string | null | undefined): Peran =>
 // cuma berkas yang sudah dipastikan bersih setelah bersihHarga. Berkas modul baru
 // harus ditambahkan di sini dulu, supaya harga tidak ikut bocor diam-diam.
 const BERKAS_LAPANGAN =
-	/^(elemen|model|struktur|bentrok|rab)-[A-Za-z0-9_-]+\.json$|^(env|konstruksi|lembar|besi|proyek)\.json$/;
+	/^(elemen|model|struktur|bentrok|rab|bidang)-[A-Za-z0-9_-]+\.json$|^(env|konstruksi|lembar|besi|proyek)\.json$/;
 const bolehBerkas = (peran: Peran, berkas: string): boolean =>
 	peran === "klien" || BERKAS_LAPANGAN.test(berkas);
 

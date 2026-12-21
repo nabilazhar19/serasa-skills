@@ -18,8 +18,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "..", "skills", "serasa-o
 
 # nama berkas di rilis -> nama berkas di folder _serasa (yang ada saja yang ikut)
 MODUL = {"rab": "rab.json", "env": "env.json", "struktur": "struktur.json", "bentrok": "bentrok.json",
-         "konstruksi": "konstruksi.json", "lembar": "lembar.json", "besi": "besi.json", "proyek": "kartu.json"}
-PER_GEDUNG = ("rab", "struktur", "bentrok")
+         "konstruksi": "konstruksi.json", "lembar": "lembar.json", "besi": "besi.json", "proyek": "kartu.json",
+         "bidang": "bidang.json"}
+PER_GEDUNG = ("rab", "struktur", "bentrok", "bidang")
 
 
 def home_shared():
