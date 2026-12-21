@@ -834,6 +834,7 @@ module Serasa
 
   # ------------------------------------------------------------------ serasa.cloud
   CLOUD = 'https://os.serasa.cloud'.freeze
+  CLOUD_TERBIT = 'https://klien.serasa.cloud/_terbit'.freeze
 
   def cloud_file
     File.join(home_shared, 'cloud.json')
@@ -863,8 +864,8 @@ module Serasa
     t = File.join(home_shared, 'core', 'terbit.py')
     return 'terbit.py belum terpasang: jalankan Serasa.install dari repo' unless File.file?(t)
     out, st = Open3.capture2e(py, '-c',
-      "import sys; sys.path.insert(0, #{File.dirname(t).inspect}); import terbit; print(terbit.simpan_cloud(sys.argv[1], sys.argv[2]))",
-      token, cloud_url)
+      "import sys; sys.path.insert(0, #{File.dirname(t).inspect}); import terbit; print(terbit.simpan_cloud(sys.argv[1], sys.argv[2], sys.argv[3]))",
+      token, cloud_url, CLOUD_TERBIT)
     st.success? ? "tersambung ke #{cloud_url}" : "gagal menyimpan token: #{out.lines.last.to_s.strip}"
   end
 

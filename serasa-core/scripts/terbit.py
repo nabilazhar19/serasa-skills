@@ -34,17 +34,21 @@ def baca_cloud(url=None):
         try: c = json.load(open(f, encoding="utf-8"))
         except ValueError: pass
     c["url"] = (url or c.get("url") or "https://os.serasa.cloud").rstrip("/")
+    # Kiriman rilis lewat host klien: os.serasa.cloud dijaga Cloudflare Access untuk semua jalurnya,
+    # dan penjagaan itu tidak dilonggarkan. Jalur ini dijaga token terbit.
+    c["terbit"] = (c.get("terbit") or "https://klien.serasa.cloud/_terbit").rstrip("/")
     if not c.get("token"):
         sys.exit("Belum tersambung ke serasa.cloud. Buka " + c["url"] + "/sambung, buat token,\n"
                  "lalu di SketchUp: Extensions > Serasa > Sambungkan ke serasa.cloud.")
     return c
 
 
-def simpan_cloud(token, url="https://os.serasa.cloud"):
+def simpan_cloud(token, url="https://os.serasa.cloud", terbit="https://klien.serasa.cloud/_terbit"):
     """dipanggil plugin SketchUp: simpan token di folder bersama, hanya bisa dibaca pemilik komputer"""
     os.makedirs(home_shared(), exist_ok=True)
     f = os.path.join(home_shared(), "cloud.json")
-    with open(f, "w", encoding="utf-8") as h: json.dump({"url": url.rstrip("/"), "token": token}, h)
+    with open(f, "w", encoding="utf-8") as h:
+        json.dump({"url": url.rstrip("/"), "terbit": terbit.rstrip("/"), "token": token}, h)
     try: os.chmod(f, 0o600)
     except OSError: pass
     return f
@@ -99,7 +103,7 @@ def susun(d, out, ged):
 
 def kirim(c, proyek, rilis, out, berkas, isi, coba=False):
     def panggil(jalan, data, tipe, metode):
-        req = urllib.request.Request(f"{c['url']}/api/terbit/{jalan}", data=data, method=metode,
+        req = urllib.request.Request(f"{c['terbit']}/{jalan}", data=data, method=metode,
                                      headers={"authorization": "Bearer " + c["token"], "content-type": tipe})
         for n in range(3):
             try:
@@ -127,7 +131,7 @@ def main():
     a.add_argument("--label"); a.add_argument("--coba", action="store_true"); o = a.parse_args()
     d = os.path.abspath(o.data)
     if not os.path.isdir(d): sys.exit(f"folder tidak ada: {d}")
-    c = baca_cloud(o.url) if not o.coba else {"url": (o.url or "https://os.serasa.cloud").rstrip("/"), "token": "x"}
+    c = baca_cloud(o.url) if not o.coba else {"url": "https://os.serasa.cloud", "terbit": "", "token": "x"}
     pj = json.load(open(os.path.join(d, "project.json"), encoding="utf-8")) if os.path.exists(os.path.join(d, "project.json")) else {}
     meta = pj.get("meta") or {}
     nama = meta.get("proyek") or os.path.basename(os.path.dirname(d)) or "Proyek"

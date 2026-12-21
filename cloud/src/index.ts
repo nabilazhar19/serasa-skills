@@ -231,9 +231,19 @@ const layaniKlien = async (
 	ctx: ExecutionContext,
 	url: URL,
 ): Promise<Response> => {
+	const bagian = url.pathname.split("/").filter(Boolean);
+	// Kiriman rilis dari sync di komputer kantor. Dipakai di host ini karena os.serasa.cloud
+	// dijaga Cloudflare Access untuk SEMUA jalurnya, dan penjagaan itu tidak dilonggarkan.
+	// Jalur ini dijaga token terbit: tanpa token yang cocok, tidak ada yang bisa dibaca atau ditulis.
+	if (bagian[0] === "_terbit") {
+		const mesin = await periksaToken(req, env);
+		if (!mesin) return json({ galat: "token terbit tidak cocok" }, 403);
+		const dalam = new URL(url.toString());
+		dalam.pathname = "/api/terbit/" + bagian.slice(1).join("/");
+		return layaniApi(req, env, mesin, dalam);
+	}
 	if (req.method !== "GET" && req.method !== "HEAD")
 		return new Response("Metode tidak didukung", { status: 405, headers: AMAN_KLIEN });
-	const bagian = url.pathname.split("/").filter(Boolean);
 	if (bagian.length === 0)
 		return halaman(
 			"Serasa",

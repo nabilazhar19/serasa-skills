@@ -405,6 +405,31 @@ describe("viewport di os.serasa.cloud", () => {
 		expect(await r.text()).toContain("Sambungkan komputer");
 	});
 
+	it("kiriman rilis lewat host klien: wajib token, dan os.serasa.cloud tetap dijaga Access", async () => {
+		const kirim = async (tok?: string) => {
+			const h = new Headers();
+			if (tok) h.set("authorization", `Bearer ${tok}`);
+			const ctx = createExecutionContext();
+			const r = await worker.fetch(
+				new Request(KLIEN + "/_terbit/uji-vp2/viewport/r-vp-9/proyek.json", {
+					method: "PUT",
+					body: "{}",
+					headers: h,
+				}) as Request<unknown, IncomingRequestCfProperties>,
+				env,
+				ctx,
+			);
+			await waitOnExecutionContext(ctx);
+			return r.status;
+		};
+		expect(await kirim()).toBe(403);
+		expect(await kirim("y".repeat(48))).toBe(403);
+		expect(await kirim(token)).toBe(200);
+		// host tim tidak melonggarkan Access: tanpa JWT tetap ditolak, token terbit tidak membuka halaman
+		expect((await minta("/data/proyek.json", undefined, token)).status).toBe(403);
+		expect((await minta("/", undefined, token)).status).toBe(403);
+	});
+
 	it("token yang dicabut tidak bisa dipakai lagi", async () => {
 		const daftar = (await (await sebagaiOrang("/api/token")).json()) as {
 			id: string;

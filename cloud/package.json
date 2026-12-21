@@ -6,10 +6,10 @@
 		"dev": "cf dev",
 		"build": "cf build",
 		"deploy": "cf deploy",
-		"check": "cf workers types && vp check",
-		"format": "vp fmt",
+		"check": "cf workers types && vp check src test *.ts",
+		"format": "vp fmt src test *.ts",
 		"test": "vp test",
-		"typecheck": "cf workers types && vp check --no-fmt --no-lint"
+		"typecheck": "cf workers types && vp check --no-fmt --no-lint src test *.ts"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^2.2.0",
