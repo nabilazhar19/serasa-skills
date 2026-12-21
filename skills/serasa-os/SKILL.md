@@ -66,7 +66,7 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konst
 | Mode | Skill | Masuk dari data proyek | Kembali ke data proyek |
 |---|---|---|---|
 | RAB | `serasa-3drab` | elemen, katalog tipe, AHS wilayah | `rab`, `besi`, baris asumsi |
-| Struktur | `serasa-strfast` | as, level, elemen STR, beban per m² | elemen baru berkode, `struktur.json` |
+| Struktur | `serasa-strfast`; analisis rangka beton `scripts/rangka_beton.py` | elemen STR berkode, tabel tipe DED di `struktur_ded.json` | `struktur.json` (rangka, beban pelat dan dinding, panel pelat, pile cap) |
 | Env | `serasa-env` | ruang, bukaan, material, lokasi | `env.json` |
 | Gambar | `serasa-gambar` | paket viewport, SKP, kop, as, ruang | file LayOut dan PDF, DWG lewat export LayOut |
 | Konstruksi | viewport (os.serasa.cloud) | tahap kerja, lembar, bentrok, biaya berjalan, supervisi | centang, catatan lapangan, revisi R-001 dst. |
@@ -84,6 +84,7 @@ Skill modul yang tidak ada di daftar skill sesi dibaca dari repo: `~/serasa-skil
 3. `Serasa.sync`. Perhatikan empat pesan: `AWAS` (elemen hilang atau tanpa kode; Sheet sengaja belum ditulis), `CEK ... baris` (volume ketikan yang tidak ikut berubah), `digabung` (ada hasil orang lain), dan `BERHENTI` (dua orang mengubah elemen yang sama).
 4. `python3 scripts/paket.py "<proyek>/_serasa"` menyusun paket viewport dan tahap kerja. Butuh `"dashboard": {"per_elemen": true}` di `serasa.json`.
 5. `python3 scripts/kartu.py "<proyek>/_serasa"` memperbarui kartu.
+   Kalau elemen STR berubah: `python3 scripts/rangka_beton.py "<proyek>/_serasa"` menyusun ulang `struktur.json` dari `viewport/elemen.json`, `viewport/model.json`, dan `struktur_ded.json` (tipe, tulangan, mutu, pile cap, Ss/S1 dari DED). Analisisnya (gempa SNI 1726, beban SNI 1727, cek SNI 2847 kolom, balok, sloof, pelat, lendutan, simpangan, beban tiang) jalan di tab Struktur dan bisa diuji lewat `node web/uji/uji_rangka.cjs`.
 6. Lapor maksimal 8 baris: yang berubah, angka sebelum dan sesudah, yang perlu diputuskan.
 
 ## Kerja berdua atau lebih

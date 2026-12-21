@@ -202,6 +202,18 @@ module Serasa
     e.respond_to?(:definition) ? e.definition : e.entities.parent
   end
 
+  # nama tag lengkap dengan folder tag (SketchUp 2021+), mis. 'MEP/Plumbing/Air Bekas'; dipakai lapisan STR/ARS/MEP di viewport
+  def tag_path(layer)
+    return 'Untagged' unless layer
+    n = [layer.name]; f = layer.respond_to?(:folder) ? layer.folder : nil
+    while f
+      n.unshift(f.name); f = f.respond_to?(:folder) ? f.folder : nil
+    end
+    n.join('/')
+  rescue StandardError
+    layer.name
+  end
+
   def label(e)
     e.name.to_s.empty? ? defn(e).name : e.name
   end
@@ -279,7 +291,7 @@ module Serasa
     {
       'kode' => a['kode'], 'tipe' => a['tipe'], 'level' => a['level'], 'disiplin' => a['disiplin'], 'ruang' => a['ruang'], 'lokasi' => a['lokasi'],
       'lod' => a['lod'], 'rev' => a['rev'], 'n' => (a['n'] || 1), 'fase' => a['fase'], 'induk' => pkode,
-      'pid' => e.persistent_id, 'nama' => label(e), 'tag' => (e.layer ? e.layer.name : 'Untagged'),
+      'pid' => e.persistent_id, 'nama' => label(e), 'tag' => tag_path(e.layer), 'sys' => a['sys'], 'D' => a['D'], 'bahan' => a['bahan'], 'tegak' => a['tegak'],
       'vol' => vol ? vol.round(5) : nil, 'dims' => dims, 'hz' => (wb.depth * IN).round(4),
       'up' => fa[:up].round(4), 'side' => fa[:side].round(4), 'dn' => fa[:dn].round(4),
       'mat' => fa[:mat].max_by { |_, v| v }&.first, 'axis' => axis,
@@ -641,7 +653,7 @@ module Serasa
     def run(out_path, skip = nil, per_elemen: false)
       m = Serasa.model
       @b = {}; @skip = skip; @per = per_elemen; @dasar = m.layers[0]
-      walk(m.entities, Geom::Transformation.new, nil, nil, nil)
+      walk(m.entities, Geom::Transformation.new, nil, nil, nil, false)
       meshes = @b.values
       tris = meshes.sum { |x| x[:p].size / 9 }
       File.write(out_path, JSON.generate(file: File.basename(m.path.to_s), exportedAt: Time.now.utc.strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -655,18 +667,21 @@ module Serasa
       r == r.to_i ? r.to_i : r
     end
 
-    def walk(ents, tr, ptag, pmat, kode)
+    def walk(ents, tr, ptag, pmat, kode, mati = false)
       ents.each do |e|
         next if e.respond_to?(:hidden?) && e.hidden?
         grup = e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
         k = grup ? (e.get_attribute(Serasa::DICT, 'kode') || kode) : kode
-        next if k.nil? && e.layer && !e.layer.visible?
+        # tag mati: objek tak berkode ikut mati, tapi grup tetap ditelusuri supaya elemen berkode di dalamnya (mis. struktur di tag STR) tetap terkirim
+        mati2 = mati || (e.layer && !e.layer.visible?)
+        next if k.nil? && mati2 && !grup
         # tag bawaan bernama Layer0 (sampai 2019) atau Untagged: dikenali dari objeknya, bukan namanya
         lname = e.layer && e.layer != @dasar ? e.layer.name : nil
         next if @skip && lname && lname =~ @skip
+        lname = Serasa.tag_path(e.layer) if lname
         if grup
           d = e.respond_to?(:definition) ? e.definition : e.entities.parent
-          walk(d.entities, tr * e.transformation, lname || ptag, e.material || pmat, k)
+          walk(d.entities, tr * e.transformation, lname || ptag, e.material || pmat, k, k ? false : mati2)
         elsif e.is_a?(Sketchup::Face)
           tag = lname || ptag || 'Untagged'
           mat = e.material || pmat

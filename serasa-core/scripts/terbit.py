@@ -54,6 +54,11 @@ def simpan_cloud(token, url="https://os.serasa.cloud", terbit="https://klien.ser
     return f
 
 
+def baca_json(f):
+    try: return json.load(open(f, encoding="utf-8")) if os.path.exists(f) else None
+    except ValueError: return None
+
+
 def slug(s):
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", str(s).lower())).strip("-") or "proyek"
 
@@ -73,7 +78,7 @@ def cfg_proyek(pj, ged, berkas, ukuran):
             "ruang": {}, "iris": {}, "berkas": sorted(berkas), "ukuran": ukuran}
 
 
-def ringkas_proyek(pj, punya):
+def ringkas_proyek(pj, punya, modul_rab=None):
     """baris proyek di halaman depan: status tiap modul dan angka RAB"""
     meta, rab = pj.get("meta") or {}, pj.get("rab") or {}
     it = [i for b in (rab.get("bab") or []) for i in (b.get("items") or [])]
@@ -83,6 +88,8 @@ def ringkas_proyek(pj, punya):
                                        f"gerbang {meta['gerbang']}" if meta.get("gerbang") else ""] if x)}
     if rab.get("total"):
         r["rab"] = {"total": rab["total"], "baris": len(it), "tunggu": sum(1 for i in it if not i.get("harga"))}
+    elif modul_rab:
+        r["rab"] = {"total": modul_rab.get("total"), "baris": len(modul_rab.get("baris") or []), "tunggu": len(modul_rab.get("tunggu") or [])}
     return r
 
 
@@ -95,6 +102,8 @@ def susun(d, out, ged):
     os.remove(os.path.join(out, "tahap.json")) if os.path.exists(os.path.join(out, "tahap.json")) else None
     for nama, asal in MODUL.items():
         f = os.path.join(d, asal)
+        if nama == "proyek" and os.path.exists(os.path.join(d, "proyek.json")):
+            f = os.path.join(d, "proyek.json")  # kartu + data tab Proyek (gedung, keputusan, file); kalau belum ada, kartu saja
         if os.path.exists(f):
             shutil.copyfile(f, os.path.join(out, f"{nama}-{ged}.json" if nama in PER_GEDUNG else f"{nama}.json"))
     berkas = sorted(x for x in os.listdir(out) if x.endswith(".json"))
@@ -104,7 +113,8 @@ def susun(d, out, ged):
 def kirim(c, proyek, rilis, out, berkas, isi, coba=False):
     def panggil(jalan, data, tipe, metode):
         req = urllib.request.Request(f"{c['terbit']}/{jalan}", data=data, method=metode,
-                                     headers={"authorization": "Bearer " + c["token"], "content-type": tipe})
+                                     headers={"authorization": "Bearer " + c["token"], "content-type": tipe,
+                                              "user-agent": "serasa-terbit/1.0 (+https://os.serasa.cloud)"})
         for n in range(3):
             try:
                 with urllib.request.urlopen(req, timeout=180) as r: return json.load(r)
@@ -143,7 +153,7 @@ def main():
         punya = {n for n in ("rab", "env", "struktur", "konstruksi") if any(b.startswith(n) for b in berkas)}
         if any(b.startswith("lembar") for b in berkas): punya.add("gambar")
         isi = {"nama": nama, "kode": kode, "label": o.label or f"sync {str(meta.get('sync') or '')[:10]}".strip(),
-               "berkas": berkas, "cfg": cfg_proyek(pj, o.ged, berkas, ukuran), "ringkas": ringkas_proyek(pj, punya)}
+               "berkas": berkas, "cfg": cfg_proyek(pj, o.ged, berkas, ukuran), "ringkas": ringkas_proyek(pj, punya, baca_json(os.path.join(d, "rab.json")))}
         rilis = f"r-{int(time.time())}"
         print(f"{nama} ({proyek}) · {len(berkas)} berkas · rilis {rilis}")
         hasil = kirim(c, proyek, rilis, out, berkas, isi, o.coba)
