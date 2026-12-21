@@ -146,6 +146,10 @@ type BarisTautan = {
 	token: string;
 	proyek_id: string;
 	modul: string;
+	peran: string | null;
+	pin_hash: string | null;
+	pin_gagal: number;
+	pin_blokir: string | null;
 	kedaluwarsa: string | null;
 	dicabut: string | null;
 	nama: string;
@@ -171,13 +175,85 @@ const periksaToken = async (req: Request, env: Env): Promise<Identitas | null> =
 
 const cariTautan = async (env: Env, token: string): Promise<BarisTautan | null> => {
 	const t = await env.DB.prepare(
-		"SELECT t.token, t.proyek_id, t.modul, t.kedaluwarsa, t.dicabut, p.nama, p.slug FROM tautan t JOIN proyek p ON p.id = t.proyek_id WHERE t.token = ?",
+		"SELECT t.token, t.proyek_id, t.modul, t.peran, t.pin_hash, t.pin_gagal, t.pin_blokir, t.kedaluwarsa, t.dicabut, p.nama, p.slug FROM tautan t JOIN proyek p ON p.id = t.proyek_id WHERE t.token = ?",
 	)
 		.bind(token)
 		.first<BarisTautan>();
 	if (!t || t.dicabut) return null;
 	if (t.kedaluwarsa && Date.parse(t.kedaluwarsa) < Date.now()) return null;
 	return t;
+};
+
+/* ---------- peran link ---------- */
+// Tim buka os.serasa.cloud dengan login email bersama. Lapangan dan klien tidak login:
+// mereka dikirimi link rahasia per proyek. Pembatasannya ada di server: link lapangan
+// yang memaksa membuka rab.json tetap ditolak, bukan cuma disembunyikan di tampilan.
+const PERAN = ["lapangan", "klien"] as const;
+type Peran = (typeof PERAN)[number];
+const perann = (x: string | null | undefined): Peran =>
+	(PERAN as readonly string[]).includes(x ?? "") ? (x as Peran) : "klien";
+
+// Link klien dibatasi oleh rilisnya sendiri: modul env tidak pernah memuat harga.
+// Link lapangan membaca rilis viewport, yang memuat RAB, jadi daftarnya ditutup:
+// cuma berkas yang sudah dipastikan bersih setelah bersihHarga. Berkas modul baru
+// harus ditambahkan di sini dulu, supaya harga tidak ikut bocor diam-diam.
+const BERKAS_LAPANGAN =
+	/^(elemen|model|struktur|bentrok|rab)-[A-Za-z0-9_-]+\.json$|^(env|konstruksi|lembar|besi|proyek)\.json$/;
+const bolehBerkas = (peran: Peran, berkas: string): boolean =>
+	peran === "klien" || BERKAS_LAPANGAN.test(berkas);
+
+// Lapangan boleh lihat pekerjaan, spesifikasi, dan volume, tapi tidak harganya.
+// Angka uang dibuang di server, per jenis berkas, bukan disembunyikan di tampilan.
+const buang = (o: unknown, kunci: string[]): void => {
+	if (!o || typeof o !== "object" || Array.isArray(o)) return;
+	for (const k of kunci) delete (o as Record<string, unknown>)[k];
+};
+const bersihHarga = (berkas: string, teks: string): string => {
+	let d: unknown;
+	try {
+		d = JSON.parse(teks);
+	} catch {
+		return teks; // bukan JSON yang bisa dibaca: lebih aman tidak dikirim apa adanya
+	}
+	if (!d || typeof d !== "object") return teks;
+	const o = d as Record<string, unknown>;
+	if (berkas.startsWith("rab-")) {
+		buang(o, ["analisa", "rekap", "total", "per_m2"]);
+		for (const r of Array.isArray(o.baris) ? o.baris : []) buang(r, ["h", "t", "up", "sm"]);
+	} else if (berkas === "konstruksi.json") {
+		buang(o, ["total"]);
+		for (const t of Array.isArray(o.tahap) ? o.tahap : []) buang(t, ["nilai", "kum"]);
+	} else if (berkas === "proyek.json") {
+		buang(o, ["rab", "target", "batas", "per_m2", "rekap"]);
+		// batas biaya klien dan target ada di dalam tiap gedung
+		for (const g of Object.values((o.gedung ?? {}) as Record<string, unknown>))
+			buang(g, ["batas", "target", "rab", "per_m2"]);
+	}
+	return JSON.stringify(d);
+};
+
+// Ringkasan proyek memuat total RAB; untuk lapangan dan klien angka itu dibuang.
+const tanpaHarga = (p: Record<string, unknown>): Record<string, unknown> => {
+	const { rab: _rab, ...sisa } = p;
+	const siap = sisa.siap;
+	if (siap && typeof siap === "object" && !Array.isArray(siap)) {
+		const { rab: _s, ...sisaSiap } = siap as Record<string, unknown>;
+		sisa.siap = sisaSiap;
+	}
+	return sisa;
+};
+
+const PIN_OK = /^[0-9]{4,8}$/;
+const pinSidik = (token: string, pin: string): Promise<string> => sha256(`pin:${token}:${pin}`);
+const pinKuki = (token: string, sidik: string): Promise<string> => sha256(`kuki:${token}:${sidik}`);
+const KUKI_UMUR = 60 * 24 * 3600; // 60 hari
+const namaKuki = (token: string): string => `sp${token}`;
+const kukiDari = (req: Request, nama: string): string | null => {
+	for (const bagian of (req.headers.get("cookie") ?? "").split(";")) {
+		const i = bagian.indexOf("=");
+		if (i > 0 && bagian.slice(0, i).trim() === nama) return bagian.slice(i + 1).trim();
+	}
+	return null;
 };
 
 const rilisAktif = (
@@ -225,6 +301,45 @@ const tidakAktif = (): Response =>
 		404,
 	);
 
+const lihat = (env: Env, token: string): Promise<unknown> =>
+	env.DB.prepare(
+		"UPDATE tautan SET dilihat = dilihat + 1, terakhir_dilihat = datetime('now') WHERE token = ?",
+	)
+		.bind(token)
+		.run();
+
+const halamanPin = (t: BarisTautan, keadaan: "" | "salah" | "kunci"): Response =>
+	halaman(
+		t.nama,
+		`<h1>${esc(t.nama)}</h1><p>Masukkan PIN dari tim Serasa. Cukup sekali di HP ini.</p>` +
+			`<form method="post" action="/${esc(t.slug)}-${esc(t.token)}/_pin" style="display:flex;gap:8px;margin:18px 0">` +
+			`<input name="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autofocus aria-label="PIN" ` +
+			`style="font:600 20px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;padding:12px 14px;border:1px solid #d2d2d7;border-radius:12px;width:9em">` +
+			`<button style="font:inherit;font-weight:600;border:0;border-radius:980px;padding:0 20px;background:#0071e3;color:#fff">Buka</button></form>` +
+			(keadaan === "salah"
+				? '<p style="color:#b3261e">PIN salah. Coba lagi.</p>'
+				: keadaan === "kunci"
+					? '<p style="color:#b3261e">Terlalu banyak percobaan. Coba lagi 15 menit lagi, atau minta link baru ke tim Serasa.</p>'
+					: ""),
+		keadaan ? 403 : 401,
+	);
+
+// index.html viewport dipakai lagi di jalur link, jadi app.js diambil dari /_app/ (path mutlak).
+let viewportHtml: string | null = null;
+const halamanViewport = async (env: Env, url: URL): Promise<Response> => {
+	if (viewportHtml === null) {
+		const a = new URL(url.toString());
+		a.pathname = "/index.html";
+		a.search = "";
+		const r = await env.ASSETS.fetch(new Request(a.toString()));
+		if (!r.ok) return tidakAktif();
+		viewportHtml = (await r.text()).replace('src="app.js"', 'src="/_app/app.js"');
+	}
+	return new Response(viewportHtml, {
+		headers: { "content-type": "text/html; charset=utf-8", ...AMAN_KLIEN },
+	});
+};
+
 const layaniKlien = async (
 	req: Request,
 	env: Env,
@@ -242,14 +357,22 @@ const layaniKlien = async (
 		dalam.pathname = "/api/terbit/" + bagian.slice(1).join("/");
 		return layaniApi(req, env, mesin, dalam);
 	}
-	if (req.method !== "GET" && req.method !== "HEAD")
+	// PIN dikirim lewat POST dari halaman PIN; selain itu host ini cuma melayani baca.
+	const kirimPin = req.method === "POST" && bagian.length === 2 && bagian[1] === "_pin";
+	if (!kirimPin && req.method !== "GET" && req.method !== "HEAD")
 		return new Response("Metode tidak didukung", { status: 405, headers: AMAN_KLIEN });
 	if (bagian.length === 0)
 		return halaman(
 			"Serasa",
-			"<h1>Halaman klien Serasa</h1><p>Buka halaman proyek Anda lewat link yang dikirim tim Serasa.</p>",
+			"<h1>Halaman Serasa</h1><p>Buka halaman proyek Anda lewat link yang dikirim tim Serasa.</p>",
 		);
 	if (bagian[0] === "_klien") return env.ASSETS.fetch(req); // kode tampilan klien (tanpa data proyek)
+	if (bagian[0] === "_app") {
+		// kode viewport (app.js). Bukan rahasia: yang dijaga datanya, bukan tampilannya.
+		const a = new URL(url.toString());
+		a.pathname = "/" + bagian.slice(1).join("/");
+		return env.ASSETS.fetch(new Request(a.toString(), req));
+	}
 	const token = bagian[0].slice(bagian[0].lastIndexOf("-") + 1);
 	if (!TOKEN.test(token)) return tidakAktif();
 	const t = await cariTautan(env, token);
@@ -259,34 +382,82 @@ const layaniKlien = async (
 			`${url.origin}/${t.slug}-${t.token}${bagian.length > 1 ? "/" + bagian.slice(1).join("/") : ""}`,
 			301,
 		);
-	const r = await rilisAktif(env, t.proyek_id, t.modul);
+	const peran = perann(t.peran);
+	const awal = `/${t.slug}-${t.token}`;
 
-	if (bagian.length === 1) {
-		ctx.waitUntil(
-			env.DB.prepare(
-				"UPDATE tautan SET dilihat = dilihat + 1, terakhir_dilihat = datetime('now') WHERE token = ?",
-			)
-				.bind(token)
-				.run(),
-		);
-		if (!r)
-			return halaman(
-				t.nama,
-				`<h1>${esc(t.nama)}</h1><p>Analisis lingkungan sedang disiapkan tim Serasa.</p>`,
+	// Gerbang PIN, mati kecuali diminta waktu link dibuat. Sekali benar, perangkat ini dapat
+	// kuki 60 hari, jadi mandor cukup mengetik sekali. Salah 10 kali: link dikunci 15 menit.
+	const kuki = t.pin_hash ? await pinKuki(t.token, t.pin_hash) : null;
+	const lolos = !t.pin_hash || kukiDari(req, namaKuki(t.token)) === kuki;
+	if (kirimPin) {
+		if (!t.pin_hash) return Response.redirect(`${url.origin}${awal}/`, 303);
+		const terkunci = t.pin_blokir && Date.parse(t.pin_blokir) > Date.now();
+		if (terkunci) return halamanPin(t, "kunci");
+		const isi = await req.formData().catch(() => null);
+		const dikirim = isi?.get("pin"); // FormDataEntryValue: bisa File kalau dikirim aneh
+		const pin = typeof dikirim === "string" ? dikirim : "";
+		if (PIN_OK.test(pin) && (await pinSidik(t.token, pin)) === t.pin_hash) {
+			await env.DB.prepare("UPDATE tautan SET pin_gagal = 0, pin_blokir = NULL WHERE token = ?")
+				.bind(t.token)
+				.run();
+			const h = new Headers({ location: `${url.origin}${awal}/`, ...AMAN_KLIEN });
+			h.append(
+				"set-cookie",
+				`${namaKuki(t.token)}=${kuki}; Path=${awal}; Max-Age=${KUKI_UMUR}; HttpOnly; Secure; SameSite=Lax`,
 			);
-		return halaman(
-			`${t.nama} · Analisis lingkungan`,
-			`<h1>${esc(t.nama)}</h1><p>Analisis lingkungan${r.label ? ` · ${esc(r.label)}` : ""}</p><div id="env" data-sumber="./${esc(t.slug)}-${esc(t.token)}/data/"></div><script src="/_klien/env.js" defer></script>`,
-		);
+			return new Response(null, { status: 303, headers: h });
+		}
+		const n = (t.pin_gagal ?? 0) + 1;
+		await env.DB.prepare(
+			"UPDATE tautan SET pin_gagal = ?, pin_blokir = CASE WHEN ? >= 10 THEN datetime('now', '+15 minutes') ELSE pin_blokir END WHERE token = ?",
+		)
+			.bind(n, n, t.token)
+			.run();
+		return halamanPin(t, n >= 10 ? "kunci" : "salah");
 	}
-	if (bagian[1] !== "data" || !r) return tidakAktif();
-	const berkas = bagian.slice(2).join("/");
-	if (!BERKAS_AMAN.test(berkas) || berkas.includes("..")) return tidakAktif();
-	const obj = await env.BERKAS.get(`proyek/${t.proyek_id}/rilis/${r.id}/${berkas}`);
-	if (!obj) return tidakAktif();
-	return new Response(obj.body, {
-		headers: { "content-type": tipeBerkas(berkas), etag: obj.httpEtag, ...AMAN_KLIEN },
-	});
+	if (!lolos) return halamanPin(t, "");
+
+	// Peran klien: halaman analisis lingkungan seperti semula, dari rilis modul env.
+	if (peran === "klien") {
+		const r = await rilisAktif(env, t.proyek_id, t.modul);
+		if (bagian.length === 1) {
+			ctx.waitUntil(lihat(env, token));
+			if (!r)
+				return halaman(
+					t.nama,
+					`<h1>${esc(t.nama)}</h1><p>Analisis lingkungan sedang disiapkan tim Serasa.</p>`,
+				);
+			return halaman(
+				`${t.nama} · Analisis lingkungan`,
+				`<h1>${esc(t.nama)}</h1><p>Analisis lingkungan${r.label ? ` · ${esc(r.label)}` : ""}</p><div id="env" data-sumber="/${esc(t.slug)}-${esc(t.token)}/data/"></div><script src="/_klien/env.js" defer></script>`,
+			);
+		}
+		if (bagian[1] !== "data" || !r) return tidakAktif();
+		const berkas = bagian.slice(2).join("/");
+		if (!BERKAS_AMAN.test(berkas) || berkas.includes("..")) return tidakAktif();
+		if (!bolehBerkas(peran, berkas)) return tidakAktif();
+		const obj = await env.BERKAS.get(`proyek/${t.proyek_id}/rilis/${r.id}/${berkas}`);
+		if (!obj) return tidakAktif();
+		return new Response(obj.body, {
+			headers: { "content-type": tipeBerkas(berkas), etag: obj.httpEtag, ...AMAN_KLIEN },
+		});
+	}
+
+	// Peran lapangan: viewport lima mode tanpa harga, datanya dari rilis modul viewport.
+	if (bagian.length === 1) {
+		ctx.waitUntil(lihat(env, token));
+		// app.js dan data dipanggil dengan path relatif, jadi alamatnya harus berakhir garis miring
+		if (!url.pathname.endsWith("/")) return Response.redirect(`${url.origin}${awal}/`, 302);
+		return halamanViewport(env, url);
+	}
+	if (bagian[1] !== "data") return tidakAktif();
+	const sisa = bagian.slice(2);
+	if (sisa.length === 1 && sisa[0] === "proyek.json")
+		return daftarProyek(env, { slug: t.slug, peran });
+	if (sisa.length !== 2 || sisa[0] !== t.slug) return tidakAktif();
+	if (!bolehBerkas(peran, sisa[1]))
+		return json({ galat: "peran ini tidak boleh membuka berkas itu" }, 403);
+	return berkasViewport(env, t.slug, sisa[1], peran);
 };
 
 /* ---------- os.serasa.cloud: API tim ---------- */
@@ -351,34 +522,57 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 		if (!p) return json({ galat: "proyek tidak ada" }, 404);
 		if (m === "GET") {
 			const r = await env.DB.prepare(
-				"SELECT token, modul, label, dibuat_oleh, dibuat, kedaluwarsa, dicabut, dilihat, terakhir_dilihat FROM tautan WHERE proyek_id = ? ORDER BY dibuat DESC",
+				"SELECT token, modul, peran, label, pin_hash, dibuat_oleh, dibuat, kedaluwarsa, dicabut, dilihat, terakhir_dilihat FROM tautan WHERE proyek_id = ? ORDER BY dibuat DESC",
 			)
 				.bind(p.id)
-				.all<{ token: string }>();
+				.all<{ token: string; pin_hash: string | null }>();
 			return json(
-				r.results.map((x) => ({ ...x, url: `https://${env.HOST_KLIEN}/${p.slug}-${x.token}` })),
+				r.results.map(({ pin_hash, ...x }) => ({
+					...x,
+					pin: !!pin_hash,
+					url: `https://${env.HOST_KLIEN}/${p.slug}-${x.token}`,
+				})),
 			);
 		}
 		if (m === "POST") {
-			if (siapa.jenis !== "orang")
-				return json({ galat: "link klien hanya dibuat oleh orang" }, 403);
-			const isi = (await ambilJson<{ label?: string; kedaluwarsa?: string }>(req)) ?? {};
+			if (siapa.jenis !== "orang") return json({ galat: "link hanya dibuat oleh orang" }, 403);
+			const isi =
+				(await ambilJson<{
+					label?: string;
+					kedaluwarsa?: string;
+					peran?: string;
+					pin?: string;
+				}>(req)) ?? {};
 			if (isi.kedaluwarsa && Number.isNaN(Date.parse(isi.kedaluwarsa)))
 				return json({ galat: "tanggal kedaluwarsa salah" }, 400);
+			if (isi.peran && !(PERAN as readonly string[]).includes(isi.peran))
+				return json({ galat: `peran harus ${PERAN.join(" atau ")}` }, 400);
+			const peran = perann(isi.peran);
+			if (isi.pin && !PIN_OK.test(isi.pin))
+				return json({ galat: "PIN harus 4 sampai 8 angka" }, 400);
 			const token = buatToken();
+			// klien melihat rilis env lewat halaman klien; lapangan melihat viewport
+			const modul = peran === "klien" ? "env" : "viewport";
 			await env.DB.prepare(
-				"INSERT INTO tautan (token, proyek_id, modul, label, dibuat_oleh, kedaluwarsa) VALUES (?, ?, 'env', ?, ?, ?)",
+				"INSERT INTO tautan (token, proyek_id, modul, peran, label, pin_hash, dibuat_oleh, kedaluwarsa) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 			)
 				.bind(
 					token,
 					p.id,
+					modul,
+					peran,
 					(isi.label ?? "").slice(0, 80) || null,
+					isi.pin ? await pinSidik(token, isi.pin) : null,
 					siapa.akun,
 					isi.kedaluwarsa ?? null,
 				)
 				.run();
-			await catat(env, siapa.akun, "tautan.buat", p.id, { label: isi.label ?? null });
-			return json({ token, url: `https://${env.HOST_KLIEN}/${p.slug}-${token}` }, 201);
+			await catat(env, siapa.akun, "tautan.buat", p.id, {
+				peran,
+				label: isi.label ?? null,
+				pin: !!isi.pin,
+			});
+			return json({ token, peran, url: `https://${env.HOST_KLIEN}/${p.slug}-${token}` }, 201);
 		}
 	}
 	if (m === "POST" && b[0] === "tautan" && b[2] === "cabut" && b.length === 3) {
@@ -500,22 +694,28 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 /* ---------- data viewport (os.serasa.cloud/data/...) ---------- */
 // Halaman depan: daftar proyek dari D1. Angka dan status tiap modul datang dari penerbit (ringkas),
 // jadi Worker tidak perlu tahu isi tiap modul.
-const daftarProyek = async (env: Env): Promise<Response> => {
+const daftarProyek = async (
+	env: Env,
+	opsi: { slug?: string; peran?: Peran } = {},
+): Promise<Response> => {
 	const r = await env.DB.prepare(
 		`SELECT p.id, p.kode, p.nama, p.slug, p.cfg, p.ringkas, p.dibuat, p.diubah,
 		        (SELECT group_concat(modul) FROM rilis WHERE proyek_id = p.id AND aktif = 1 AND dihapus = 0) modul
-		 FROM proyek p ORDER BY p.nama`,
-	).all<{
-		id: string;
-		kode: string | null;
-		nama: string;
-		slug: string;
-		cfg: string | null;
-		ringkas: string | null;
-		dibuat: string;
-		diubah: string | null;
-		modul: string | null;
-	}>();
+		 FROM proyek p ${opsi.slug ? "WHERE p.slug = ?1" : ""} ORDER BY p.nama`,
+	)
+		.bind(...(opsi.slug ? [opsi.slug] : []))
+		.all<{
+			id: string;
+			kode: string | null;
+			nama: string;
+			slug: string;
+			cfg: string | null;
+			ringkas: string | null;
+			dibuat: string;
+			diubah: string | null;
+			modul: string | null;
+		}>();
+	const tanpa = opsi.peran === "lapangan" || opsi.peran === "klien";
 	// kolom cfg dan ringkas berisi teks JSON; isinya sendiri sudah berupa objek
 	const urai = (t: unknown): Record<string, unknown> => {
 		try {
@@ -528,7 +728,7 @@ const daftarProyek = async (env: Env): Promise<Response> => {
 	const KOSONG = { s: "belum" };
 	const proyek = r.results.map((p) => {
 		const mod = (p.modul ?? "").split(",").filter(Boolean);
-		const ringkas = urai(p.ringkas);
+		const ringkas = tanpa ? tanpaHarga(urai(p.ringkas)) : urai(p.ringkas);
 		const siap = urai(ringkas.siap);
 		return {
 			jenis: "",
@@ -542,7 +742,7 @@ const daftarProyek = async (env: Env): Promise<Response> => {
 			buka: mod.includes("viewport"),
 			cfg: urai(p.cfg),
 			siap: {
-				rab: KOSONG,
+				...(tanpa ? {} : { rab: KOSONG }),
 				env: KOSONG,
 				struktur: KOSONG,
 				gambar: KOSONG,
@@ -554,12 +754,18 @@ const daftarProyek = async (env: Env): Promise<Response> => {
 	return json({
 		tgl: new Date().toISOString().slice(0, 19).replace("T", " "),
 		detik: 0,
+		...(tanpa ? { tanpaHarga: true } : {}),
 		proyek,
 		perhatian: [],
 	});
 };
 
-const berkasViewport = async (env: Env, slug: string, berkas: string): Promise<Response> => {
+const berkasViewport = async (
+	env: Env,
+	slug: string,
+	berkas: string,
+	peran?: Peran,
+): Promise<Response> => {
 	if (!BERKAS_AMAN.test(berkas) || berkas.includes(".."))
 		return json({ galat: "nama berkas salah" }, 400);
 	const p = await env.DB.prepare("SELECT id FROM proyek WHERE slug = ?")
@@ -570,14 +776,55 @@ const berkasViewport = async (env: Env, slug: string, berkas: string): Promise<R
 	if (!r) return json({ galat: "proyek ini belum diterbitkan" }, 404);
 	const o = await env.BERKAS.get(`proyek/${p.id}/rilis/${r.id}/${berkas}`);
 	if (!o) return json({ galat: "berkas tidak ada di rilis ini" }, 404);
-	return new Response(o.body, {
-		headers: {
-			"content-type": tipeBerkas(berkas),
-			"cache-control": "private, max-age=60",
-			etag: o.httpEtag,
-		},
-	});
+	const kepala = {
+		"content-type": tipeBerkas(berkas),
+		"cache-control": "private, max-age=60",
+		etag: o.httpEtag,
+	};
+	if (peran === "lapangan" && berkas.endsWith(".json"))
+		return new Response(bersihHarga(berkas, await o.text()), { headers: kepala });
+	return new Response(o.body, { headers: kepala });
 };
+
+/* ---------- halaman link (os.serasa.cloud/tautan) ---------- */
+// Tim bikin link di sini; lapangan dan klien cukup menerima linknya, tanpa login.
+const halamanTautan = (): Response =>
+	new Response(
+		`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Link proyek</title>
+<style>body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f5f7;color:#1d1d1f}main{max-width:720px;margin:0 auto;padding:40px 24px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}p{color:#6e6e73}label{display:block;font-size:13px;color:#6e6e73;margin:12px 0 4px}select,input{font:inherit;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d2d2d7;border-radius:12px;background:#fff}button{font:inherit;font-weight:600;border:0;border-radius:980px;padding:10px 18px;background:#0071e3;color:#fff;cursor:pointer;margin-top:16px}button.kcl{background:#e8e8ed;color:#1d1d1f;padding:6px 14px;margin:0;font-size:14px}code{display:block;word-break:break-all;background:#fff;border:1px solid #d2d2d7;border-radius:12px;padding:14px;margin:12px 0 8px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border:1px solid #d2d2d7;border-radius:12px;overflow:hidden}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #f0f0f3;vertical-align:top}th{color:#6e6e73;font-weight:600}tr:last-child td{border-bottom:0}.cbt{color:#b3261e}.sem{display:none}</style></head>
+<body><main><h1>Link proyek</h1>
+<p>Lapangan dan klien tidak perlu login: mereka cukup dikirimi link ini. Link lapangan tidak memuat harga sama sekali; angkanya dibuang di server, bukan cuma disembunyikan.</p>
+<label for="p">Proyek</label><select id="p"></select>
+<label for="r">Untuk siapa</label><select id="r"><option value="lapangan">Lapangan &mdash; mandor dan tukang: pekerjaan, spek, volume, gambar, tahap, model 3D</option><option value="klien">Klien &mdash; analisis lingkungan dan model 3D</option></select>
+<label for="l">Catatan (buat lu sendiri, boleh kosong)</label><input id="l" maxlength="80" placeholder="mandor Andara">
+<label for="pin">PIN 4&ndash;8 angka (boleh kosong, kalau diisi ditanya sekali per HP)</label><input id="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="kosong = langsung terbuka">
+<p><button id="buat">Buat link</button></p>
+<div id="hasil" class="sem"><code id="url"></code><button class="kcl" id="salin">Salin</button></div>
+<h2>Link yang sudah ada</h2><div id="daftar"><p>Memuat…</p></div>
+<script>
+const $=i=>document.getElementById(i),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let proyek=[];
+const muat=async()=>{proyek=await(await fetch('/api/proyek')).json();
+ $('p').innerHTML=proyek.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nama)+(x.kode?' ('+esc(x.kode)+')':'')+'</option>').join('');
+ if(proyek.length)await daftar()};
+const daftar=async()=>{const id=$('p').value;if(!id)return;
+ const t=await(await fetch('/api/proyek/'+encodeURIComponent(id)+'/tautan')).json();
+ $('daftar').innerHTML=t.length?'<table><thead><tr><th>Untuk</th><th>Link</th><th>Dibuka</th><th></th></tr></thead><tbody>'+t.map(x=>'<tr><td>'+esc(x.peran||'klien')+(x.pin?' · PIN':'')+(x.label?'<br><span style="color:#6e6e73">'+esc(x.label)+'</span>':'')+'</td><td style="word-break:break-all">'+(x.dicabut?'<span class="cbt">dicabut</span>':'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a>')+'</td><td>'+x.dilihat+'&times;</td><td>'+(x.dicabut?'':'<button class="kcl" data-c="'+esc(x.token)+'">Cabut</button>')+'</td></tr>').join('')+'</tbody></table>':'<p>Belum ada link buat proyek ini.</p>';
+ for(const b of $('daftar').querySelectorAll('[data-c]'))b.onclick=async()=>{if(!confirm('Cabut link ini? Yang sudah pegang link nggak bisa buka lagi.'))return;
+  b.disabled=true;await fetch('/api/tautan/'+b.dataset.c+'/cabut',{method:'POST'});await daftar()}};
+$('p').onchange=daftar;
+$('buat').onclick=async()=>{const b=$('buat');b.disabled=true;b.textContent='Membuat…';
+ try{const r=await fetch('/api/proyek/'+encodeURIComponent($('p').value)+'/tautan',{method:'POST',headers:{'content-type':'application/json'},
+   body:JSON.stringify({peran:$('r').value,label:$('l').value||undefined,pin:$('pin').value||undefined})});
+  const j=await r.json();if(!j.url)throw new Error(j.galat||'gagal');
+  $('url').textContent=j.url;$('hasil').style.display='block';$('pin').value='';$('l').value='';await daftar()}
+ catch(e){alert('Gagal: '+e.message)}
+ b.disabled=false;b.textContent='Buat link'};
+$('salin').onclick=()=>navigator.clipboard.writeText($('url').textContent).then(()=>{$('salin').textContent='Tersalin'});
+muat().catch(e=>{$('daftar').innerHTML='<p>Gagal memuat: '+esc(e.message)+'</p>'});
+</script></main></body></html>`,
+		{ headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+	);
 
 /* ---------- halaman token (os.serasa.cloud/sambung) ---------- */
 const halamanSambung = (): Response =>
@@ -616,6 +863,7 @@ const layaniOs = async (req: Request, env: Env, url: URL): Promise<Response> => 
 		return layaniApi(req, env, siapa, url);
 	if (siapa.jenis !== "orang") return new Response("Khusus orang", { status: 403 });
 	if (url.pathname === "/sambung") return halamanSambung();
+	if (url.pathname === "/tautan") return halamanTautan();
 	if (url.pathname === "/data/proyek.json") return daftarProyek(env);
 	if (url.pathname.startsWith("/data/")) {
 		const bagian = url.pathname.slice(6).split("/");

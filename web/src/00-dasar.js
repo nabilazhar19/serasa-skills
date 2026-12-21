@@ -3,9 +3,12 @@ const $=(s,a=document)=>a.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=(n,d=2)=>(+n).toLocaleString('id-ID',{maximumFractionDigits:d});
 const fx=(n,d=2)=>(+n).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
-const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
-const rpj=n=>Math.abs(n)>=1e9?`Rp${nf(n/1e9,2)} miliar`:Math.abs(n)>=1e6?`Rp${nf(n/1e6,1)} juta`:rp(n);
-const jt=(n,d=1)=>nf(n/1e6,d);
+// TH: tampilan tanpa harga (link lapangan). Datanya memang tidak dikirim, jadi angka uang
+// apa pun jadi strip, bukan RpNaN.
+let TH=0;const th=()=>TH;
+const rp=n=>Number.isFinite(+n)?'Rp'+Math.round(n).toLocaleString('id-ID'):'—';
+const rpj=n=>!Number.isFinite(+n)?'—':Math.abs(n)>=1e9?`Rp${nf(n/1e9,2)} miliar`:Math.abs(n)>=1e6?`Rp${nf(n/1e6,1)} juta`:rp(n);
+const jt=(n,d=1)=>Number.isFinite(+n)?nf(n/1e6,d):'—';
 const peil=m=>(m<-.0005?'−':m<.0005?'±':'+')+fx(Math.abs(m),3);
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const tgl=s=>{if(!s)return'';const[y,m,d]=s.split('-');return`${+d} ${BLN[m-1]} ${y}`};
@@ -33,10 +36,14 @@ const IK={
 const TAB={
  proyek:[['ringkas','Ringkas'],['putus','Keputusan'],['gambar','Gambar'],['bentrok','Bentrok'],['tim','Tim']],
  rab:[['rincian','Rincian'],['rekap','Rekap'],['volume','Volume'],['harga','Harga'],['audit','Audit'],['bentrok','Bentrok']],
+ // tanpa harga: Rekap, Harga, dan Audit isinya uang semua, jadi tidak ditampilkan
+
  env:[['matahari','Matahari'],['permukaan','Permukaan'],['ruang','Ruang'],['cahaya','Cahaya'],['angin','Angin'],['energi','Energi'],['bentrok','Bentrok']],
  struktur:[['model','Model'],['beban','Beban'],['gaya','Gaya'],['cek','Cek'],['besi','Besi'],['bentrok','Bentrok']],
  konstruksi:[['tahap','Tahap'],['gambar','Gambar'],['letak','Letak'],['periksa','Periksa'],['material','Material'],['bentrok','Bentrok']]};
 const MODE=[['proyek','Proyek'],['rab','RAB'],['env','Env'],['struktur','Struktur'],['konstruksi','Konstruksi']];
+const pasangTanpaHarga=()=>{TH=1;TAB.rab=[['rincian','Pekerjaan'],['volume','Volume'],['bentrok','Bentrok']];
+ if(!TAB.rab.some(([k])=>k===S.tab.rab))S.tab.rab='rincian'};
 // Konfigurasi tiap proyek (bangunan, as, ruang, potongan, berkas yang ada) datang dari data/proyek.json,
 // diisi penerbit di komputer kantor. Kosong = proyek belum pernah diterbitkan.
 const PROY={};

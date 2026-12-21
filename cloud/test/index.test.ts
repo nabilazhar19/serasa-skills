@@ -2,10 +2,21 @@ import { createExecutionContext, env as envAsli, waitOnExecutionContext } from "
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import skema from "../migrations/0001_awal.sql?raw";
 import skema2 from "../migrations/0002_viewport.sql?raw";
+import skema3 from "../migrations/0003_peran.sql?raw";
 import worker, { buatSlug, buatToken } from "../src/index.ts";
 
 const AUD = "aud-uji-serasa";
-const env = { ...envAsli, ACCESS_AUD: AUD } as unknown as Env;
+// ASSETS tidak tersedia di uji, jadi index.html viewport diganti yang ringkas;
+// yang diuji di sini penulisan ulang src="app.js" jadi /_app/app.js
+const ASSETS = {
+	fetch: async (r: Request) =>
+		new URL(r.url).pathname === "/index.html"
+			? new Response('<!doctype html><title>Serasa OS</title><script src="app.js"></script>', {
+					headers: { "content-type": "text/html" },
+				})
+			: new Response("aset uji", { status: 404 }),
+};
+const env = { ...envAsli, ACCESS_AUD: AUD, ASSETS } as unknown as Env;
 const OS = "https://os.serasa.cloud";
 const KLIEN = "https://klien.serasa.cloud";
 
@@ -55,7 +66,7 @@ const tanya = async (
 };
 
 beforeAll(async () => {
-	for (const q of [skema, skema2]
+	for (const q of [skema, skema2, skema3]
 		.join(";\n")
 		.replace(/--[^\n]*/g, "")
 		.split(";")
@@ -228,7 +239,7 @@ describe("terbit rilis lalu link klien", () => {
 		expect(r.headers.get("x-robots-tag")).toContain("noindex");
 		const h = await r.text();
 		expect(h).toContain("Andara House");
-		expect(h).toContain(`./andara-house-${token}/data/`);
+		expect(h).toContain(`/andara-house-${token}/data/`);
 		expect(await (await tanya(`${url}/data/project.json`)).text()).toBe('{"versi":1}');
 	});
 
@@ -446,5 +457,232 @@ describe("viewport di os.serasa.cloud", () => {
 				)
 			).status,
 		).toBe(403);
+	});
+});
+
+describe("link lapangan dan klien, tanpa login", () => {
+	const minta = async (url: string, init?: RequestInit) => {
+		const ctx = createExecutionContext();
+		const r = await worker.fetch(
+			new Request(url, init) as Request<unknown, IncomingRequestCfProperties>,
+			env,
+			ctx,
+		);
+		await waitOnExecutionContext(ctx);
+		return r;
+	};
+	const sebagaiOrang = async (url: string, init?: RequestInit) => {
+		const h = new Headers(init?.headers);
+		h.set("cf-access-jwt-assertion", await jwt({ email: "tim.serasa.architect@gmail.com" }));
+		return minta(url, { ...init, headers: h });
+	};
+	// RAB yang diterbitkan: ada harga satuan, total, upah, dan analisa harga
+	const RAB = {
+		total: 500_000_000,
+		baris: [
+			{
+				u: "Pasangan bata merah",
+				s: "bata merah 5x11x22, 1:4",
+				k: "A-DIN-01",
+				v: 120.5,
+				sat: "m2",
+				h: 185_000,
+				t: 22_292_500,
+				up: 9_000_000,
+				b: "IV",
+				e: [1, 2],
+			},
+		],
+		analisa: [{ k: "A-DIN-01", komp: [["bata merah", "bh", 70, 1200]] }],
+		rekap: { grand: 600_000_000, tambahan: [{ nama: "PPN", nilai: 55_000_000 }] },
+	};
+	let proyek = "";
+	let lap = "";
+	let kl = "";
+
+	it("terbit satu proyek dengan RAB berharga", async () => {
+		const tok = (await (
+			await sebagaiOrang(`${OS}/api/token`, {
+				method: "POST",
+				body: JSON.stringify({ nama: "sync lapangan" }),
+			})
+		).json()) as { token: string };
+		const naik = (berkas: string, isi: unknown) =>
+			minta(`${KLIEN}/_terbit/uji-lap/viewport/r-lap-1/${berkas}`, {
+				method: "PUT",
+				body: JSON.stringify(isi),
+				headers: { authorization: `Bearer ${tok.token}` },
+			});
+		expect((await naik("rab-rumah.json", RAB)).status).toBe(200);
+		expect(
+			(await naik("proyek.json", { gedung: { rumah: { batas: 700_000_000, luas: 90 } } })).status,
+		).toBe(200);
+		expect(
+			(await naik("konstruksi.json", { total: 5, tahap: [{ id: 1, n: "Pondasi", nilai: 9 }] }))
+				.status,
+		).toBe(200);
+		const tutup = await minta(`${KLIEN}/_terbit/uji-lap/viewport/r-lap-1/selesai`, {
+			method: "POST",
+			body: JSON.stringify({
+				nama: "Rumah Uji Lapangan",
+				kode: "9001",
+				berkas: ["rab-rumah.json", "proyek.json", "konstruksi.json"],
+				cfg: { ged: { rumah: "Rumah" } },
+				ringkas: { rab: { total: 500_000_000 }, siap: { rab: { s: "jalan" } } },
+			}),
+			headers: { authorization: `Bearer ${tok.token}` },
+		});
+		expect(tutup.status).toBe(200);
+		const daftar = (await (await sebagaiOrang(`${OS}/api/proyek`)).json()) as {
+			id: string;
+			nama: string;
+		}[];
+		proyek = daftar.find((x) => x.nama === "Rumah Uji Lapangan")?.id ?? "";
+		expect(proyek).toBeTruthy();
+	});
+
+	it("orang membuat link lapangan dan klien; peran lain ditolak", async () => {
+		const buat = (isi: unknown) =>
+			sebagaiOrang(`${OS}/api/proyek/${proyek}/tautan`, {
+				method: "POST",
+				body: JSON.stringify(isi),
+			});
+		expect((await buat({ peran: "tim" })).status).toBe(400);
+		expect((await buat({ peran: "lapangan", pin: "12" })).status).toBe(400);
+		const a = await buat({ peran: "lapangan", label: "mandor" });
+		expect(a.status).toBe(201);
+		lap = ((await a.json()) as { url: string }).url;
+		const b = await buat({ peran: "klien" });
+		kl = ((await b.json()) as { url: string }).url;
+		expect(lap).toContain("rumah-uji-lapangan-");
+		// daftar tidak pernah menampilkan PIN-nya
+		const d = (await (await sebagaiOrang(`${OS}/api/proyek/${proyek}/tautan`)).json()) as {
+			peran: string;
+			pin: boolean;
+		}[];
+		expect(d.map((x) => x.peran).sort()).toEqual(["klien", "lapangan"]);
+		expect(JSON.stringify(d)).not.toContain("pin_hash");
+	});
+
+	it("link lapangan membuka viewport tanpa login", async () => {
+		expect((await minta(lap)).status).toBe(302); // dialihkan supaya app.js dapat path relatif
+		const r = await minta(`${lap}/`);
+		expect(r.status).toBe(200);
+		const h = await r.text();
+		expect(h).toContain('src="/_app/app.js"');
+		expect(r.headers.get("x-robots-tag")).toContain("noindex");
+	});
+
+	it("data lapangan sampai tanpa satu pun angka harga", async () => {
+		const slug =
+			lap
+				.split("/")
+				.pop()
+				?.replace(/-[A-Za-z0-9]{16}$/, "") ?? "";
+		const rab = (await (await minta(`${lap}/data/${slug}/rab-rumah.json`)).json()) as {
+			baris: Record<string, unknown>[];
+			analisa?: unknown;
+			rekap?: unknown;
+			total?: unknown;
+		};
+		// spek dan volume tetap ada: itu yang dipakai di lapangan
+		expect(rab.baris[0].s).toBe("bata merah 5x11x22, 1:4");
+		expect(rab.baris[0].v).toBe(120.5);
+		expect(rab.baris[0].sat).toBe("m2");
+		// harga satuan, total, upah, analisa, dan rekap tidak ikut
+		for (const k of ["h", "t", "up"]) expect(rab.baris[0]).not.toHaveProperty(k);
+		expect(rab).not.toHaveProperty("analisa");
+		expect(rab).not.toHaveProperty("rekap");
+		expect(rab).not.toHaveProperty("total");
+		expect(JSON.stringify(rab)).not.toContain("185000");
+		expect(JSON.stringify(rab)).not.toContain("22292500");
+
+		// batas biaya klien di kartu proyek ikut dibuang
+		const prj = (await (await minta(`${lap}/data/${slug}/proyek.json`)).json()) as {
+			gedung: { rumah: Record<string, unknown> };
+		};
+		expect(prj.gedung.rumah.luas).toBe(90);
+		expect(prj.gedung.rumah).not.toHaveProperty("batas");
+
+		// nilai tiap tahap konstruksi juga
+		const kon = (await (await minta(`${lap}/data/${slug}/konstruksi.json`)).json()) as {
+			tahap: Record<string, unknown>[];
+			total?: unknown;
+		};
+		expect(kon.tahap[0].n).toBe("Pondasi");
+		expect(kon.tahap[0]).not.toHaveProperty("nilai");
+		expect(kon).not.toHaveProperty("total");
+
+		// daftar proyek untuk link ini: cuma proyeknya sendiri, ditandai tanpa harga
+		const dp = (await (await minta(`${lap}/data/proyek.json`)).json()) as {
+			tanpaHarga: boolean;
+			proyek: { nama: string; rab?: unknown; siap: Record<string, unknown> }[];
+		};
+		expect(dp.tanpaHarga).toBe(true);
+		expect(dp.proyek).toHaveLength(1);
+		expect(dp.proyek[0].nama).toBe("Rumah Uji Lapangan");
+		expect(dp.proyek[0]).not.toHaveProperty("rab");
+		expect(dp.proyek[0].siap).not.toHaveProperty("rab");
+	});
+
+	it("berkas di luar daftar lapangan ditolak, bukan dikirim mentah", async () => {
+		const slug =
+			lap
+				.split("/")
+				.pop()
+				?.replace(/-[A-Za-z0-9]{16}$/, "") ?? "";
+		expect((await minta(`${lap}/data/${slug}/rahasia.json`)).status).toBe(403);
+		expect((await minta(`${lap}/data/proyek-lain/rab-rumah.json`)).status).toBe(404);
+	});
+
+	it("PIN: link terkunci sampai PIN benar, lalu perangkat itu diingat", async () => {
+		const r = await sebagaiOrang(`${OS}/api/proyek/${proyek}/tautan`, {
+			method: "POST",
+			body: JSON.stringify({ peran: "lapangan", pin: "4821" }),
+		});
+		const url = ((await r.json()) as { url: string }).url;
+		expect((await minta(`${url}/`)).status).toBe(401);
+		expect(await (await minta(`${url}/`)).text()).toContain("PIN");
+
+		const salah = await minta(`${url}/_pin`, {
+			method: "POST",
+			body: new URLSearchParams({ pin: "0000" }),
+		});
+		expect(salah.status).toBe(403);
+		expect(await salah.text()).toContain("PIN salah");
+
+		const benar = await minta(`${url}/_pin`, {
+			method: "POST",
+			body: new URLSearchParams({ pin: "4821" }),
+		});
+		expect(benar.status).toBe(303);
+		const kuki = benar.headers.get("set-cookie") ?? "";
+		expect(kuki).toContain("HttpOnly");
+		expect(kuki).toContain("Secure");
+		const bawa = await minta(`${url}/`, { headers: { cookie: kuki.split(";")[0] } });
+		expect(bawa.status).toBe(200);
+		// kuki link lain tidak dipakai ulang
+		expect((await minta(`${lap}/`, { headers: { cookie: kuki.split(";")[0] } })).status).toBe(200);
+	});
+
+	it("link klien tetap halaman env, bukan viewport", async () => {
+		const r = await minta(kl);
+		expect(r.status).toBe(200);
+		const h = await r.text();
+		expect(h).toContain("Analisis lingkungan");
+		expect(h).not.toContain("/_app/app.js");
+	});
+
+	it("link dicabut mati untuk dua-duanya", async () => {
+		const d = (await (await sebagaiOrang(`${OS}/api/proyek/${proyek}/tautan`)).json()) as {
+			token: string;
+			peran: string;
+		}[];
+		for (const x of d)
+			expect(
+				(await sebagaiOrang(`${OS}/api/tautan/${x.token}/cabut`, { method: "POST" })).status,
+			).toBe(200);
+		expect((await minta(`${lap}/`)).status).toBe(404);
+		expect((await minta(kl)).status).toBe(404);
 	});
 });
