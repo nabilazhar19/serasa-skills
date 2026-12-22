@@ -29,6 +29,8 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 |---|---|---|
 | `mulai <proyek>` | cek plugin dan model yang terbuka, audit folder, buat `_serasa/kartu.json`, tanya penanggung jawab dan target | status proyek dan satu langkah berikutnya |
 | `lanjut` | baca kartu dan `_serasa/titik-mulai.md`, lanjut dari langkah terakhir | sama |
+| `tahap` | `tahapan.py`: menilai 7 tahap perencanaan dari data proyek | posisi sekarang, butir yang belum lulus, dan satu pertanyaan atau langkah |
+| `harga` | `tanya.py harga`: volume model x harga AHS. Cuma jalan kalau diketik | perkiraan biaya, plus apa yang belum dihitung |
 | `status` | baca kartu saja | 8 baris: modul, angka utama, yang ditunggu |
 | `kode` | beri kode tipe ke elemen (coba dulu tanpa menulis, tulis setelah lu setuju) | daftar elemen yang belum berkode |
 | `sync` | `Serasa.sync`: model ke data proyek, RAB, dan besi | yang berubah, angka sebelum dan sesudah |
@@ -45,7 +47,7 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 1. **Buka.** Buat Project Claude untuk proyek itu, buka SKP-nya, ketik `mulai <proyek>`. Jawab pertanyaan penanggung jawab dan target biaya.
 2. **Kode.** `kode`, lalu `sync`. Sejak ini model, RAB, dan gambar memakai kode elemen yang sama.
 3. **Putaran kerja.** Ubah model di SketchUp, `sync`, `terbit`, lalu lihat hasilnya di os.serasa.cloud. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi.
-4. **Gerbang.** `cek` di akhir tiap tahap (G0 brief, G1 konsep, G2 skematik, G3 pengembangan, G4 DED).
+4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB.
 5. **Sebelum dibangun.** `selisih`, putuskan tiap baris, terapkan, `cek`, `rilis`.
 6. **Konstruksi.** Site manager membuka os.serasa.cloud di HP: tahap kerja, gambar per tahap, centang, catatan. Revisi diberi nomor R-001 dst.
 7. **Serah terima.** Rilis terakhir dikunci, link klien dicabut atau dibiarkan sesuai keputusan.
@@ -59,6 +61,7 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 | Audit folder, kartu, tanya data | jalan |
 | Kode tipe, sync, QA (plugin Serasa 0.5) | jalan; teruji penuh di RPC, di proyek lain baru perintah baca |
 | RAB (serasa-3drab 2.9), Env (serasa-env 1.0) | jalan |
+| Checklist 7 tahap (`tahapan.py`) dan hitungan tulangan (`tulangan.cjs`) | jalan di data uji sejak 22 Des; belum dipakai di proyek sungguhan. Tulangan pile cap, tiang, dan tangga belum dihitung skrip |
 | Struktur (serasa-strfast), Gambar (serasa-gambar 2.0) | jalan untuk rumah sederhana; lembar pola lantai, kamar mandi, kusen, MEP, BBS belum |
 | Viewport lima mode di os.serasa.cloud | jalan sejak 21 Des. Datanya dari `terbit`; dua rilis terakhir disimpan |
 | Viewport lokal (localhost 8765 dan 8766) | tidak dipakai lagi dan tidak ada di menu. Server lokalnya masih dipakai di balik layar untuk hitung RAB (push Sheet) dan menyiapkan analisis Env |

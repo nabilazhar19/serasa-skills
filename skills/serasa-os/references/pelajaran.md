@@ -24,7 +24,7 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Perbaikan model pernah dilaporkan beres padahal kabelnya masih melayang. Sebelum lapor, ambil screenshot SKP dari beberapa sisi dan cek semua objek sejenis, jangan cuma mengandalkan skrip.
 - Pernah bilang shaft tidak ada, padahal ada di DED P101–P102 dan ruangnya ada di model. Cek DED dan model sebelum bilang sesuatu tidak ada.
 - Posisi objek di dalam grup bersarang sempat salah terbaca, sehingga satu pipa yang menembus kolom lolos dari cek bentrok. Hitung posisi dengan transformasi semua induknya.
-- `clash_check` di plugin bawaannya cuma memeriksa `STR|ARS`. Isi `"clash_disiplin": "STR|ARS|MEP"` di bagian `qa` pada `serasa.json` supaya MEP ikut. Cek irisannya berhenti di 400 pasangan pertama tanpa peringatan, jadi hasil 0 di model besar belum tentu bersih.
+- `clash_check` di plugin bawaannya cuma memeriksa `STR|ARS`. Isi `"clash_disiplin": "STR|ARS|MEP"` di bagian `qa` pada `serasa.json` supaya MEP ikut. Cek irisannya berhenti di 400 pasangan pertama (`qa.clash_maks`), jadi hasil 0 di model besar belum tentu bersih. Laporan QA sekarang menulis `bentrok_cakupan`: disiplin yang diperiksa, elemen yang bukan solid, dan jumlah pasangan yang sempat dicek.
 
 ## RAB
 - Elemen tanpa kode tidak ikut dihitung, jadi RAB kelihatan lebih murah (uji: sepertiga tanpa kode, RAB turun 20%). Sync sekarang berhenti dengan `AWAS`.

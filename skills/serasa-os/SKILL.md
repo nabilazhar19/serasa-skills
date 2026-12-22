@@ -14,6 +14,8 @@ Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca ka
 | [references/aturan.md](references/aturan.md) | selalu, sebelum kerja apa pun |
 | [references/pelajaran.md](references/pelajaran.md) | sebelum menyentuh SketchUp, LayOut, model manual, atau Cloudflare |
 | [references/alur.md](references/alur.md) | menentukan tahap dan langkah berikutnya, termasuk proyek yang masuk di tengah atau sedang dibangun |
+| [references/tahapan.md](references/tahapan.md) | checklist 7 tahap perencanaan: masukan, hasil, syarat lulus, pertanyaan ke PA |
+| [references/studi-kasus.md](references/studi-kasus.md) | proyek masuk dengan bahan yang beda-beda, dari sudut pandang PA |
 | [references/gerbang.md](references/gerbang.md) | tier, gerbang G0–G4, QA wajib |
 | [references/peta-aset.md](references/peta-aset.md) | mencari template, standar, katalog, akun |
 | [references/data-proyek.md](references/data-proyek.md), [kolaborasi.md](references/kolaborasi.md), [skenario.md](references/skenario.md) | data `_serasa/`, kerja berdua, penjagaan tiap jalur |
@@ -24,7 +26,7 @@ Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca ka
 - Satu proyek dikerjakan di satu Project Claude miliknya. Di Project lain (misalnya setup Serasa OS) jangan mengerjakan proyek: siapkan `_serasa/titik-mulai.md` dan arahkan ke Project proyek itu.
 - Pekerjaan proyek dimulai hanya kalau pengguna bilang `mulai <proyek>` atau `lanjut`. Jawaban atas pertanyaan (folder, RAB, nama orang) bukan perintah mulai.
 - Awal sesi: `Serasa.status` lewat `eval_ruby` (plugin, MCP, Python, model yang terbuka). Model yang terbuka bukan proyek ini: minta pengguna membukanya.
-- Perintah pengguna: `mulai`, `lanjut`, `status`, `kode`, `sync`, `rab`, `struktur`, `env`, `gambar`, `selisih`, `cek`, `rilis`, `link klien`. Arti tiap perintah di `references/cara-pakai.md`.
+- Perintah pengguna: `mulai`, `lanjut`, `tahap`, `harga`, `status`, `kode`, `sync`, `rab`, `struktur`, `env`, `gambar`, `selisih`, `cek`, `rilis`, `link klien`. Arti tiap perintah di `references/cara-pakai.md`.
 - Tiap laporan diakhiri satu langkah berikutnya, bukan daftar pilihan.
 
 ## Selalu mulai dari kartu
@@ -57,6 +59,36 @@ Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [reference
 | DWG/PDF saja | Petakan layer, baca denah dan elevasi, bangun SKP sederhana berkode. RAB dari gambar tetap ditandai estimasi |
 | Bangunan lama / renovasi | Pisahkan elemen lama, dibongkar, dan baru lewat atribut sebelum menghitung apa pun |
 
+## Tujuh tahap perencanaan
+
+Arsitektur, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
+
+```bash
+python3 scripts/tahapan.py "<proyek>/_serasa" --mulai denah,skp,ded      # sekali waktu proyek masuk: bahan yang sudah ada
+python3 scripts/tahapan.py "<proyek>/_serasa"                            # posisi, yang belum lulus, satu langkah berikutnya
+python3 scripts/tahapan.py "<proyek>/_serasa" --lulus 1.9 --oleh Rani --bukti "12 ruang dicocokkan, 0 beda"
+```
+
+- Jalankan di awal sesi dan sesudah tiap sync. Pandu PA seperti mengisi formulir: satu pertanyaan atau satu langkah, lalu tampilkan hasil dan minta validasi. Jangan menyuruh PA memilih tahap.
+- Bukti ditulis dari yang benar-benar dicek. Keputusan PA ditandai atas nama orangnya setelah dia menjawab, tidak pernah atas nama AI.
+- Tahap berikutnya tidak bisa lulus sebelum tahap sebelumnya lulus. Kalau PA minta hasil dari tahap yang lebih jauh, kerjakan dan sebut bahwa hasilnya belum sah serta butir yang kurang.
+- Bahan yang sudah ada (DED, struktur, MEP, RAB lama) diaudit dan diintegrasikan ke 3D di tahapnya masing-masing.
+
+## Tulangan
+
+```bash
+python3 scripts/rangka_beton.py "<proyek>/_serasa"               # model -> rangka dan beban
+node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --pakai   # gaya -> tulangan
+```
+
+- Dijalankan dari repo, karena memakai mesin hitung `web/src/rangka.js` yang sama dengan tab Struktur.
+- DED belum ada: isi `_serasa/struktur_desain.json` berisi `bahan` (fc, fy, fys, selimut), `lokasi` (Ss, S1, situs), dan kalau ada `pondasi` serta `sondir`. Nilai yang belum diketahui ditanyakan ke PA. Ukuran kolom, balok, dan pelat dibaca dari model.
+- DED sudah ada: `struktur_ded.json` tetap dipakai, tulangannya jadi pembanding di laporan.
+- Hasil `_serasa/tulangan.json` memuat beban, sistem rangka, tulangan tiap tipe, rasio, kombinasi yang menentukan, dan pasal yang gagal. `--pakai` mengisi tulangan itu ke `struktur.json`.
+- Yang gagal: perbesar ukurannya di model (skrip memberi ukuran coba), sync, lalu hitung ulang dari `rangka_beton.py`, karena gaya ikut berubah. Jangan menghapus temuan supaya lulus.
+- Belum dihitung skrip: tulangan pile cap, tiang, tangga, diafragma. Hitung terpisah dan simpan (butir 2.7).
+- Uji: `node skills/serasa-os/tests/test_tulangan.cjs` dan `python3 skills/serasa-os/tests/test_tahapan.py`.
+
 ## Gerbang
 
 G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konstruksi · konstruksi. Aturan lolos tiap gerbang ada di `references/gerbang.md`. Kalau pengguna minta modul di luar urutan (misalnya RAB saja), kerjakan modul itu dan sebut apa yang belum ada, tanpa memaksa gerbang sebelumnya diulang.
@@ -66,7 +98,7 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konst
 | Mode | Skill | Masuk dari data proyek | Kembali ke data proyek |
 |---|---|---|---|
 | RAB | `serasa-3drab` | elemen, katalog tipe, AHS wilayah | `rab`, `besi`, baris asumsi |
-| Struktur | `serasa-strfast`; analisis rangka beton `scripts/rangka_beton.py` | elemen STR berkode, tabel tipe DED di `struktur_ded.json` | `struktur.json` (rangka, beban pelat dan dinding, panel pelat, pile cap) |
+| Struktur | `serasa-strfast`; analisis rangka beton `scripts/rangka_beton.py`, tulangan `scripts/tulangan.cjs` | elemen STR berkode, `struktur_ded.json` atau `struktur_desain.json` | `struktur.json` (rangka, beban, panel pelat, pile cap), `tulangan.json` |
 | Env | `serasa-env` | ruang, bukaan, material, lokasi | `env.json` |
 | Gambar | `serasa-gambar` | paket viewport, SKP, kop, as, ruang | file LayOut dan PDF, DWG lewat export LayOut |
 | Konstruksi | viewport (os.serasa.cloud) | tahap kerja, lembar, bentrok, biaya berjalan, supervisi | centang, catatan lapangan, revisi R-001 dst. |

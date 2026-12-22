@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""tahapan.py: checklist 7 tahap perencanaan. Menilai data proyek, menyebut posisi sekarang, dan satu langkah berikutnya.
+
+  tahapan.py <folder _serasa>                                   posisi, butir yang belum lulus, satu pertanyaan atau langkah
+  tahapan.py <folder> --mulai denah,skp,ded                     catat bahan yang sudah ada waktu proyek masuk (pilihan di bawah)
+  tahapan.py <folder> --lulus 1.3,1.4 --oleh Rani --bukti "..." tandai butir lulus; --bukti berisi apa yang dicek dan hasilnya
+  tahapan.py <folder> --gagal 3.5 --oleh AI --bukti "..."       catat temuan yang belum beres
+  tahapan.py <folder> --tidak-perlu 2.6 --oleh Rani --bukti "alasan"
+  tahapan.py <folder> --semua                                   seluruh checklist
+  tahapan.py --dokumen                                          cetak references/tahapan.md
+
+Bahan: denah, skp, dwg, ded, struktur, mep, rab, bangun (sedang atau sudah dibangun), renovasi. Boleh kosong: --mulai ""
+
+Aturan: butir "otomatis" dinilai dari data, tidak bisa ditandai tangan. Butir tidak bisa ditandai lulus selama tahap sebelumnya
+belum lulus. Kalau elemen disiplin yang dipakai butir itu berubah di model, butirnya minta dicek ulang.
+"""
+import argparse, datetime, hashlib, json, os, re, sys
+
+BAHAN = ("denah", "skp", "dwg", "ded", "struktur", "mep", "rab", "bangun", "renovasi")
+STR_RX = re.compile(r"^(K\d|K-|B\d|B-|BL-|RB-|SL-|PL-|TG-|PD-|BP)")
+SISTEM = {"air-bersih": "air bersih", "air-bekas": "air bekas", "air-kotor": "air kotor", "air-hujan": "air hujan", "vent": "vent", "kabel-stop": "kabel stopkontak", "kabel-lampu": "kabel lampu", "titik": "titik listrik"}
+
+# ---------------------------------------------------------------- definisi
+# butir: (id, jenis, judul, syarat lulus, pertanyaan ke PA | langkah AI, opsi)
+#   jenis: otomatis = dinilai skrip · ai = dikerjakan dan dibuktikan AI · pa = keputusan PA/arsitek
+#   opsi: bila = cuma ada kalau bahan itu ada; tanpa = cuma ada kalau bahan itu tidak ada; lewat = boleh "tidak perlu"
+TAHAP = [
+ (1, "Validasi denah dan 3D arsitektur", "SKP arsitektur dan denah", "model ARS berkode, daftar beda denah dan 3D sudah nol", "ARS", [
+  ("1.1", "pa", "Data dasar proyek", "lokasi, fungsi, jumlah lantai, penanggung jawab, dan target biaya tercatat di kartu", "Lokasinya di mana, berapa lantai, dan siapa penanggung jawab tiap bagiannya?", {}),
+  ("1.2", "ai", "Model 3D dibuat dari bahan yang ada", "semua lantai di denah atau brief sudah jadi model berkode", "Bangun model sederhana berkode dari denah. Ukuran yang tidak tertulis ditanyakan, jangan diukur dari gambar.", {"tanpa": "skp"}),
+  ("1.3", "ai", "Denah per lantai diambil dari 3D", "tiap lantai punya denah dari model dan PA mengenali semua ruangnya", "Potong model per lantai jadi denah, tunjukkan ke PA.", {"tanpa": "denah"}),
+  ("1.4", "ai", "DWG dibaca per layer", "layer dinding, kusen, dan as sudah dipetakan; skala dicek ke satu ukuran tertulis", "Petakan layer DWG dan cek skalanya.", {"bila": "dwg"}),
+  ("1.5", "ai", "DED lama dibandingkan dengan 3D", "tiap beda DED dan 3D tercatat beserta mana yang dipakai", "Audit DED per lembar terhadap model. DED jadi pembanding, bukan sumber.", {"bila": "ded"}),
+  ("1.6", "ai", "Bagian yang sudah dibangun dicatat", "elemen yang sudah jadi diberi fase eksisting dan ukurannya dikunci", "Tanya bagian mana yang sudah jadi di lapangan, lalu tandai di model.", {"bila": "bangun"}),
+  ("1.7", "ai", "Elemen lama, bongkar, dan baru dipisah", "semua elemen punya atribut fase", "Beri fase eksisting, bongkar, atau baru ke tiap elemen.", {"bila": "renovasi"}),
+  ("1.8", "otomatis", "Semua elemen berkode", "0 elemen tanpa kode dan 0 kode ganda di QA", "Jalankan `kode`, `sync`, lalu `cek`.", {}),
+  ("1.9", "ai", "Denah dan 3D cocok", "ruang, ukuran, bukaan, dan tangga di denah sama dengan model; beda = 0 atau sudah diputuskan", "Bandingkan denah dan model per ruang, tanyakan tiap beda.", {}),
+  ("1.10", "ai", "As, level, tangga, dan tinggi bebas", "as dan level dikunci; injakan tangga nyaman (2R+T 60-65 cm, tanjakan maks 18 cm); tinggi bebas minimal 2,0 m", "Cek as, level, dan tangga di model.", {}),
+  ("1.11", "ai", "Tebal dinding dan kolom rata", "tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol", "Hitung susunan lapisan dinding per lantai dari lebar kolom.", {}),
+  ("1.12", "pa", "Arsitektur dikunci", "PA menyatakan denah dan 3D ini yang dipakai", "Denah dan 3D ini sudah final buat lanjut ke struktur?", {}),
+ ]),
+ (2, "Struktur", "model ARS yang sudah lulus, mutu bahan, lokasi, data tanah", "model STR, struktur.json, tulangan.json", "STR", [
+  ("2.1", "ai", "Struktur lama diaudit", "tiap beda antara struktur lama, model, dan hitungan baru tercatat", "Baca tabel tipe dan denah struktur lama ke struktur_ded.json, bandingkan dengan hitungan.", {"bila": "struktur"}),
+  ("2.2", "otomatis", "Data hitungan lengkap", "mutu beton, mutu besi, selimut, Ss, S1, dan kelas tanah terisi", "Mutu beton dan besinya berapa, dan ada laporan tanah atau sondir?", {}),
+  ("2.3", "otomatis", "Rangka lengkap di model", "pondasi, sloof, kolom, balok, dan pelat ada di model", "Susun kolom di titik yang tertutup dinding, balok mengikuti bentang, sampai pondasi.", {}),
+  ("2.4", "otomatis", "Rangka tersambung", "struktur.json cocok dengan model sekarang dan tidak ada elemen lepas", "Jalankan rangka_beton.py, sambungkan elemen yang lepas.", {}),
+  ("2.5", "otomatis", "Kekuatan dan tulangan", "tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus", "Jalankan tulangan.cjs. Yang gagal diperbesar atau diberi balok/kolom tambahan, lalu ulangi.", {"kecuali": True}),
+  ("2.6", "ai", "Rangka atap", "rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas", "Modelkan rangka atap dan tumpuannya.", {"lewat": True}),
+  ("2.7", "ai", "Pondasi, tangga, dan bagian di luar skrip", "tulangan pile cap atau pondasi telapak, tiang, dan tangga dihitung; hitungannya disimpan", "Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya.", {}),
+  ("2.8", "ai", "Struktur cocok dengan arsitektur", "tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas", "Cek struktur terhadap bukaan dan ruang di 3D.", {}),
+ ]),
+ (3, "MEP", "model ARS dan STR yang sudah lulus, titik yang diinginkan arsitek", "model MEP dengan sistem dan diameter", "MEP", [
+  ("3.1", "pa", "Titik dan kebutuhan", "posisi sanitair, lampu, saklar, stopkontak, AC, pompa, toren, dan shaft disetujui", "Titik lampu, stopkontak, AC, dan sanitairnya sudah sesuai mau lu? Shaft-nya di mana?", {}),
+  ("3.2", "ai", "MEP lama diaudit", "tiap beda antara MEP lama, kebutuhan, dan model tercatat", "Bandingkan titik dan ukuran di gambar lama dengan kebutuhan bangunan.", {"bila": "mep"}),
+  ("3.3", "otomatis", "Semua sistem ada", "air bersih, air bekas, air kotor, air hujan, vent, kabel stopkontak, kabel lampu, dan titik listrik ada di model", "Modelkan sistem yang belum ada.", {}),
+  ("3.4", "otomatis", "Diameter terisi", "semua ruas pipa punya diameter", "Isi atribut D di tiap ruas pipa.", {}),
+  ("3.5", "ai", "Ukuran sesuai kebutuhan", "diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat", "Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model.", {}),
+  ("3.6", "ai", "Jalur sesuai aturan", "lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter", "Periksa tiap jalur di model, ambil screenshot sebelum bilang beres.", {}),
+  ("3.7", "ai", "Jalur tersambung", "tiap titik tersambung sampai sumber atau pembuangannya", "Telusuri tiap titik sampai ujung sistemnya.", {}),
+  ("3.8", "pa", "MEP diterima", "PA sudah melihat jalurnya di 3D", "Jalur MEP di 3D ini sudah oke?", {}),
+ ]),
+ (4, "Cek bentrok semua disiplin", "model ARS, STR, dan MEP yang sudah lulus", "daftar bentrok nol", "*", [
+  ("4.1", "otomatis", "Bentrok nol", "QA memeriksa STR, ARS, dan MEP, semua pasangan sempat dicek, dan tidak ada bentrok tersisa", "Isi clash_disiplin \"STR|ARS|MEP\" di serasa.json, jalankan `cek`, bereskan temuannya.", {}),
+  ("4.2", "ai", "Tembusan diperiksa", "tiap pipa yang menembus balok atau pelat punya posisi dan selongsong yang aman", "Daftar tembusan pipa di balok dan pelat, cek satu per satu.", {"lewat": True}),
+  ("4.3", "ai", "Elemen yang tidak bisa dicek otomatis", "elemen bukan solid dan baris MEP berupa garis sudah dicek lewat potongan", "Lihat bentrok_cakupan.tidak_solid di laporan QA, cek lewat potongan 3D.", {}),
+  ("4.4", "pa", "Hasil gabungan diterima", "PA sudah melihat model gabungan", "Model gabungan arsitektur, struktur, dan MEP ini sudah oke buat dijadikan gambar?", {}),
+ ]),
+ (5, "Gambar kerja dan detail", "model gabungan yang sudah lulus", "PDF gambar kerja", "*", [
+  ("5.1", "ai", "Lembar arsitektur", "denah, tampak, potongan, pola lantai, plafon, kusen, dan kamar mandi lengkap", "Susun lembar arsitektur dari model. Lembar yang belum didukung skrip dikerjakan di LayOut.", {}),
+  ("5.2", "ai", "Lembar struktur", "denah tiap level, pondasi, dan detail penulangan sama dengan tulangan.json", "Susun lembar struktur, cocokkan tiap tipe dengan tulangan.json.", {}),
+  ("5.3", "ai", "Lembar MEP", "denah air, buangan, dan listrik per lantai sama dengan model", "Susun lembar MEP dari model.", {}),
+  ("5.4", "pa", "Detail khusus", "detail yang butuh keputusan arsitek (fasad, kanopi, sambungan) sudah masuk model dan gambar", "Ada detail khusus yang mau lu kembangin sendiri, misalnya fasad atau kanopi?", {"lewat": True}),
+  ("5.5", "ai", "QA gambar", "semua kode di gambar ada di legenda, garis penunjuk tidak bersilang, jadwal kusen sama dengan jumlah bukaan", "Periksa PDF per lembar.", {}),
+  ("5.6", "pa", "Gambar diterima", "PA sudah memeriksa PDF", "Gambar kerjanya sudah oke?", {}),
+ ]),
+ (6, "Finalisasi model, spek, dan tampilan", "gambar kerja yang sudah diterima", "model terkunci dan spek lengkap", "*", [
+  ("6.1", "otomatis", "Semua tipe punya spek", "tidak ada tipe di model yang belum ada di katalog", "Lengkapi katalog tipe yang disebut `tanya.py bolong`.", {}),
+  ("6.2", "ai", "Model, gambar, dan spek cocok", "jumlah bukaan, tipe, dan spek sama di model dan gambar", "Jalankan `selisih` antara model dan gambar.", {}),
+  ("6.3", "ai", "Tampilan viewport", "warna, label, dan lapisan benar; tampilan lapangan tanpa harga", "Terbitkan, buka tiap tampilan, cek hasilnya.", {}),
+  ("6.4", "pa", "Desain teknis dikunci", "PA menyatakan model dan spek terkunci", "Model dan spek ini dikunci buat dihitung RAB-nya?", {}),
+ ]),
+ (7, "RAB final", "model dan spek yang sudah dikunci", "RAB AHS lengkap", "*", [
+  ("7.1", "ai", "RAB lama diaudit", "beda uraian dan volume terhadap model tercatat; RAB lama cuma pembanding", "Bandingkan RAB lama dengan volume model.", {"bila": "rab"}),
+  ("7.2", "otomatis", "RAB lengkap", "RAB ada, semua tipe punya baris, dan tidak ada baris asumsi", "Jalankan `rab`, lengkapi baris yang asumsi atau belum ada.", {}),
+  ("7.3", "ai", "Volume cocok dengan model", "selisih volume utama dan besi maks 2% atau alasannya tercatat", "Cocokkan volume RAB dan besi dengan model.", {}),
+  ("7.4", "pa", "RAB diterima", "PA sudah memeriksa; fee desain tidak dicampur", "RAB finalnya sudah oke?", {}),
+ ]),
+]
+
+
+def rd(d, n):
+    try: return json.load(open(os.path.join(d, n), encoding="utf-8"))
+    except (OSError, ValueError): return None
+
+
+def cap(x): return hashlib.md5(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def sidik_struktur(E):
+    """sidik jari elemen struktur di viewport/elemen.json: berubah kalau ada elemen struktur yang ditambah, dihapus, digeser, atau diganti ukurannya"""
+    return cap(sorted([str(e.get("t")), [round(v) for v in e.get("b") or []]] for e in E if STR_RX.match(str(e.get("t") or ""))))
+
+
+def disiplin(e):
+    x = str(e.get("disiplin") or "").upper()[:3]
+    return x if x in ("STR", "MEP") else "ARS"
+
+
+class Data:
+    def __init__(s, d):
+        s.p = rd(d, "project.json") or {}; me = rd(d, "model_elements.json") or {}; s.E = me.get("elements") or s.p.get("elemen") or []
+        s.qa = s.p.get("qa") or {}; s.st = rd(d, "struktur.json"); s.tl = rd(d, "tulangan.json"); s.ve = rd(d, "viewport/elemen.json") or []
+        s.dasar = rd(d, "struktur_ded.json") or rd(d, "struktur_desain.json")
+        s.per = {k: [e for e in s.E if disiplin(e) == k] for k in ("ARS", "STR", "MEP")}
+        f = lambda e: [e.get("kode"), e.get("tipe"), [round(v) for v in e.get("bbox") or []], round(e.get("vol") or 0, 3), e.get("sys"), e.get("D")]
+        s.sidik = {k: cap(sorted(json.dumps(f(e)) for e in v)) for k, v in s.per.items()}
+        s.sidik["*"] = cap(s.sidik)
+
+
+# ---------------------------------------------------------------- penilaian otomatis: (True lulus | False gagal | None belum ada data, keterangan)
+def a_kode(D):
+    if not D.E: return None, "belum ada hasil sync"
+    if "tanpa_kode_n" not in D.qa: return None, "QA belum dijalankan"
+    n, g = D.qa.get("tanpa_kode_n") or 0, D.qa.get("kode_ganda") or []
+    return not n and not g, f"{n} elemen tanpa kode, {len(g)} kode ganda"
+
+
+def a_data(D):
+    s = D.dasar
+    if not s: return None, "struktur_desain.json atau struktur_ded.json belum ada"
+    b, l = s.get("bahan") or {}, s.get("lokasi") or {}; l = {str(k).lower(): v for k, v in l.items()}
+    k = [n for k, n in (("fc", "mutu beton"), ("fy", "mutu besi ulir"), ("fys", "mutu besi polos"), ("selimut", "selimut beton")) if not b.get(k)] + [n for k, n in (("ss", "Ss"), ("s1", "S1"), ("situs", "kelas tanah")) if l.get(k) in (None, "") and (s.get("beban") or {}).get(k) in (None, "")]
+    return not k, "belum ada: " + ", ".join(k) if k else "lengkap"
+
+
+def a_rangka(D):
+    if not D.ve and not D.per["STR"]: return None, "belum ada elemen struktur"
+    t = [str(e.get("t") or "") for e in D.ve] or [str(e.get("tipe") or "") for e in D.per["STR"]]
+    k = [n for n, rx in (("pondasi", r"^(PD|BP)"), ("sloof", r"^SL"), ("kolom", r"^K(\d|-)"), ("balok", r"^(B|BL|RB)-?\d")) if not any(re.match(rx, x) for x in t)]
+    lantai = {e.get("lv") or e.get("level") for e in D.ve or D.E if re.match(r"^K(\d|-)", str(e.get("t") or e.get("tipe") or ""))}
+    if len(lantai) > 1 and not any(x.startswith("PL") for x in t): k.append("pelat lantai")
+    return not k, "belum ada: " + ", ".join(k) if k else "lengkap"
+
+
+def a_sambung(D):
+    if not D.st: return None, "struktur.json belum ada"
+    if not D.st.get("sidik") or D.st["sidik"] != sidik_struktur(D.ve): return False, "struktur.json bukan dari model yang sekarang"
+    c = [x for x in D.st.get("catatan") or [] if re.search(r"tidak tersambung|tidak dekat|tidak masuk", x)]
+    return not c, "; ".join(c)[:300] if c else f"{len(D.st.get('batang') or [])} batang tersambung"
+
+
+def a_tulangan(D):
+    t = D.tl
+    if not t: return None, "tulangan.json belum ada"
+    if not D.st or not t.get("sidik") or t["sidik"] != D.st.get("sidik") or t["sidik"] != sidik_struktur(D.ve): return False, "hitungan tulangan bukan dari model yang sekarang"
+    g = [k for k, h in (t.get("elemen") or {}).items() if not h.get("lulus")] + (["pelat"] if (t.get("pelat") or {}).get("gagal") else []) + [u[0] for u in t.get("umum") or []]
+    return bool(t.get("lulus")), f"{len(g)} belum lulus: " + ", ".join(g[:8]) if g else f"{len(t.get('elemen') or {})} tipe lulus, rangka {t.get('sistem')}"
+
+
+def a_sistem(D):
+    m = D.per["MEP"]
+    if not m: return None, "belum ada elemen MEP"
+    k = [n for s, n in SISTEM.items() if not any(str(e.get("sys")) == s for e in m)]
+    return not k, "belum ada: " + ", ".join(k) if k else "lengkap"
+
+
+def a_diameter(D):
+    p = [e for e in D.per["MEP"] if str(e.get("sys") or "").startswith(("air", "vent", "luapan"))]
+    if not p: return None, "belum ada pipa"
+    n = sum(not e.get("D") for e in p); return not n, f"{n} dari {len(p)} ruas tanpa diameter"
+
+
+def a_bentrok(D):
+    c = D.qa.get("bentrok_cakupan")
+    if not isinstance(D.qa.get("bentrok"), list): return None, "cek bentrok belum dijalankan"
+    if not c: return None, "laporan QA belum mencatat disiplin yang diperiksa, jalankan `cek` lagi dengan plugin terbaru"
+    k = [x for x in ("STR", "ARS", "MEP") if not (c.get("diperiksa") or {}).get(x)]
+    if k: return False, "belum ikut diperiksa: " + ", ".join(k)
+    if c.get("dicek", 0) < c.get("pasangan", 0): return False, f"baru {c['dicek']} dari {c['pasangan']} pasangan, naikkan qa.clash_maks"
+    n = len(D.qa["bentrok"]); return not n, f"{n} bentrok"
+
+
+def a_katalog(D):
+    if not D.p: return None, "belum ada hasil sync"
+    k = D.p.get("tipe_tanpa_katalog") or []; return not k, f"{len(k)} tipe tanpa spek" + (": " + ", ".join(k[:8]) if k else "")
+
+
+def a_rab(D):
+    r = D.p.get("rab") or {}
+    if not r.get("total"): return None, "RAB belum ada"
+    i = [x for b in r.get("bab") or [] for x in b.get("items") or []]; a, k = sum(bool(x.get("asumsi")) for x in i), D.p.get("tipe_tanpa_rab") or []
+    return not a and not k, f"{a} baris asumsi, {len(k)} tipe tanpa baris RAB"
+
+
+OTOMATIS = {"1.8": a_kode, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
+LEWAT_QA = {"1.8": "ARS", "4.1": "*"}   # butir yang membaca laporan QA -> disiplin yang tidak boleh berubah sesudahnya
+
+
+# ---------------------------------------------------------------- nilai
+def butir_proyek(punya):
+    """definisi yang berlaku untuk bahan proyek ini"""
+    ada = lambda o: ("bila" not in o or o["bila"] in punya) and ("tanpa" not in o or o["tanpa"] not in punya)
+    return [(n, nama, ma, kl, ds, [b for b in bt if ada(b[5])]) for n, nama, ma, kl, ds, bt in TAHAP]
+
+
+def nilai(d, S=None):
+    S = S or rd(d, "tahapan.json") or {}
+    D = Data(d); T = []; buka = True; q = S.get("qa") or {}
+    if D.qa.get("waktu") and q.get("waktu") != D.qa["waktu"]: q = S["qa"] = dict(waktu=D.qa["waktu"], sidik=D.sidik)   # model waktu QA terakhir dijalankan
+    for n, nama, ma, kl, ds, bt in butir_proyek(S.get("punya") or []):
+        B = []
+        for i, jenis, judul, syarat, langkah, o in bt:
+            c = (S.get("butir") or {}).get(i) or {}; x = dict(id=i, jenis=jenis, judul=judul, syarat=syarat, langkah=langkah, status="belum", ket="")
+            if jenis == "otomatis":
+                r, x["ket"] = OTOMATIS[i](D)
+                if i in LEWAT_QA and r is not None and q and q["sidik"][LEWAT_QA[i]] != D.sidik[LEWAT_QA[i]]: r, x["ket"] = None, "model berubah sejak QA terakhir, jalankan `cek` lagi"
+                x["status"] = "belum" if r is None else "lulus" if r else "gagal"
+                if x["status"] != "lulus" and c.get("status") == "tidak_perlu": x.update(status="pengecualian", ket=f"{x['ket']}. Pengecualian oleh {c['oleh']}: {c['bukti']}")
+            elif c:
+                x.update(status=c["status"], ket=f"{c.get('bukti', '')} ({c.get('oleh')}, {c.get('tgl')})")
+                if c["status"] == "lulus" and c.get("sidik") != D.sidik[ds]: x.update(status="cek_ulang", ket="model berubah sejak dicek: " + x["ket"])
+            x["ok"] = x["status"] in ("lulus", "tidak_perlu", "pengecualian"); B.append(x)
+        sip = all(x["ok"] for x in B); T.append(dict(tahap=n, nama=nama, masukan=ma, keluaran=kl, butir=B, lulus=sip and buka, siap=buka)); buka = buka and sip
+    kini = next((t for t in T if not t["lulus"]), None)
+    # tahap sesudah posisi sekarang yang sudah ada isinya: dikerjakan duluan, belum sah
+    lompat = [t for t in T if kini and t["tahap"] > kini["tahap"] and any(x["status"] not in ("belum",) for x in t["butir"])]
+    return S, D, T, kini, lompat
+
+
+def ringkas(T, kini):
+    hit = lambda t: dict(tahap=t["tahap"], nama=t["nama"], lulus=sum(x["ok"] for x in t["butir"]), butir=len(t["butir"]))
+    return dict(**(hit(kini) if kini else dict(tahap=None)), per=[dict(hit(t), sah=t["lulus"], belum=[dict(id=x["id"], judul=x["judul"], status=x["status"], ket=x["ket"][:160]) for x in t["butir"] if not x["ok"]]) for t in T])
+
+
+def simpan(d, S, T, kini):
+    S["versi"] = 1; S["ringkas"] = ringkas(T, kini); f = os.path.join(d, "tahapan.json")
+    json.dump(S, open(f + ".tmp", "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(f + ".tmp", f)
+
+
+def berikut(kini):
+    """satu langkah: temuan gagal dulu, lalu sesuai urutan checklist"""
+    if not kini: return None
+    B = [x for x in kini["butir"] if not x["ok"]]
+    return next((x for x in B if x["status"] in ("gagal", "cek_ulang")), B[0])
+
+
+TANDA = {"lulus": "✓", "tidak_perlu": "–", "pengecualian": "!", "gagal": "✗", "cek_ulang": "↻", "belum": "○"}
+
+
+def teks(S, T, kini, lompat, semua=False):
+    if "punya" not in S: return "Bahan awal proyek belum dicatat. Tanyakan ke PA: yang sudah ada apa saja, dari denah, SKP, DWG, DED, struktur, MEP, RAB, dan apakah sudah dibangun? Lalu jalankan --mulai."
+    o = [f"Tahap {kini['tahap']} dari 7: {kini['nama']}, {sum(x['ok'] for x in kini['butir'])} dari {len(kini['butir'])} butir lulus" if kini else "Semua tahap perencanaan lulus"]
+    for t in T:
+        if semua or t is kini:
+            if semua: o.append(f"\n{t['tahap']}. {t['nama']}" + (" · lulus" if t["lulus"] else ""))
+            o += [f" {TANDA[x['status']]} {x['id']} {x['judul']}" + (f": {x['ket']}" if x["ket"] else "") for x in t["butir"] if semua or not x["ok"]]
+    o += [f"! {x['id']} {x['judul']}: {x['ket']}" for t in T for x in t["butir"] if x["status"] == "pengecualian" and not semua]
+    for t in lompat: o.append(f"Dikerjakan duluan, belum sah: tahap {t['tahap']} {t['nama']} ({sum(x['ok'] for x in t['butir'])}/{len(t['butir'])})")
+    b = berikut(kini)
+    if b: o.append(("Tanya PA: " if b["jenis"] == "pa" else "Langkah berikutnya: ") + f"[{b['id']}] {b['langkah']}")
+    return "\n".join(o)
+
+
+def tandai(d, ids, status, oleh, bukti):
+    if not (oleh or "").strip() or not (bukti or "").strip(): sys.exit("--oleh dan --bukti wajib diisi")
+    S, D, T, kini, _ = nilai(d)
+    if "punya" not in S: sys.exit("jalankan --mulai dulu")
+    peta = {x["id"]: (t, x) for t in T for x in t["butir"]}; opsi = {b[0]: b[5] for t in TAHAP for b in t[5]}; ds = {t[0]: t[4] for t in TAHAP}
+    for i in ids:
+        if i not in peta: sys.exit(f"butir {i} tidak ada di proyek ini")
+        t, x = peta[i]
+        if status == "lulus" and x["jenis"] == "otomatis": sys.exit(f"{i} dinilai dari data, tidak bisa ditandai: {x['ket']}")
+        if status == "tidak_perlu" and not (opsi[i].get("lewat") or opsi[i].get("kecuali")): sys.exit(f"{i} {x['judul']} wajib, tidak bisa dilewati")
+        if status == "tidak_perlu" and oleh.strip().lower() in ("ai", "claude", "codex"): sys.exit("melewati butir harus atas nama orang yang memutuskan")
+        if status == "lulus" and x["jenis"] == "pa" and oleh.strip().lower() in ("ai", "claude", "codex"): sys.exit(f"{i} keputusan PA, isi --oleh dengan nama orangnya")
+        if status != "gagal" and not t["siap"]: sys.exit(f"{i} belum bisa ditandai: tahap {kini['tahap']} {kini['nama']} belum lulus. Butir yang belum: " + ", ".join(b["id"] for b in kini["butir"] if not b["ok"]))
+    for i in ids: S.setdefault("butir", {})[i] = dict(status=status, oleh=oleh.strip(), tgl=datetime.date.today().isoformat(), bukti=bukti.strip()[:400], sidik=D.sidik[ds[peta[i][0]["tahap"]]])
+    return S
+
+
+def dokumen():
+    J = {"otomatis": "skrip", "ai": "AI", "pa": "PA"}
+    o = ["# Checklist 7 tahap perencanaan", "", "File ini dicetak dari `scripts/tahapan.py --dokumen`. Ubah isinya di skrip, bukan di sini.", "",
+         "- Dinilai **skrip**: dari data proyek, tidak bisa ditandai tangan. **AI**: dikerjakan AI, wajib ada bukti. **PA**: keputusan orang, ditanyakan satu per satu.",
+         "- Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.",
+         "- Model berubah: butir yang memakai disiplin itu minta dicek ulang.",
+         "- Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.", ""]
+    for n, nama, ma, kl, _, bt in TAHAP:
+        o += [f"## {n}. {nama}", "", f"Masukan: {ma}. Hasil: {kl}.", "", "| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |", "|---|---|---|---|"]
+        o += [f"| {i} {ju}" + (f" (kalau ada {q['bila']})" if "bila" in q else f" (kalau belum ada {q['tanpa']})" if "tanpa" in q else "") + f" | {J[je]} | {sy} | {la} |" for i, je, ju, sy, la, q in bt] + [""]
+    return "\n".join(o).rstrip() + "\n"
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("data", nargs="?"); a.add_argument("--mulai"); a.add_argument("--lulus"); a.add_argument("--gagal"); a.add_argument("--tidak-perlu", dest="tidak_perlu"); a.add_argument("--oleh"); a.add_argument("--bukti"); a.add_argument("--semua", action="store_true"); a.add_argument("--dokumen", action="store_true"); o = a.parse_args()
+    if o.dokumen: sys.stdout.write(dokumen()); sys.exit()
+    if not o.data or not os.path.isdir(o.data): sys.exit("folder _serasa tidak ada")
+    S = rd(o.data, "tahapan.json") or {}
+    if o.mulai is not None:
+        p = [x.strip() for x in o.mulai.split(",") if x.strip()]; salah = [x for x in p if x not in BAHAN]
+        if salah: sys.exit(f"bahan tidak dikenal: {', '.join(salah)}. Pilihan: {', '.join(BAHAN)}")
+        S["punya"] = p; json.dump(S, open(os.path.join(o.data, "tahapan.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    for st in ("lulus", "gagal", "tidak_perlu"):
+        v = getattr(o, st)
+        if v: S = tandai(o.data, [x.strip() for x in v.split(",")], st, o.oleh, o.bukti); json.dump(S, open(os.path.join(o.data, "tahapan.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    S, D, T, kini, lompat = nilai(o.data)
+    if "punya" in S: simpan(o.data, S, T, kini)
+    print(teks(S, T, kini, lompat, o.semua))

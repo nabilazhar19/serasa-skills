@@ -469,6 +469,7 @@ module Serasa
     no_tipe = els.select { |x| x['tipe'].to_s.empty? }.map { |x| x['kode'] || x['pid'] }
     no_kode = els.select { |x| x['kode'].to_s.empty? }.map { |x| "#{x['tipe']} #{x['pid']}" }
     dup = els.group_by { |x| x['kode'] }.select { |k, l| k && l.length > 1 }.keys
+    @cakupan = nil
     clashes = opts.fetch(:clash, true) ? clash_check(els, inst) : []
     tanam, clashes = clashes.partition { |c| c[:tanam] }
     floating = float_check(els)
@@ -476,7 +477,7 @@ module Serasa
     rep = { gate: gate, waktu: Time.now.utc.iso8601, file: File.basename(model.path.to_s), elemen: els.length,
             tanpa_kode: tk.first(200), tanpa_kode_n: tk.length, kode_tanpa_tipe: no_tipe, elemen_tanpa_kode: no_kode,
             tanpa_kode_opsional_n: tk_opt.length, tanpa_kode_opsional_tag: tk_opt.map { |x| x[:tag] }.tally,
-            kode_ganda: dup, bentrok: clashes, tanam: tanam, ngambang: floating, dimensi: dim }
+            kode_ganda: dup, bentrok: clashes, bentrok_cakupan: @cakupan, tanam: tanam, ngambang: floating, dimensi: dim }
     rep[:lolos] = tk.empty? && no_tipe.empty? && no_kode.empty? && dup.empty? && clashes.empty? && floating.empty? &&
                   (gate.to_s < 'G3' || dim.empty?)   # dimensi beda: peringatan di G1/G2, wajib beres mulai G3
     hl = (clashes.flat_map { |c| [c[:a_pid], c[:b_pid]] } + floating.map { |f| f[:pid] }).uniq.map { |p| inst[p] && inst[p][0] }.compact
@@ -516,11 +517,15 @@ module Serasa
         pairs << [a, b]
       end
     end
+    # cakupan ikut dilaporkan: disiplin yang benar-benar diperiksa, elemen yang bukan solid, dan pasangan yang tidak sempat dicek
+    batas = (cfg['clash_maks'] || 400).to_i
+    per = ->(l) { l.map { |x| x['disiplin'].to_s.upcase[0, 3] }.tally }
+    @cakupan = { diperiksa: per.(sol), tidak_solid: per.(els.select { |x| x['disiplin'].to_s =~ disc } - sol), pasangan: pairs.length, dicek: [pairs.length, batas].min }
     return [] if pairs.empty?
     out = []
     m = model; m.start_operation('Serasa QA bentrok (dibatalkan)', true)
     begin
-      pairs.first(400).each do |a, b|
+      pairs.first(batas).each do |a, b|
         ea, ta = inst[a['pid']]; eb, tb = inst[b['pid']]
         ca = m.entities.add_instance(defn(ea), ta); cb = m.entities.add_instance(defn(eb), tb)
         r = (ca.intersect(cb) rescue nil)

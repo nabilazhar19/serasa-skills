@@ -14,14 +14,16 @@ Siapa mengerjakan apa, di alat mana, dan apa yang keluar di tiap tahap. Satu dat
 | AI | skill serasa-os dan modulnya | membaca kartu, menjalankan modul, QA, laporan |
 
 ## Alur utama
+Bagian perencanaan (G1 sampai G4) berjalan menurut 7 tahap di `tahapan.md`: arsitektur, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Contoh titik mulai yang beda ada di `studi-kasus.md`.
+
 | Tahap | Dikerjakan | Keluar | Lanjut kalau |
 |---|---|---|---|
 | Masuk | `audit_masuk.py` menilai folder; kartu dibuat; AI menanyakan yang kosong (penanggung jawab, target biaya, KRK) | `kartu.json`, daftar pertanyaan | penanggung jawab dan target terisi |
 | G0 Brief | program ruang, KRK, target, tier | brief di kartu | klien setuju program |
-| G1 Konsep | massa di SKP, cek KDB/KLB/GSB, pilih sistem struktur, Env awal (matahari, angin) | opsi + Rp/m² | klien pilih opsi |
-| G2 Skematik | denah per level, as dan level dikunci, elemen diberi tipe sejak awal; sync | RAB elemental, Env per ruang, denah | luas, tangga, biaya lolos |
-| G3 Pengembangan | struktur cara RPC (pondasi sampai rangka atap), MEP dimodel, audit struktur, RAB AHS penuh | `project.json` lengkap, RAB Sheet, BBS, bentrok 0 | QA G3 bersih, klien setuju spek dan RAB |
-| G4 DED | serasa-gambar menyusun lembar di LayOut dari data; drafter merapikan di layer MANUAL | PDF DED, RAB klien, BQ | QA gambar bersih |
+| G1 Konsep | massa di SKP, cek KDB/KLB/GSB, pilih sistem struktur, Env awal (matahari, angin) | opsi | klien pilih opsi |
+| G2 Skematik | denah per level, as dan level dikunci, elemen diberi tipe sejak awal; sync | Env per ruang, denah | tahap 1 lulus |
+| G3 Pengembangan | struktur cara RPC (pondasi sampai rangka atap), tulangan dihitung `tulangan.cjs`, MEP dimodel, cek bentrok semua disiplin | `project.json` lengkap, `tulangan.json`, bentrok 0 | tahap 2–4 lulus, klien setuju spek |
+| G4 DED | serasa-gambar menyusun lembar di LayOut dari data; drafter merapikan di layer MANUAL; model dan spek dikunci; RAB AHS penuh paling akhir | PDF DED, BBS, RAB klien, BQ | tahap 5–7 lulus, klien setuju RAB |
 | Rilis konstruksi | model, DED, dan RAB dicocokkan satu sama lain; selisih diputuskan penanggung jawab | rilis "Untuk konstruksi" di serasa.cloud | 0 selisih terbuka |
 | Konstruksi | site manager membuka mode Konstruksi di HP: tahap, gambar per tahap, letak dari as dan peil, cek yang harus terpasang sebelum dicor; biaya dan supervisi disambungkan | progres, deviasi biaya, catatan lapangan | semua tahap dicentang |
 | Revisi lapangan | revisi bernomor R-001 di SKP, sync, hanya lembar dan baris RAB terdampak yang diperbarui | rilis baru, riwayat revisi | disetujui penanggung jawab |

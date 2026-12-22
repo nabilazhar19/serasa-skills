@@ -449,7 +449,7 @@ def main():
                 "diff": {"total_lama": (prev_proj.get("rab") or {}).get("total"), "total_baru": total, "pekerjaan": dif_rab[:30], "baris_ketik_perlu_cek": [list(x) for x in ketik]},
                 "acuan": cfg.get("acuan_total"), "selisih_acuan_persen": round(100 * (total - cfg["acuan_total"]) / cfg["acuan_total"], 3) if total and cfg.get("acuan_total") else None},
         "bbs": {"total_kg": bb["total_kg"], "rab_kg": round(rab_kg, 2), "selisih_persen": sel, "rekap": bb["rekap"], "tipe": bb["tipe"]},
-        "qa": dict({k: qa.get(k) for k in ("gate", "waktu", "lolos", "tanpa_kode_n", "kode_ganda", "bentrok", "tanam", "ngambang")} if qa else {},
+        "qa": dict({k: qa.get(k) for k in ("gate", "waktu", "lolos", "tanpa_kode_n", "kode_ganda", "bentrok", "bentrok_cakupan", "tanam", "ngambang")} if qa else {},
                    dimensi=dimc),
         "revisi": prev_proj.get("revisi", []), "keputusan": prev_proj.get("keputusan", []),
     }

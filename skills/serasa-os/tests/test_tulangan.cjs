@@ -1,0 +1,36 @@
+// Uji tulangan.cjs: hitungan tangan dan gedung contoh. node skills/serasa-os/tests/test_tulangan.cjs
+const T=require('../scripts/tulangan.cjs'),R=T.Rangka;let gagal=0;
+const ok=(n,b,x='')=>{console.log(b?'ok   ':'GAGAL',n,x);if(!b){gagal++;process.exitCode=1}},dekat=(n,a,b,t=2e-3)=>ok(n,Math.abs(a-b)<=t*Math.abs(b),`${a.toFixed(3)} vs ${b.toFixed(3)}`);
+const D=d=>Math.PI*d*d/4;
+/* balok 200x400, 3D16, fc 25, fy 400, d 340: As 603,19; a 56,77; Mn 75,19; φMn 67,67 (hitungan tangan) */
+{const m=T.lentur(200,340,3*D(16),25,400);dekat('φMn balok 3D16',m.phiMn,67.67);dekat('regangan tarik',m.et,.003*(340-56.77/.85)/(56.77/.85));}
+/* kolom 300x300 8D16 tekan murni: 0,65·0,8·(0,85·25·(90000−1608,5)+1608,5·400) = 1311,3 kN; tarik murni 0,9·As·fy = 579,1 kN */
+{const l=T.lapis(8,16,300,300,40,10,true),k=T.interaksi(300,300,l,25,400);dekat('φPn maks kolom',k.Pmax,1311.3);dekat('φPn tarik kolom',-k.Pt,579.1);const g=R.kapKolomG(300,300,l,{fc:25,fy:400},300);dekat('interaksi sama dengan mesin tab Struktur',k.M(300),g.phiMn,1e-2)}
+/* dua lapis: titik berat turun (16+25)/2 = 20,5 mm */
+dekat('d dua lapis',T.dBalok(400,40,10,16,2),400-40-10-8-20.5);dekat('jarak bersih 3D16 di 200',T.jarakBersih(200,40,10,16,3),26);
+/* kait D16 fc 25 fy 400: biasa 0,24·400·16/5 = 307,2; khusus 400·16/(5,4·5) = 237,0 */
+dekat('kait biasa',T.kait(16,25,400,false),307.2);dekat('kait khusus',T.kait(16,25,400,true),237.04);
+ok('sistem per KDS',['A','B','C','D'].map(T.sistemUntuk).join()==='biasa,biasa,menengah,khusus');
+
+/* gedung contoh: 2 lantai, 2x2 bentang */
+const gedung=o=>{const{bx=4,by=4,kb=.35,kh=.35,bb=.25,bh=.4,h=3.2,ss=.75,s1=.35,t=.13}=o||{},S={jenis:'beton',L0:0,simpul:[],batang:[],tumpuan:[],penampang:{'K1':{b:kb,h:kh,g:'kolom',n:'K1',tipe:null},'B1':{b:bb,h:bh,g:'balok',n:'B1',tipe:null}},tipe:{},pelat_tipe:{'S-1':{t:t*1000}},bahan:{fc:25,fy:400,fys:240,selimut:{kolom:40,balok:40,pelat:20}},lokasi:{Ss:ss,S1:s1,situs:'SD'},pelat:[],panel:[],dinding:[],titik:[],lantai:[h*100,h*200],pondasi:{'PD-1':{tiang:2}},pondasi_el:{}};
+ const id=(i,j,k)=>k*9+j*3+i;let e=0;for(let k=0;k<3;k++)for(let j=0;j<3;j++)for(let i=0;i<3;i++)S.simpul.push([i*bx*100,j*by*100,k*h*100]);for(let q=0;q<9;q++)S.tumpuan.push([q,'jepit',S.simpul[q][0],S.simpul[q][1],'PD-1',900+q]);
+ for(let k=0;k<2;k++)for(let q=0;q<9;q++)S.batang.push({a:k*9+q,b:k*9+9+q,s:'K1',g:'kolom',e:e++});
+ for(let k=1;k<3;k++){const bg=[];for(let j=0;j<3;j++)for(let i=0;i<2;i++){bg.push([S.batang.length,bx*by/4*(j===1?2:1)]);S.batang.push({a:id(i,j,k),b:id(i+1,j,k),s:'B1',g:'balok',e:e++})}for(let i=0;i<3;i++)for(let j=0;j<2;j++){bg.push([S.batang.length,bx*by/4*(i===1?2:1)]);S.batang.push({a:id(i,j,k),b:id(i,j+1,k),s:'B1',g:'balok',e:e++})}
+  S.pelat.push({kat:k===2?'dak':'lantai',t,bagi:bg});for(let q=0;q<4;q++)S.panel.push({n:`L${k} #${q+1}`,lx:Math.min(bx,by),ly:Math.max(bx,by),z:k*h*100})}
+ return S};
+const cetak=r=>{for(const[k,h]of Object.entries(r.elemen))console.log('      ',k,T.tul(h),JSON.stringify(h.rasio),JSON.stringify(h.gagal),h.usul||'');console.log('       pelat',JSON.stringify(r.pelat),'umum',JSON.stringify(r.umum))};
+{const S=gedung(),r=T.rancang(S);cetak(r);ok('gedung KDS D memakai rangka khusus',r.gempa.kds==='D'&&r.sistem==='khusus');ok('gedung lulus',r.lulus);
+ ok('cek ulang mesin tab Struktur ≤ 100%',r.cek_ulang>0&&r.cek_ulang<=1.001,r.cek_ulang);ok('masukan tidak diubah',Object.keys(S.tipe).length===0&&S.penampang.K1.tipe===null);
+ const b=r.elemen.B1.tipe,k=r.elemen.K1.tipe,As=a=>a[0]*D(a[1]);ok('momen positif tumpuan ≥ ½ negatif (18.6.3.2)',r.elemen.B1.Mn===undefined&&As(b.bawah[0])>=.49*As(b.atas[0]));ok('sengkang tumpuan balok ≤ d/4 dan 150',b.sk[1]<=Math.min(150,350/4));ok('rasio kolom 1–6%',r.elemen.K1.rho>=1&&r.elemen.K1.rho<=6);ok('sengkang kolom ≤ sisi/4',k.sk[1]<=350/4)}
+/* beban makin berat tidak boleh menghasilkan tulangan makin sedikit */
+{const As=o=>{const b=T.rancang(gedung(o)).elemen.B1.tipe;return b?b.atas[0][0]*D(b.atas[0][1]):Infinity};ok('bentang lebih panjang, tulangan tidak berkurang',As({bx:5,by:5})>=As({bx:3.5,by:3.5}))}
+/* kolom 150 mm di KDS D: harus gagal dan disebut, bukan disembunyikan */
+{const r=T.rancang(gedung({kb:.15,kh:.3}));ok('kolom 150 mm ditolak di KDS D',!r.lulus&&r.elemen.K1.gagal.some(g=>g[0]==='18.7.2.1'),JSON.stringify(r.elemen.K1.gagal));ok('ukuran usulan minimal 300 mm',r.elemen.K1.usul&&Math.min(...r.elemen.K1.usul)>=300,r.elemen.K1.usul)}
+/* gempa rendah: sistem biasa, bukan dipaksa khusus */
+{const r=T.rancang(gedung({ss:.1,s1:.04}));ok('KDS A/B memakai rangka biasa',r.sistem==='biasa'&&'AB'.includes(r.gempa.kds),r.gempa.kds)}
+/* pelat tipis dan tiang lemah */
+{ok('pelat 80 mm bentang 5 m ditolak',T.rancang(gedung({bx:5,by:5,t:.08})).pelat.gagal.length>0);const S=gedung();for(let q=0;q<9;q++)S.pondasi_el[900+q]={tiang:1,kap:50,berat:0};ok('tiang kurang kuat disebut',T.rancang(S).umum.some(u=>u[0]==='pondasi'))}
+/* data kurang: bertanya, tidak menebak */
+{const S=gedung();delete S.lokasi.situs;delete S.bahan.fys;const r=T.rancang(S);ok('data kurang jadi pertanyaan',r.kurang&&r.kurang.length===2,JSON.stringify(r.kurang))}
+console.log(gagal?`${gagal} GAGAL`:'semua lulus');

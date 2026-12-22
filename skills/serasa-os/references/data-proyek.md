@@ -8,6 +8,9 @@ Semua modul membaca dan menulis folder `_serasa/` di folder proyek (Drive Serasa
 | `project.json` | elemen, RAB, besi, QA, keputusan; punya `meta.rev` dan `meta.oleh` | `Serasa.sync` | lewat `tanya.py` |
 | `riwayat/elemen-N.json` | elemen per rev, 20 rev terakhir | `Serasa.sync` | tidak |
 | `katalog.json`, `ahs_cache.json`, `ahs_acuan.json` | salinan Katalog Tipe, AHS, dan kode AHS yang dipakai proyek | `Serasa.sync` | tidak |
+| `tahapan.json` | checklist 7 tahap: bahan awal, butir yang ditandai, ringkasan posisi | `tahapan.py` | lewat `tahapan.py`, jangan diedit tangan |
+| `struktur_desain.json` | mutu, selimut, Ss, S1, kelas tanah waktu DED belum ada | AI, dari jawaban PA | sebelum `rangka_beton.py` |
+| `tulangan.json` | tulangan tiap tipe, rasio, beban, pasal yang gagal | `tulangan.cjs` | lewat kartu atau `tahapan.py` |
 | `struktur.json`, `env.json`, `konstruksi.json` | hasil modul | skill modul | lewat kartu |
 | `viewport/elemen.json`, `model.json`, `tahap.json` | paket 3D ringkas untuk semua mode dan gambar kerja | `paket.py` | tidak |
 | `viewport/gambar.json` | kop, as, ruang, daftar lembar | skill `serasa-gambar` | saat membuat gambar |

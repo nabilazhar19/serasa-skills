@@ -14,16 +14,18 @@ Ringkasan operasional dokumen Sistem Kerja Serasa (https://claude.ai/artifact/5k
 | Struktur | praktis, spek di atribut | dimensi awal SNI | model analitik ke ETABS/SAP, hasil diimpor balik |
 
 ## Gerbang
+Urutan kerja perencanaan mengikuti 7 tahap di `tahapan.md`. Gerbang di bawah dipakai untuk isi model dan kesepakatan dengan klien. RAB final paling akhir; perkiraan sebelum itu hanya kalau diminta.
+
 | Gerbang | Model | Struktur | RAB | Lolos bila |
 |---|---|---|---|---|
-| G0 Brief | – | – | target total + Rp/m² | target biaya, tier, level spek dikunci; klien setuju program; penanggung jawab tercatat |
-| G1 Konsep | LOD 100, massa/opsi | pilih sistem | Rp/m² × luas (±20–30%) | KDB/KLB/GSB lolos; ≤ target; klien pilih opsi |
-| G2 Skematik | LOD 200, denah per level, grid dan level dikunci | grid + dimensi awal | elemental (±10–15%) | program ruang, tangga, headroom lolos; ≤ target |
-| G3 Pengembangan | LOD 300, semua elemen berkode tipe | final + tulangan | AHS penuh (±5–10%) | QA model bersih; RAB ≤ target; klien setuju spek dan RAB |
-| G4 DED | LOD 350, detail | BBS | BQ tender | QA gambar bersih; DED, RAB klien, BQ kontraktor |
+| G0 Brief | – | – | target total | target biaya, tier, level spek dikunci; klien setuju program; penanggung jawab tercatat |
+| G1 Konsep | LOD 100, massa/opsi | pilih sistem | – | KDB/KLB/GSB lolos; klien pilih opsi |
+| G2 Skematik | LOD 200, denah per level, grid dan level dikunci | grid + dimensi awal | – | program ruang, tangga, headroom lolos (tahap 1) |
+| G3 Pengembangan | LOD 300, semua elemen berkode tipe | final + tulangan | – | tahap 2–4 lulus; klien setuju spek |
+| G4 DED | LOD 350, detail | BBS | RAB AHS penuh, BQ tender | tahap 5–7 lulus; RAB ≤ target; klien setuju RAB |
 | K Konstruksi | as-built mengikuti revisi | – | realisasi vs anggaran | tahap dicentang, deviasi progres dan biaya dilaporkan |
 
-Gerbang dinilai dari kelengkapan data, bukan urutan kerja. Proyek yang masuk di tengah tidak mengulang dari awal; data gerbang yang kosong diminta sekali.
+Gerbang dinilai dari kelengkapan data, bukan urutan kerja. Proyek yang masuk di tengah tidak mengulang dari awal: bahan yang ada diaudit, tahap yang kelewat disebut, dan data yang kosong diminta sekali.
 
 ## G0: mulai proyek
 1. Brief: klien, lokasi, program ruang (nama, luas target, level), KRK (KDB, KLB, GSB, KDH, tinggi maks; tandai "asumsi" bila belum ada), target biaya, level spek, penanggung jawab.

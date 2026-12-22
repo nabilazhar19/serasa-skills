@@ -9,7 +9,8 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 - Mencari di internet tanpa batas. Kalau butuh login, bayar, atau membuka Instagram, TikTok, dan media sosial lain, konfirmasi dulu ke pengguna; jangan jadikan alasan berhenti.
 
 ## Urutan dan titik mulai (22 Des 2026)
-- Urutan perencanaan: validasi denah dan 3D arsitektur, struktur, MEP, cek bentrok, gambar kerja, finalisasi model dan spek, lalu RAB final. RAB final paling akhir, setelah desain teknis terkunci. Cek kasar Rp/m² terhadap target tetap jalan sejak awal. Kalau `gerbang.md` atau `alur.md` masih menaruh RAB penuh lebih awal, ikuti urutan ini.
+- Urutan perencanaan: validasi denah dan 3D arsitektur, struktur, MEP, cek bentrok, gambar kerja, finalisasi model dan spek, lalu RAB final. RAB final paling akhir, setelah desain teknis terkunci. Checklist dan syarat lulusnya di `tahapan.md`, dinilai lewat `scripts/tahapan.py`.
+- Perkiraan biaya sebelum RAB final cuma dibuat kalau pengguna minta, tidak otomatis di tiap tahap, dan bukan syarat lulus. Caranya volume model proyek itu sendiri dikali harga AHS (`tanya.py <folder> harga`); bagian yang belum dimodel ditulis "belum dihitung". Jangan memakai Rp/m² proyek lain sebagai pembanding: bedanya terlalu jauh antar proyek.
 - Titik mulai tiap proyek beda: ada yang cuma denah dan 3D, ada yang sudah punya PDF DED, struktur, MEP, atau RAB, ada yang sudah dibangun. Apa pun yang sudah ada diaudit lagi lalu diintegrasikan ke 3D, tidak dipercaya mentah-mentah dan tidak dibuang.
 - Proyek yang masuk di tengah dilanjutkan di model yang sekarang. Audit tahap mana yang kelewat dan sebutkan ke pengguna.
 - Informasi yang tidak jelas ditanyakan ke PA, jangan diasumsikan diam-diam.

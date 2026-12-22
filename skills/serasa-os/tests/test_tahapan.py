@@ -1,0 +1,111 @@
+"""Uji alur 7 tahap dari POV PA dengan titik mulai beda (references/studi-kasus.md), plus rantai model -> rangka -> tulangan tanpa DED.
+python3 skills/serasa-os/tests/test_tahapan.py"""
+import importlib.util, json, os, shutil, subprocess, sys, tempfile, unittest
+
+SINI = os.path.dirname(os.path.abspath(__file__)); OS_ = os.path.dirname(SINI); SK = lambda n: os.path.join(OS_, "scripts", n)
+spec = importlib.util.spec_from_file_location("tahapan", SK("tahapan.py")); T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
+PY = lambda *a: subprocess.run([sys.executable, *a], capture_output=True, text=True)
+SIS = list(T.SISTEM)
+
+
+def el(kode, tipe, dis, **k): return dict(kode=kode, tipe=tipe, disiplin=dis, level=k.pop("level", "L+000"), bbox=k.pop("bbox", [0, 0, 0, 10, 10, 10]), vol=.1, **k)
+
+
+class Alur(unittest.TestCase):
+    def setUp(s): s.d = tempfile.mkdtemp(); os.mkdir(os.path.join(s.d, "viewport")); s.addCleanup(shutil.rmtree, s.d)
+    def w(s, n, o): json.dump(o, open(os.path.join(s.d, n), "w"))
+    def j(s, *a, ok=True):
+        r = PY(SK("tahapan.py"), s.d, *a); s.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr); return r.stdout + r.stderr
+    def model(s, ars=1, str_=False, mep=False, geser=0, **qa):
+        """data proyek buatan; qa menimpa laporan QA"""
+        s.n = getattr(s, "n", 0) + 1
+        E = [el("W-1", "W-HB10", "ARS", bbox=[geser, 0, 0, 400 + geser, 10, 300])] * ars
+        if str_: E += [el(k + "-1", k, "STR") for k in ("PD-P1", "SL-1520", "K-3535", "B-2540")]
+        if mep: E += [el(f"M-{i}", "PB", "MEP", sys=x, D=10) for i, x in enumerate(SIS)]
+        s.w("model_elements.json", dict(elements=E)); s.w("viewport/elemen.json", [dict(i=i, k=e["kode"], t=e["tipe"], b=e["bbox"], lv=e["level"]) for i, e in enumerate(E)])
+        s.w("project.json", dict(elemen=E, tipe_tanpa_katalog=[], qa=dict(waktu=f"t{s.n}", tanpa_kode_n=0, kode_ganda=[], bentrok=[], **{"bentrok_cakupan": dict(diperiksa=dict(STR=4, ARS=1, MEP=8), pasangan=3, dicek=3), **qa})))
+    def struktur(s, lulus=True):
+        E = json.load(open(os.path.join(s.d, "viewport/elemen.json"))); k = T.sidik_struktur(E)
+        s.w("struktur_desain.json", dict(bahan=dict(fc=25, fy=420, fys=280, selimut=dict(kolom=40, balok=40, pelat=20)), lokasi=dict(Ss=.7, S1=.3, situs="SD")))
+        s.w("struktur.json", dict(sidik=k, batang=[1], catatan=[])); s.w("tulangan.json", dict(sidik=k, lulus=lulus, sistem="khusus", elemen={"B1": dict(lulus=lulus), "K1": dict(lulus=True)}))
+    def isi(s, tahap, kecuali=()):
+        """tandai semua butir tangan di satu tahap"""
+        S, D, L, kini, _ = T.nilai(s.d); b = [x["id"] for x in L[tahap - 1]["butir"] if x["jenis"] != "otomatis" and x["id"] not in kecuali]
+        return s.j("--lulus", ",".join(b), "--oleh", "Rani", "--bukti", "dicek di uji")
+
+    # --- titik mulai
+    def butir(s): return {x["id"] for t in T.nilai(s.d)[2] for x in t["butir"]}
+    def test_belum_dicatat_bertanya(s): s.assertIn("Tanyakan ke PA", s.j())
+    def test_A_dari_nol(s):
+        o = s.j("--mulai", ""); s.assertIn("Tahap 1 dari 7", o); s.assertIn("Tanya PA: [1.1]", o); s.assertTrue({"1.2", "1.3"} <= s.butir())
+    def test_B_denah_dan_3d(s):
+        s.model(); o = s.j("--mulai", "denah,skp"); s.assertIn("Tahap 1", o); s.assertFalse({"1.2", "1.3", "1.5"} & s.butir()); s.assertTrue({"1.8", "1.9", "1.11"} <= s.butir())
+        s.assertIn("belum lulus", s.j("--lulus", "2.6", "--oleh", "AI", "--bukti", "x", ok=False))
+    def test_C_cuma_dwg(s): s.j("--mulai", "denah,dwg"); s.assertTrue({"1.2", "1.4"} <= s.butir())
+    def test_D_ded_lengkap_minta_rab(s):
+        s.model(str_=True, mep=True); s.struktur(); p = json.load(open(os.path.join(s.d, "project.json"))); p["rab"] = dict(total=5e8, bab=[]); s.w("project.json", p)
+        o = s.j("--mulai", "denah,skp,ded,struktur,mep"); s.assertTrue({"1.5", "2.1", "3.2"} <= s.butir()); s.assertIn("Tahap 1", o); s.assertIn("belum sah: tahap 7", o)
+    def test_E_struktur_ada_mep_belum(s):
+        s.model(str_=True); s.struktur(); s.j("--mulai", "denah,skp,struktur"); s.isi(1); o = s.isi(2); s.assertIn("Tahap 3", o); s.assertIn("Tanya PA: [3.1]", o)
+    def test_F_sedang_dibangun(s): s.model(str_=True, mep=True); o = s.j("--mulai", "denah,skp,ded,struktur,mep,rab,bangun"); s.assertTrue({"1.6", "7.1"} <= s.butir()); s.assertIn("belum sah: tahap 2", o)
+    def test_G_renovasi(s): s.j("--mulai", "denah,skp,renovasi"); s.assertIn("1.7", s.butir())
+    def test_bahan_salah_ditolak(s): s.assertIn("tidak dikenal", s.j("--mulai", "denah,sketsa", ok=False))
+
+    # --- sampai selesai, dan yang tidak boleh lolos
+    def test_sampai_rab(s):
+        s.model(str_=True, mep=True); s.struktur(); s.j("--mulai", "denah,skp")
+        for t in range(1, 7): s.isi(t)
+        o = s.j(); s.assertIn("Tahap 7", o); p = json.load(open(os.path.join(s.d, "project.json"))); p["rab"] = dict(total=5e8, bab=[dict(items=[dict(asumsi=True)])]); s.w("project.json", p); s.assertIn("1 baris asumsi", s.isi(7))
+        p["rab"]["bab"] = [dict(items=[dict(asumsi=False)])]; s.w("project.json", p); s.assertIn("Semua tahap perencanaan lulus", s.j())
+    def test_tahap_tidak_bisa_dilompati(s): s.model(str_=True, mep=True); s.struktur(); s.j("--mulai", "denah,skp"); s.j("--lulus", "3.1", "--oleh", "Rani", "--bukti", "x", ok=False); s.j("--tidak-perlu", "2.6", "--oleh", "Rani", "--bukti", "x", ok=False)
+    def test_ai_tidak_memutuskan_untuk_pa(s): s.model(); s.j("--mulai", "denah,skp"); s.assertIn("keputusan PA", s.j("--lulus", "1.12", "--oleh", "AI", "--bukti", "x", ok=False)); s.assertIn("dinilai dari data", s.j("--lulus", "1.8", "--oleh", "Rani", "--bukti", "x", ok=False)); s.assertIn("wajib diisi", s.j("--lulus", "1.9", "--oleh", "AI", ok=False))
+    def test_dinding_digeser_minta_cek_ulang(s):
+        s.model(); s.j("--mulai", "denah,skp"); s.assertIn("Tahap 2", s.isi(1)); s.model(geser=20); o = s.j(); s.assertIn("Tahap 1", o); s.assertIn("model berubah sejak dicek", o)
+    def test_struktur_berubah_tulangan_kedaluwarsa(s):
+        s.model(str_=True); s.struktur(); s.j("--mulai", "denah,skp"); s.isi(1); s.isi(2); E = json.load(open(os.path.join(s.d, "viewport/elemen.json"))); E[3]["b"] = [0, 0, 0, 40, 40, 300]; s.w("viewport/elemen.json", E); o = s.j(); s.assertIn("Tahap 2", o); s.assertIn("bukan dari model yang sekarang", o)
+    def test_balok_gagal_menahan_tahap(s): s.model(str_=True); s.struktur(lulus=False); s.j("--mulai", "denah,skp"); s.isi(1); o = s.isi(2); s.assertIn("Tahap 2", o); s.assertIn("B1", o); s.assertIn("[2.5]", o)
+    def test_pengecualian_atas_nama_orang_tetap_tampil(s):
+        s.model(str_=True, mep=True); s.struktur(lulus=False); s.j("--mulai", "denah,skp"); s.isi(1); s.j("--tidak-perlu", "2.5", "--oleh", "AI", "--bukti", "x", ok=False); s.j("--tidak-perlu", "2.5", "--oleh", "Rani", "--bukti", "batas biaya"); o = s.isi(2); s.assertIn("Tahap 3", o); s.assertIn("Pengecualian oleh Rani", o)
+    def test_bentrok_tanpa_mep_atau_terpotong(s):
+        for c, kata in ((dict(diperiksa=dict(STR=4, ARS=1), pasangan=3, dicek=3), "MEP"), (dict(diperiksa=dict(STR=4, ARS=1, MEP=8), pasangan=900, dicek=400), "400 dari 900"), (None, "plugin terbaru")):
+            s.model(str_=True, mep=True, bentrok_cakupan=c); r, k = T.a_bentrok(T.Data(s.d)); s.assertFalse(r); s.assertIn(kata, k)
+    def test_qa_basi(s):
+        s.model(); s.j("--mulai", "denah,skp"); p = json.load(open(os.path.join(s.d, "project.json"))); s.model(geser=30); q = json.load(open(os.path.join(s.d, "project.json"))); q["qa"] = p["qa"]; s.w("project.json", q); s.assertIn("model berubah sejak QA", s.j())
+    def test_kartu_menyebut_tahap(s): s.model(); s.j("--mulai", "denah,skp"); o = PY(SK("kartu.py"), s.d); s.assertIn("Tahap: 1 Validasi", o.stdout, o.stderr)
+    def test_dokumen_sama_dengan_skrip(s): s.assertEqual(open(os.path.join(OS_, "references", "tahapan.md"), encoding="utf-8").read(), T.dokumen(), "jalankan: tahapan.py --dokumen > references/tahapan.md")
+
+
+class HargaKasar(unittest.TestCase):
+    def test_yang_belum_dimodel_disebut(s):
+        with tempfile.TemporaryDirectory() as d:
+            I = [dict(uraian="Kolom beton", ruang="-", jumlah=5e6, vol=1, sat="m3", harga=5e6, src=dict(tipe="K1")), dict(uraian="Galian", ruang="-", jumlah=1e6, vol=1, sat="m3", harga=1e6, asumsi=True)]
+            json.dump(dict(meta=dict(rev=3), elemen=[dict(kode="a", disiplin="STR")], tipe_tanpa_rab=["W-HB10"], rab=dict(bab=[dict(bab="III", judul="Struktur", items=I)])), open(os.path.join(d, "project.json"), "w"))
+            o = PY(SK("tanya.py"), d, "harga").stdout; s.assertIn("Rp5.000.000, cuma", o); s.assertIn("arsitektur, MEP", o); s.assertIn("W-HB10", o); s.assertIn("Galian", o)
+
+
+@unittest.skipUnless(shutil.which("node") and importlib.util.find_spec("numpy"), "butuh node dan numpy")
+class ModelKeTulangan(unittest.TestCase):
+    def test_tanpa_ded(s):
+        """rumah 2 lantai buatan dengan kode standar, tanpa DED: model -> paket -> rangka -> tulangan"""
+        sp = importlib.util.spec_from_file_location("tp", os.path.join(SINI, "test_paket.py")); P = importlib.util.module_from_spec(sp); sp.loader.exec_module(P)
+        with tempfile.TemporaryDirectory() as d:
+            P.rumah(d); E, M = [], []
+            def tambah(kode, tipe, b, lv): E.append(dict(kode=kode, tipe=tipe, level=lv, disiplin="STR", ruang="-", nama=kode, tag="STR", vol=round((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]) / 1e6, 4), dims=sorted([(b[i + 3] - b[i]) / 100 for i in range(3)], reverse=True), bbox=b)); M.append(dict(tag="STR", mat="Beton", c=[200] * 3, a=1, p=P.kotak(b), e=[], k=kode))
+            X, Y, z0 = (0, 350, 700), (0, 350), 320
+            for i, x in enumerate(X):
+                for j, y in enumerate(Y):
+                    tambah(f"PD-{i}{j}", "PD-P1", [x - 50, y - 50, -90, x + 50, y + 50, -50], "L-090")
+                    for l in (0, 1): tambah(f"K-{l}{i}{j}", "K-3535", [x - 17.5, y - 17.5, -50 if l == 0 else z0, x + 17.5, y + 17.5, z0 * (l + 1)], f"L+{l * z0:03d}")
+            for z, t in ((0, "SL-2540"), (z0, "B-2540"), (2 * z0, "B-2540")):
+                for j, y in enumerate(Y): tambah(f"{t}-x{z}{j}", t, [0, y - 12.5, z - 40, 700, y + 12.5, z], f"L+{z:03d}")
+                for i, x in enumerate(X): tambah(f"{t}-y{z}{i}", t, [x - 12.5, 0, z - 40, x + 12.5, 350, z], f"L+{z:03d}")
+                if z: tambah(f"PL-{z}", "PL-12", [0, 0, z - 12, 700, 350, z], f"L+{z:03d}")
+            for n, o in (("model_elements.json", dict(meta=dict(file="uji.skp"), elements=E)), ("model3d.json", dict(file="uji.skp", meshes=M))): json.dump(o, open(os.path.join(d, n), "w"))
+            r = PY(SK("paket.py"), d); s.assertEqual(r.returncode, 0, r.stderr); r = PY(SK("rangka_beton.py"), d); s.assertNotEqual(r.returncode, 0)
+            json.dump(dict(bahan=dict(fc=25, fy=420, fys=280, selimut=dict(kolom=40, balok=40, pelat=20)), lokasi=dict(Ss=.75, S1=.35, situs="SD")), open(os.path.join(d, "struktur_desain.json"), "w"))
+            r = PY(SK("rangka_beton.py"), d); s.assertEqual(r.returncode, 0, r.stderr); st = json.load(open(os.path.join(d, "struktur.json"))); s.assertEqual(len(st["tumpuan"]), 6); s.assertEqual(sum(m["g"] == "kolom" for m in st["batang"]), 18, r.stdout); s.assertEqual(st["pelat_tipe"]["S-1"]["t"], 120)
+            r = subprocess.run(["node", SK("tulangan.cjs"), d, "--pakai"], capture_output=True, text=True); s.assertIn(r.returncode, (0, 1), r.stderr); t = json.load(open(os.path.join(d, "tulangan.json"))); print(r.stdout)
+            s.assertEqual(t["sistem"], "khusus"); s.assertTrue(all(h["tipe"] for h in t["elemen"].values())); s.assertTrue(t["lulus"], r.stdout); D = T.Data(d); s.assertTrue(T.a_sambung(D)[0], T.a_sambung(D)); s.assertTrue(T.a_tulangan(D)[0]); s.assertTrue(T.a_rangka(D)[0], T.a_rangka(D))
+
+
+if __name__ == "__main__": unittest.main()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """rangka_beton.py: susun model rangka beton bertulang dari elemen struktur model (viewport/elemen.json + model.json)
-dan tabel tipe DED (_serasa/struktur_ded.json), lalu tulis _serasa/struktur.json untuk tab Struktur (rangka.js).
+dan tabel tipe DED (_serasa/struktur_ded.json), atau _serasa/struktur_desain.json kalau DED belum ada, lalu tulis _serasa/struktur.json untuk tab Struktur (rangka.js).
 
 Isi struktur.json (satuan cm untuk koordinat, sama dengan format rangka lama):
   jenis 'beton', L0, simpul [[x,y,z]], batang [{a,b,s,g,e}], tumpuan [[i,'jepit'|'sendi',x,y,pc]],
@@ -13,6 +13,14 @@ import base64, json, math, os, re, sys
 from collections import defaultdict
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tahapan import sidik_struktur
+
+# kode tipe -> peran. Pola DED mengikuti penamaan DED Andara; pola desain mengikuti kode standar Serasa (K-1515, B-2040, SL-1520, RB-1515).
+# Proyek dengan penamaan lain mengisi "pola" di struktur_ded.json atau struktur_desain.json.
+POLA_DED = dict(kolom=r"^(K\d|K-KP)$", balok=r"^(B\d|SL-)", pelat=r"^PL-S1$", kanopi=r"^PL-08$", tangga=r"^TG-1$")
+POLA_DESAIN = dict(kolom=r"^K-?\d|^K-KP$", balok=r"^(B|BL|RB)-?\d|^SL-", pelat=r"^PL-(?!08$)", kanopi=r"^PL-08$", tangga=r"^TG-")
+
 TOL_Z = 15.0      # cm, beda tinggi yang masih dianggap satu titik temu
 TOL_UJUNG = 25.0  # cm, ujung balok boleh diperpanjang sampai as kolom/balok lain sejauh ini
 SEL = 10.0        # cm, ukuran sel raster pelat dan dinding
@@ -20,7 +28,14 @@ SEL = 10.0        # cm, ukuran sel raster pelat dan dinding
 
 def muat(d):
     rd = lambda n: json.load(open(os.path.join(d, n), encoding="utf-8"))
-    return rd("viewport/elemen.json"), rd("viewport/model.json"), rd("struktur_ded.json")
+    ada = os.path.exists(os.path.join(d, "struktur_ded.json"))
+    ded = rd("struktur_ded.json" if ada else "struktur_desain.json")
+    if not ada:   # belum ada DED: ukuran dari model, tulangan ditentukan tulangan.cjs
+        kurang = [k for k in ("bahan", "lokasi") if k not in ded]
+        if kurang: sys.exit("struktur_desain.json belum lengkap, tanyakan ke PA: " + ", ".join(kurang))
+        ded["pola"] = {**POLA_DESAIN, **ded.get("pola", {})}
+        for k, v in dict(tipe={}, model={}, pelat={}, pondasi={}, sumber="Belum ada DED, tulangan dihitung dari model").items(): ded.setdefault(k, v)
+    return rd("viewport/elemen.json"), rd("viewport/model.json"), ded
 
 
 def mesh_per_elemen(M):
@@ -38,6 +53,12 @@ def tipe_dari(t, ded):
 
 
 def susun(E, M, ded):
+    pola = {**POLA_DED, **ded.get("pola", {})}; cocok = lambda n, t: re.match(pola[n], t or "")
+    tpl = next((p["t"] for p in ded["pelat"].values() if p.get("t")), None)   # tebal pelat lantai, mm
+    if not tpl:   # belum ditentukan: ikut model, yang paling tipis
+        tb = [min(e["d"]) for e in E if cocok("pelat", e.get("t")) and e.get("d")]; tpl = round(min(tb) * 1000) if tb else 120
+        ded["pelat"] = {"S-1": dict(t=tpl)}
+    tpl /= 1000
     cat = []; TR = mesh_per_elemen(M)
     kol, bal, miring = [], [], []          # anggota garis
     for e in E:
@@ -45,9 +66,9 @@ def susun(E, M, ded):
         if not b: continue
         x0, y0, z0, x1, y1, z1 = b; dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
         tp = tipe_dari(t, ded)
-        if re.match(r"^(K\d|K-KP)$", t):
+        if cocok("kolom", t):
             kol.append(dict(e=e["i"], t=t, tp=tp, x=(x0 + x1) / 2, y=(y0 + y1) / 2, z0=z0, z1=z1, bx=dx, by=dy))
-        elif re.match(r"^(B\d|SL-)", t):
+        elif cocok("balok", t):
             arah = 0 if dx >= dy else 1
             dalam = (e.get("d") or [0, 0])[1] * 100 or dz
             if dz > dalam + 12:                      # balok miring (bordes, tangga, atap): jadi beban titik di kedua ujungnya
@@ -241,23 +262,24 @@ def susun(E, M, ded):
         for k in j[~jauh]: luas[cal[k]] += (SEL / 100) ** 2
         return [[i, round(v, 3)] for i, v in sorted(luas.items())], P[jauh]
     pelat, panel = [], []
-    lantai = sorted({round(e["b"][5]) for e in E if e.get("t") == "PL-S1"})
+    lantai = sorted({round(e["b"][5]) for e in E if cocok("pelat", e.get("t"))})
     for e in E:
         t = e.get("t") or ""
-        if t == "PL-S1" and e["b"][2] < 0:
+        lt, kn, tg = cocok("pelat", t), cocok("kanopi", t), cocok("tangga", t)
+        if lt and e["b"][2] < 0:
             cat.append(f"Pelat lantai dasar {e['k']} duduk di tanah, tidak dibebankan ke rangka."); continue
-        if t not in ("PL-S1", "PL-08", "TG-1"): continue
-        if t == "TG-1":   # tangga: tapak = kotak denahnya, beban dari volume betonnya, dibagi ke balok di rentang tingginya
+        if not (lt or kn or tg): continue
+        if tg:   # tangga: tapak = kotak denahnya, beban dari volume betonnya, dibagi ke balok di rentang tingginya
             x0, y0, z0, x1, y1, z1 = e["b"]; X, Y = np.meshgrid(np.arange(x0 + SEL / 2, x1, SEL), np.arange(y0 + SEL / 2, y1, SEL)); P = np.c_[X.ravel(), Y.ravel()]
         else: P = tapak(e)
         if P is None or not len(P): continue
-        z = e["b"][5]; kat = "tangga" if t == "TG-1" else "kanopi" if t == "PL-08" else ("dak" if z == max(lantai) else "lantai")
-        tt = .12 if t == "PL-S1" else .08 if t == "PL-08" else round((e.get("v") or 0) / max(len(P) * (SEL / 100) ** 2, .1), 3)
-        bg, sisa = bagi(P, z, 40) if t != "TG-1" else bagi(P, (e["b"][2] + z) / 2, (z - e["b"][2]) / 2 + 30)
+        z = e["b"][5]; kat = "tangga" if tg else "kanopi" if kn else ("dak" if z == max(lantai) else "lantai")
+        tt = tpl if lt else .08 if kn else round((e.get("v") or 0) / max(len(P) * (SEL / 100) ** 2, .1), 3)
+        bg, sisa = bagi(P, z, 40) if not tg else bagi(P, (e["b"][2] + z) / 2, (z - e["b"][2]) / 2 + 30)
         if len(sisa): cat.append(f"{e['k'] or t}: {len(sisa) * (SEL / 100) ** 2:.1f} m² tidak dekat balok mana pun, tidak dibebankan.")
         pelat.append(dict(n=f"{t} {e.get('lv')}", e=e["i"], kat=kat, t=tt, lv=e.get("lv"), z=z, luas=round(len(P) * (SEL / 100) ** 2, 2), bagi=bg))
         # panel pelat: daerah sel yang dibatasi balok
-        if t == "PL-S1":
+        if lt:
             x0, y0 = e["b"][0], e["b"][1]; ix = np.round((P[:, 0] - x0 - SEL / 2) / SEL).astype(int); iy = np.round((P[:, 1] - y0 - SEL / 2) / SEL).astype(int)
             G = {}
             for a, b in zip(ix, iy): G[(a, b)] = 1
@@ -350,7 +372,7 @@ def main(d):
             tg = [p for p in E if (p.get("t") or "").startswith("BP") and b[0] <= (p["b"][0] + p["b"][3]) / 2 <= b[3] and b[1] <= (p["b"][1] + p["b"][4]) / 2 <= b[4]]
             ks = [kap_tiang(ded, (mt - p["b"][2]) / 100) for p in tg]
             if ks and ks[0]: pel[e["i"]]["sondir"] = min(ks, key=lambda k: k["kap"]); pel[e["i"]]["kap"] = pel[e["i"]]["sondir"]["kap"]
-    out = dict(jenis="beton", pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
+    out = dict(jenis="beton", sidik=sidik_struktur(E), pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], beban=ded.get("beban") or {}, sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
                grup={"kolom": ["Kolom", "#3f6fae"], "balok": ["Balok", "#d9663f"], "sloof": ["Sloof", "#8a6fd1"]}, **R)
     json.dump(out, open(os.path.join(d, "struktur.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     nb = len(R["batang"]); print(f"struktur.json: {len(R['simpul'])} simpul, {nb} batang ({sum(m['g']=='kolom' for m in R['batang'])} kolom), {len(R['tumpuan'])} tumpuan, "

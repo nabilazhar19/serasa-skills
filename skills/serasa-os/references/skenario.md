@@ -1,5 +1,7 @@
 # Jalur proyek dan penjagaannya
 
+Titik mulai dari sudut pandang PA, dengan uji otomatisnya, ada di `studi-kasus.md`.
+
 Hasil menjalankan rantai data dengan proyek sungguhan pada 16 Desember 2026. "Dijaga" berarti sudah ada di skrip dan punya uji.
 
 ## A. Dari nol, dibantu AI sampai selesai (contoh RPC, 24 m² + teras)

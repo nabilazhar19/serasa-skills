@@ -7,6 +7,7 @@
   tanya.py <folder> ruang "KM"              isi satu ruang
   tanya.py <folder> rab [bab|kata]          rekap bab, atau baris yang cocok
   tanya.py <folder> besi                    rekap besi
+  tanya.py <folder> harga                   perkiraan biaya kasar dari volume model x harga AHS. Cuma dijalankan kalau pengguna minta
   tanya.py <folder> beda                    yang berubah di sync terakhir
   tanya.py <folder> bolong                  yang belum lengkap: tanpa kode, tanpa RAB, asumsi, volume ketikan, ukuran beda
   tanya.py <folder> cari <kata>             cari di kode, nama, ruang, dan uraian RAB
@@ -40,6 +41,12 @@ def jawab(d, aksi="ringkas", arg=""):
         r = p.get("rab") or {}
         if not arg: return [f"total {rp(r.get('total'))} · {rp(r.get('per_m2'))}/m2"] + [f"{b['bab']} {b['judul']}: {rp(b['subtotal'])} ({len(b['items'])} baris)" for b in r.get("bab") or []]
         return [baris(b, i) for b, j, i in R if b == arg.upper()] or [baris(b, i) for b, j, i in R if rx.search(i["uraian"] + " " + str(i["ruang"]) + " " + str(i.get("spec")))] or ["tidak ada baris yang cocok"]
+    if aksi == "harga":
+        a = [i for _, _, i in R if i.get("src") and not i.get("asumsi")]; k = [i for _, _, i in R if i not in a]; t = p.get("tipe_tanpa_rab") or []; m = p.get("meta") or {}
+        if not a: return ["Belum bisa dihitung: belum ada baris RAB yang volumenya dari model. Beri kode tipe, sync, lalu coba lagi."]
+        ada = {str(e.get("disiplin") or "").upper()[:3] for e in E}; b = {}
+        for x, j, i in R: b[f"{x} {j}"] = b.get(f"{x} {j}", 0) + (i["jumlah"] if i in a else 0)
+        return [f"Perkiraan dari model rev {m.get('rev')}: {rp(sum(i['jumlah'] for i in a))}, cuma pekerjaan yang volumenya sudah terbaca dari model. Bukan RAB final."] + [f"  {n}: {rp(v)}" for n, v in b.items() if v] + ["Belum dihitung:"] + ([f"  disiplin yang belum dimodel: {', '.join(n for c, n in (('ARS', 'arsitektur'), ('STR', 'struktur'), ('MEP', 'MEP')) if c not in ada)}"] if {"ARS", "STR", "MEP"} - ada else []) + ([f"  {len(t)} tipe di model tanpa baris RAB: {', '.join(t[:12])}"] if t else []) + ([f"  {len(k)} baris yang volumenya diketik atau asumsi, senilai {rp(sum(i['jumlah'] for i in k))}: {', '.join(i['uraian'] for i in k[:6])}"] if k else []) + ([] if t or k or {"ARS", "STR", "MEP"} - ada else ["  tidak ada"])
     if aksi == "besi": b = p.get("bbs") or {}; return [f"total {ang(b.get('total_kg') or 0)} kg · di RAB {ang(b.get('rab_kg') or 0)} kg · selisih {ang(b.get('selisih_persen') or 0)}%"] + [" · ".join(f"{k} {ang(v)}" for k, v in x.items() if not isinstance(v, (list, dict))) for x in (b.get("rekap") or []) if isinstance(x, dict)] + [f"{t['kode']}: {ang(t.get('kg') or 0)} kg" for t in bt.values()]
     if aksi == "beda":
         f = (p.get("rab") or {}).get("diff") or {}; m = p.get("meta") or {}; return [f"rev {m.get('rev')}" + (f" oleh {m['oleh']}" if m.get("oleh") else "") + f" · {rp(f.get('total_lama'))} -> {rp(f.get('total_baru'))} ({rp((f.get('total_baru') or 0) - (f.get('total_lama') or 0))})"] + [f"{x['uraian']} · {x['ruang'][:50]} · {ang(x['vol_lama'])} -> {ang(x['vol_baru'])} {x['sat']} · {rp(x['selisih'])}" for x in f.get("pekerjaan") or []]

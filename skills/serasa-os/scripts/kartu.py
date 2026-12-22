@@ -42,6 +42,8 @@ def hitung(d, K):
     for n in MODUL:
         lama = M.get(n) or {}; M[n] = {**({"status": "belum"} if n not in out else out[n]), **{k: lama[k] for k in ("ket", "kunci") if lama.get(k)}}
         if lama.get("manual"): M[n].update(status=lama["status"], manual=True)
+    t = (rd(d, "tahapan.json") or {}).get("ringkas")
+    if t: K["tahap"] = f"{t['tahap']} {t['nama']} · {t['lulus']}/{t['butir']} butir lulus" if t.get("tahap") else "7 tahap perencanaan lulus"
     return K
 
 
@@ -68,6 +70,7 @@ def susun(d, isi=(), modul=None, status=None, ket=None):
 def teks(K):
     p = K.get("proyek", {}); rp = lambda v: "Rp" + f"{int(v):,}".replace(",", "."); o = [f"{p.get('kode', '-')} {p.get('nama', '-')} · tier {p.get('tier', '?')} · gerbang {p.get('gerbang', '?')}" + (f" · target {rp(p['target'])}" if p.get("target") else "") + (f" · {p['lokasi']}" if p.get("lokasi") else "")]
     o.append("PJ: " + (", ".join(f"{k} {v}" for k, v in K.get("pj", {}).items() if v) or "belum diisi"))
+    if K.get("tahap"): o.append("Tahap: " + K["tahap"])
     for n, m in K.get("modul", {}).items(): o.append(f"{n}: {m.get('status')}" + "".join(f" · {k} {rp(v) if k in ('total', 'per_m2') else v}" for k, v in m.items() if k not in ("status", "manual", "awas") and v not in (None, "", 0)) + "".join(f"\n  AWAS {a}" for a in m.get("awas", [])))
     if K.get("keputusan"): o.append("Keputusan: " + "; ".join(K["keputusan"]))
     if K.get("tanya"): o.append("Tanyakan: " + " ".join(K["tanya"]))
