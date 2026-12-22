@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* tulangan.cjs: menentukan tulangan kolom, balok, sloof, dan pelat dari gaya hasil analisis rangka, tanpa tabel tulangan DED.
+/* tulangan.cjs: menentukan tulangan kolom, balok, sloof, pelat, pondasi, dan tangga dari gaya hasil analisis rangka, tanpa tabel tulangan DED.
 
    node tulangan.cjs <folder _serasa>              hitung, tulis _serasa/tulangan.json, cetak ringkasan
    node tulangan.cjs <folder _serasa> --pakai      sekalian isi tipe tulangan di struktur.json (tab Struktur dan DED memakainya)
@@ -9,7 +9,7 @@
    Keluar 0 = semua lulus, 1 = ada yang belum lulus, 2 = data kurang. */
 const fs=require('fs'),path=require('path');
 const cariRangka=()=>{const c=[process.env.SERASA_RANGKA,path.join(__dirname,'..','..','..','web','src','rangka.js'),path.join(__dirname,'rangka.js')].filter(Boolean).find(f=>fs.existsSync(f));if(!c){console.error('rangka.js tidak ketemu. Jalankan dari repo serasa-skills, atau isi SERASA_RANGKA.');process.exit(2)}return require(c)};
-const Rangka=cariRangka();
+const Rangka=cariRangka(),Bawah=require('./tulangan_bawah.cjs');
 const luas=d=>Math.PI*d*d/4,bulat=(v,n=2)=>Math.round(v*10**n)/10**n,OMEGA=3;
 const ATURAN={biasa:{R:3,Cd:2.5},menengah:{R:5,Cd:4.5},khusus:{R:8,Cd:5.5}};   // SNI 1726:2019 Tabel 12, rangka beton pemikul momen
 const sistemUntuk=kds=>kds==='D'?'khusus':kds==='C'?'menengah':'biasa';
@@ -129,7 +129,10 @@ const rancangPelat=(S,F,ctx,t)=>{const fc=S.bahan.fc,fy=S.bahan.fys,cv=S.bahan.s
 
 /* ================= semuanya ================= */
 const kurang=S=>{const o=[],b=S.bahan||{},l=S.lokasi||{};for(const k of['fc','fy','fys'])if(!(b[k]>0))o.push(`bahan.${k}: mutu ${k==='fc'?'beton':k==='fy'?'besi ulir':'besi polos'} berapa MPa?`);for(const k of['kolom','balok','pelat'])if(!((b.selimut||{})[k]>0))o.push(`bahan.selimut.${k}: selimut beton ${k} berapa mm?`);for(const[k,t]of[['ss','percepatan gempa Ss dari peta gempa'],['s1','percepatan gempa S1 dari peta gempa'],['situs','kelas situs tanah dari sondir atau SPT']])if(l[k]===undefined&&l[k[0].toUpperCase()+k.slice(1)]===undefined&&(S.beban||{})[k]===undefined)o.push(`lokasi.${k}: ${t} berapa?`);return o};
-const rancang=(S0,opsi={})=>{const S=JSON.parse(JSON.stringify(S0)),kr=kurang(S);if(kr.length)return{kurang:kr};const l=S.lokasi||{},dasar={ss:l.ss??l.Ss,s1:l.s1??l.S1,situs:l.situs??l.Situs,...(S.beban||{}),...opsi.beban};
+const rancang=(S0,opsi={})=>{const S=JSON.parse(JSON.stringify(S0)),kr=kurang(S);if(kr.length)return{kurang:kr};
+ /* cap satu tiang tidak bisa menahan momen kaki kolom: tumpuannya dihitung sendi, momennya masuk ke sloof */
+ const satu=t=>{const e=(S.pondasi_el||{})[t[5]]||{};return e.jenis==='tiang'&&(e.tiang||1)===1};let sendi=0;for(const t of S.tumpuan)if(t[1]==='jepit'&&satu(t)){t[1]='sendi';sendi++}
+const l=S.lokasi||{},dasar={ss:l.ss??l.Ss,s1:l.s1??l.S1,situs:l.situs??l.Situs,...(S.beban||{}),...opsi.beban};
  const awal=Rangka.hitungGedung(S,{...Rangka.BAWAAN_G,...dasar}),sistem=opsi.sistem||(S.beban||{}).sistem||sistemUntuk(awal.B.gm.kds),A=ATURAN[sistem];if(!A)return{kurang:[`sistem ${sistem} tidak dikenal, pilih biasa, menengah, atau khusus`]};
  const P={...Rangka.BAWAAN_G,...dasar,Rs:A.R,rho:dasar.rho||(awal.B.gm.kds==='D'?1.3:1)},F=gaya(S,P),bt=bentang(F),tumpu=new Set(F.M.tumpuan.map(t=>t[0])),umum=[],per=new Map();
  if({D:3,C:2}[F.gm.kds]>({khusus:3,menengah:2,biasa:1})[sistem])umum.push(['SNI 1726 Tabel 12',`rangka momen ${sistem} tidak diizinkan di KDS ${F.gm.kds}`]);
@@ -164,16 +167,17 @@ const rancang=(S0,opsi={})=>{const S=JSON.parse(JSON.stringify(S0)),kr=kurang(S)
  const pon=Rangka.pondasiGedung(S,F.H).map(p=>({k:p.tipe,beban:bulat(p.perTiang,0),kap:p.kap||null,ok:p.kap?p.perTiang<=p.kap:null}));
  for(const x of new Set(lend))umum.push(['lendutan L/240',x]);for(const x of simp)if(!x.ok)umum.push(['SNI 1726 7.12.1',`simpangan arah ${x.arah} di +${x.z} m: ${x.d} mm > ${x.batas} mm`]);for(const p of pon)if(p.ok===false)umum.push(['pondasi',`${p.k}: ${p.beban} kN per tiang > ${p.kap} kN`]);
  if(Math.max(0,...ulang)>1.001)umum.push(['cek ulang',`mesin tab Struktur menemukan pemakaian ${bulat(Math.max(...ulang)*100,0)}%`]);
- const belum=['tulangan pile cap dan tiang','tulangan tangga','diafragma dan dinding pengisi'];if(pon.some(p=>p.ok===null))belum.push('daya dukung pondasi (data tanah belum ada)');
+ const bw=Bawah.bawah(S,F,hasil),belum=['diafragma dan dinding pengisi'];if(pon.some(p=>p.ok===null))belum.push('daya dukung pondasi (data tanah belum ada)');
  const bersih=o=>{const{c,nom,Mn,Mpr,...r}=o;return r},el=Object.fromEntries(Object.entries(hasil).map(([k,h])=>[k,{lulus:!!h.tipe&&!h.gagal.length,...bersih(h)}]));
- return{sidik:S.sidik||null,lulus:!umum.length&&Object.values(el).every(h=>h.lulus)&&(!pel||!pel.gagal.length),sistem,gempa:{kds:F.gm.kds,sds:bulat(F.gm.sds,3),sd1:bulat(F.gm.sd1,3),R:A.R,rho:P.rho,Cs:bulat(F.gm.cs,4),V:bulat(F.H.B.V,1),W:bulat(F.H.B.W,1)},beban:Object.fromEntries(['L1','Ldak','Lkanopi','Ltangga','sidl','sidlDak','dinding','ss','s1','situs','Ie','v'].map(k=>[k,P[k]])),bahan:S.bahan,elemen:el,pelat:pel,umum,simpangan:simp,pondasi:pon,cek_ulang:bulat(Math.max(0,...ulang),3),kolom_di_balok:diBalok.size,belum_dihitung:belum,catatan:S.catatan||[],S}};
+ return{sidik:S.sidik||null,lulus:!umum.length&&Object.values(el).every(h=>h.lulus)&&(!pel||!pel.gagal.length),sistem,gempa:{kds:F.gm.kds,sds:bulat(F.gm.sds,3),sd1:bulat(F.gm.sd1,3),R:A.R,rho:P.rho,Cs:bulat(F.gm.cs,4),V:bulat(F.H.B.V,1),W:bulat(F.H.B.W,1)},beban:Object.fromEntries(['L1','Ldak','Lkanopi','Ltangga','sidl','sidlDak','dinding','ss','s1','situs','Ie','v'].map(k=>[k,P[k]])),bahan:S.bahan,elemen:el,pelat:pel,umum,simpangan:simp,pondasi:pon,cek_ulang:bulat(Math.max(0,...ulang),3),kolom_di_balok:diBalok.size,bawah:bw,tumpuan_sendi:sendi,belum_dihitung:belum,catatan:S.catatan||[],S}};
 
 const tul=h=>{const t=h.tipe;if(!t)return'belum ketemu';const sk=`${t.sk[0]>=10?'D':'Ø'}${t.sk[0]}-${t.sk[1]}/${t.sk[2]}`,z=a=>a.slice(0,2).map(x=>x[0]).join('/')+'D'+a[0][1];return t.n?`${t.n}D${t.d}, sengkang ${sk}`:`atas ${z(t.atas)}, bawah ${z(t.bawah)}, sengkang ${sk}`};
-module.exports={rancang,lentur,interaksi,lapis,dBalok,jarakBersih,kait,lewatan,sistemUntuk,tul,kurang,gaya,Rangka};
+module.exports={Bawah,rancang,lentur,interaksi,lapis,dBalok,jarakBersih,kait,lewatan,sistemUntuk,tul,kurang,gaya,Rangka};
 if(require.main===module){const d=process.argv[2]||'_serasa',f=path.join(d,'struktur.json');if(!fs.existsSync(f)){console.error('struktur.json belum ada: jalankan rangka_beton.py dulu');process.exit(2)}
  const S=JSON.parse(fs.readFileSync(f,'utf8')),r=rancang(S);if(r.kurang){console.log('Data kurang, tanyakan ke PA:\n'+r.kurang.map(x=>' - '+x).join('\n'));process.exit(2)}
  const ded=S.tipe_ded||S.tipe||{};for(const[k,h]of Object.entries(r.elemen)){const p=S.penampang[k]||{},t=ded[p.tipe_ded??p.tipe];if(t&&(t.n||t.atas))h.ded=tul({tipe:t})}
  const{S:baru,...keluar}=r;keluar.waktu=new Date().toISOString();fs.writeFileSync(path.join(d,'tulangan.json'),JSON.stringify(keluar,null,1));
  if(process.argv.includes('--pakai')){baru.tipe_ded=ded;fs.writeFileSync(f,JSON.stringify(baru))}
  console.log(`${r.lulus?'LULUS':'BELUM LULUS'} · rangka momen ${r.sistem}, KDS ${r.gempa.kds}, R ${r.gempa.R}, V ${r.gempa.V} kN`);for(const[k,h]of Object.entries(r.elemen))console.log(`${h.lulus?'ok  ':'GAGAL'} ${k} (${h.jumlah}): ${tul(h)}${h.ded?` | DED ${h.ded}`:''}${h.gagal.map(g=>`\n      ${g[0]}: ${g[1]}`).join('')}${h.usul?`\n      coba ${h.usul.join('x')} mm lalu hitung ulang`:''}${(h.peringatan||[]).map(p=>`\n      perhatikan: ${p}`).join('')}`);
- if(r.pelat)console.log(`${r.pelat.gagal.length?'GAGAL':'ok  '} pelat: ${r.pelat.tipe?`t${r.pelat.tipe.t}, Ø${r.pelat.tipe.pendek.join('-')} / Ø${r.pelat.tipe.panjang.join('-')}`:''}${r.pelat.gagal.map(g=>`\n      ${g[0]}: ${g[1]}`).join('')}`);for(const u of r.umum)console.log(`GAGAL ${u[0]}: ${u[1]}`);console.log('Belum dihitung skrip ini: '+r.belum_dihitung.join(', '));process.exit(r.lulus?0:1)}
+ if(r.pelat)console.log(`${r.pelat.gagal.length?'GAGAL':'ok  '} pelat: ${r.pelat.tipe?`t${r.pelat.tipe.t}, Ø${r.pelat.tipe.pendek.join('-')} / Ø${r.pelat.tipe.panjang.join('-')}`:''}${r.pelat.gagal.map(g=>`\n      ${g[0]}: ${g[1]}`).join('')}`);for(const u of r.umum)console.log(`GAGAL ${u[0]}: ${u[1]}`);const w=x=>x?Bawah.tulis(...x):'-',g2=a=>(a||[]).map(g=>`\n      ${g[0]}: ${g[1]}`).join('');for(const[k,p]of Object.entries(r.bawah.pondasi)){console.log(`${p.lulus?'ok  ':'GAGAL'} ${k} (${p.jumlah}): `+(p.cap?`cap bawah ${w(p.cap.tipe.x.bawah)} / ${w(p.cap.tipe.y.bawah)}, atas ${w(p.cap.tipe.x.atas)} / ${w(p.cap.tipe.y.atas)}; ${p.tiang.jumlah} tiang Ø${p.tiang.D}: ${p.tiang.tipe?`${p.tiang.tipe.n}D${p.tiang.tipe.d}, sengkang ${w(p.tiang.tipe.kepala)} di kepala, ${w(p.tiang.tipe.bawah)} di bawahnya`:'belum ketemu'}`:p.telapak.tipe?`telapak ${w(p.telapak.tipe.x.bawah)} / ${w(p.telapak.tipe.y.bawah)}`:'belum ketemu')+g2(p.cap?[...p.cap.gagal,...p.tiang.gagal]:p.telapak.gagal))}for(const[k,t]of Object.entries(r.bawah.tangga))console.log(`${t.lulus?'ok  ':'GAGAL'} tangga ${k}: t${t.tipe.t}, pokok ${w(t.tipe.pokok)}, bagi ${w(t.tipe.bagi)}${g2(t.gagal)}`);for(const q of r.bawah.tanya)console.log('Tanya PA: '+q);for(const a of r.bawah.asumsi)console.log('Asumsi: '+a);
+ console.log('Belum dihitung skrip ini: '+r.belum_dihitung.join(', '));process.exit(r.lulus&&r.bawah.lulus?0:1)}

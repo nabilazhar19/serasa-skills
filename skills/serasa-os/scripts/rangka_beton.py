@@ -356,6 +356,25 @@ def kap_tiang(ded, dalam):
     return dict(kap=round(min(tanah, bahan), 1), tanah=round(tanah, 1), bahan=round(bahan, 1), dalam=round(dalam, 2), qc=round(q, 1))
 
 
+def qc_atas(S, z0):
+    """qc rata-rata (kg/cm2) 3 m pertama di bawah dasar pile cap: dasar kekakuan tanah samping tiang"""
+    T = S["titik"][S["pakai"]]; q = [c for z, c in zip(T["dalam"], T["qc"]) if z0 - 1e-6 <= z <= z0 + 3]
+    return round(sum(q) / len(q), 1) if q else 0
+
+
+def baca_tangga(E, cocok):
+    """tangga lurus dari kotak dan volumenya. Bentuk L atau U tidak bisa dibaca dari kotak, jadi ukurannya dikosongkan dan ditanyakan"""
+    o = []
+    for e in E:
+        if not cocok("tangga", e.get("t")) or not e.get("b"): continue
+        x0, y0, z0, x1, y1, z1 = e["b"]; pj, lb, tg = max(x1 - x0, y1 - y0) / 100, min(x1 - x0, y1 - y0) / 100, (z1 - z0) / 100; g = dict(k=e.get("k"), tipe=e["t"]); v = e.get("v") or 0
+        if lb > 0 and pj > 0 and tg > .3:
+            miring = math.hypot(pj, tg); t = (v - .5 * .175 * pj * lb) / (lb * miring) * 1000
+            if 80 <= t <= 250 and .5 <= tg / pj <= .9: g.update(datar=round(pj, 2), tinggi=round(tg, 2), lebar=round(lb, 2), t=round(t / 5) * 5)
+        o.append(g)
+    return o
+
+
 def main(d):
     E, M, ded = muat(d)
     R = susun(E, M, ded)
@@ -370,9 +389,14 @@ def main(d):
             pel[e["i"]] = dict(k=e.get("k"), tipe=t, tiang=ded["pondasi"].get(t, {}).get("tiang", 1), berat=round(24 * (e.get("v") or 0), 2))
             b = e["b"]; mt = (ded.get("sondir") or {}).get("muka_tanah_z", 0)
             tg = [p for p in E if (p.get("t") or "").startswith("BP") and b[0] <= (p["b"][0] + p["b"][3]) / 2 <= b[3] and b[1] <= (p["b"][1] + p["b"][4]) / 2 <= b[4]]
-            ks = [kap_tiang(ded, (mt - p["b"][2]) / 100) for p in tg]
+            jn = ded["pondasi"].get(t, {}).get("jenis") or ("batu kali" if t.startswith("PD-BK") else "tiang" if tg or "tiang" in ded["pondasi"].get(t, {}) else "telapak" if "qa" in ded["pondasi"].get(t, {}) or "qa" in ded["pondasi"] else None)
+            pel[e["i"]].update(jenis=jn, ukuran=[round(b[3] - b[0], 1), round(b[4] - b[1], 1), round(b[5] - b[2], 1)], pusat=[round((b[0] + b[3]) / 2, 1), round((b[1] + b[4]) / 2, 1)],
+                               tiang_xy=[[round((p["b"][0] + p["b"][3]) / 2, 1), round((p["b"][1] + p["b"][4]) / 2, 1), round(min(p["b"][3] - p["b"][0], p["b"][4] - p["b"][1]), 1), round(p["b"][5] - p["b"][2], 1)] for p in tg])
+            if tg and "tiang" not in ded["pondasi"].get(t, {}): pel[e["i"]]["tiang"] = len(tg)
+            if tg and ded.get("sondir"): pel[e["i"]]["qc_atas"] = qc_atas(ded["sondir"], (mt - b[2]) / 100)
+            ks = [kap_tiang(ded, (mt - p["b"][2]) / 100) for p in tg if (ded["pondasi"].get("tiang") or {}).get("D")]
             if ks and ks[0]: pel[e["i"]]["sondir"] = min(ks, key=lambda k: k["kap"]); pel[e["i"]]["kap"] = pel[e["i"]]["sondir"]["kap"]
-    out = dict(jenis="beton", sidik=sidik_struktur(E), pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], beban=ded.get("beban") or {}, sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
+    out = dict(jenis="beton", sidik=sidik_struktur(E), pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], beban=ded.get("beban") or {}, tangga=baca_tangga(E, lambda n, t: re.match({**POLA_DED, **ded.get("pola", {})}[n], t or "")), tangga_desain=ded.get("tangga") or {}, sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
                grup={"kolom": ["Kolom", "#3f6fae"], "balok": ["Balok", "#d9663f"], "sloof": ["Sloof", "#8a6fd1"]}, **R)
     json.dump(out, open(os.path.join(d, "struktur.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     nb = len(R["batang"]); print(f"struktur.json: {len(R['simpul'])} simpul, {nb} batang ({sum(m['g']=='kolom' for m in R['batang'])} kolom), {len(R['tumpuan'])} tumpuan, "

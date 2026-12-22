@@ -27,7 +27,7 @@ class Alur(unittest.TestCase):
     def struktur(s, lulus=True):
         E = json.load(open(os.path.join(s.d, "viewport/elemen.json"))); k = T.sidik_struktur(E)
         s.w("struktur_desain.json", dict(bahan=dict(fc=25, fy=420, fys=280, selimut=dict(kolom=40, balok=40, pelat=20)), lokasi=dict(Ss=.7, S1=.3, situs="SD")))
-        s.w("struktur.json", dict(sidik=k, batang=[1], catatan=[])); s.w("tulangan.json", dict(sidik=k, lulus=lulus, sistem="khusus", elemen={"B1": dict(lulus=lulus), "K1": dict(lulus=True)}))
+        s.w("struktur.json", dict(sidik=k, batang=[1], catatan=[])); s.w("tulangan.json", dict(sidik=k, lulus=lulus, sistem="khusus", bawah=dict(lulus=True, pondasi={}, tangga={}, tanya=[]), elemen={"B1": dict(lulus=lulus), "K1": dict(lulus=True)}))
     def isi(s, tahap, kecuali=()):
         """tandai semua butir tangan di satu tahap"""
         S, D, L, kini, _ = T.nilai(s.d); b = [x["id"] for x in L[tahap - 1]["butir"] if x["jenis"] != "otomatis" and x["id"] not in kecuali]
@@ -64,6 +64,8 @@ class Alur(unittest.TestCase):
     def test_struktur_berubah_tulangan_kedaluwarsa(s):
         s.model(str_=True); s.struktur(); s.j("--mulai", "denah,skp"); s.isi(1); s.isi(2); E = json.load(open(os.path.join(s.d, "viewport/elemen.json"))); E[3]["b"] = [0, 0, 0, 40, 40, 300]; s.w("viewport/elemen.json", E); o = s.j(); s.assertIn("Tahap 2", o); s.assertIn("bukan dari model yang sekarang", o)
     def test_balok_gagal_menahan_tahap(s): s.model(str_=True); s.struktur(lulus=False); s.j("--mulai", "denah,skp"); s.isi(1); o = s.isi(2); s.assertIn("Tahap 2", o); s.assertIn("B1", o); s.assertIn("[2.5]", o)
+    def test_pondasi_belum_jelas_ditanyakan(s):
+        s.model(str_=True); s.struktur(); s.j("--mulai", "denah,skp"); s.isi(1); t = json.load(open(os.path.join(s.d, "tulangan.json"))); t["bawah"] = dict(lulus=False, tanya=["PD-P1: daya dukung tanah berapa kPa?"]); s.w("tulangan.json", t); o = s.isi(2); s.assertIn("Tahap 2", o); s.assertIn("daya dukung tanah", o)
     def test_pengecualian_atas_nama_orang_tetap_tampil(s):
         s.model(str_=True, mep=True); s.struktur(lulus=False); s.j("--mulai", "denah,skp"); s.isi(1); s.j("--tidak-perlu", "2.5", "--oleh", "AI", "--bukti", "x", ok=False); s.j("--tidak-perlu", "2.5", "--oleh", "Rani", "--bukti", "batas biaya"); o = s.isi(2); s.assertIn("Tahap 3", o); s.assertIn("Pengecualian oleh Rani", o)
     def test_bentrok_tanpa_mep_atau_terpotong(s):
@@ -94,7 +96,8 @@ class ModelKeTulangan(unittest.TestCase):
             X, Y, z0 = (0, 350, 700), (0, 350), 320
             for i, x in enumerate(X):
                 for j, y in enumerate(Y):
-                    tambah(f"PD-{i}{j}", "PD-P1", [x - 50, y - 50, -90, x + 50, y + 50, -50], "L-090")
+                    tambah(f"PD-{i}{j}", "PD-P2", [x - 70, y - 35, -110, x + 70, y + 35, -50], "L-110")
+                    for q in (-1, 1): tambah(f"BP-{i}{j}{q}", "BP-30", [x + q * 40 - 15, y - 15, -710, x + q * 40 + 15, y + 15, -110], "L-710")
                     for l in (0, 1): tambah(f"K-{l}{i}{j}", "K-3535", [x - 17.5, y - 17.5, -50 if l == 0 else z0, x + 17.5, y + 17.5, z0 * (l + 1)], f"L+{l * z0:03d}")
             for z, t in ((0, "SL-2540"), (z0, "B-2540"), (2 * z0, "B-2540")):
                 for j, y in enumerate(Y): tambah(f"{t}-x{z}{j}", t, [0, y - 12.5, z - 40, 700, y + 12.5, z], f"L+{z:03d}")
@@ -105,7 +108,7 @@ class ModelKeTulangan(unittest.TestCase):
             json.dump(dict(bahan=dict(fc=25, fy=420, fys=280, selimut=dict(kolom=40, balok=40, pelat=20)), lokasi=dict(Ss=.75, S1=.35, situs="SD")), open(os.path.join(d, "struktur_desain.json"), "w"))
             r = PY(SK("rangka_beton.py"), d); s.assertEqual(r.returncode, 0, r.stderr); st = json.load(open(os.path.join(d, "struktur.json"))); s.assertEqual(len(st["tumpuan"]), 6); s.assertEqual(sum(m["g"] == "kolom" for m in st["batang"]), 18, r.stdout); s.assertEqual(st["pelat_tipe"]["S-1"]["t"], 120)
             r = subprocess.run(["node", SK("tulangan.cjs"), d, "--pakai"], capture_output=True, text=True); s.assertIn(r.returncode, (0, 1), r.stderr); t = json.load(open(os.path.join(d, "tulangan.json"))); print(r.stdout)
-            s.assertEqual(t["sistem"], "khusus"); s.assertTrue(all(h["tipe"] for h in t["elemen"].values())); s.assertTrue(t["lulus"], r.stdout); D = T.Data(d); s.assertTrue(T.a_sambung(D)[0], T.a_sambung(D)); s.assertTrue(T.a_tulangan(D)[0]); s.assertTrue(T.a_rangka(D)[0], T.a_rangka(D))
+            s.assertEqual(t["sistem"], "khusus"); s.assertTrue(all(h["tipe"] for h in t["elemen"].values())); s.assertTrue(t["lulus"], r.stdout); D = T.Data(d); s.assertTrue(T.a_sambung(D)[0], T.a_sambung(D)); s.assertTrue(T.a_tulangan(D)[0]); s.assertTrue(T.a_bawah(D)[0], r.stdout); b = t["bawah"]["pondasi"]; s.assertEqual([v["tiang"]["jumlah"] for v in b.values()], [2]); s.assertTrue(t["bawah"]["asumsi"]); s.assertTrue(T.a_rangka(D)[0], T.a_rangka(D))
 
 
 if __name__ == "__main__": unittest.main()

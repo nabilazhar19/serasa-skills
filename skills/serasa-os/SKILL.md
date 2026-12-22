@@ -16,6 +16,7 @@ Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca ka
 | [references/alur.md](references/alur.md) | menentukan tahap dan langkah berikutnya, termasuk proyek yang masuk di tengah atau sedang dibangun |
 | [references/tahapan.md](references/tahapan.md) | checklist 7 tahap perencanaan: masukan, hasil, syarat lulus, pertanyaan ke PA |
 | [references/studi-kasus.md](references/studi-kasus.md) | proyek masuk dengan bahan yang beda-beda, dari sudut pandang PA |
+| [references/rujukan-struktur.md](references/rujukan-struktur.md) | sebelum menjelaskan atau mengubah hitungan struktur: rumus mana yang sudah dan belum dicocokkan |
 | [references/gerbang.md](references/gerbang.md) | tier, gerbang G0–G4, QA wajib |
 | [references/peta-aset.md](references/peta-aset.md) | mencari template, standar, katalog, akun |
 | [references/data-proyek.md](references/data-proyek.md), [kolaborasi.md](references/kolaborasi.md), [skenario.md](references/skenario.md) | data `_serasa/`, kerja berdua, penjagaan tiap jalur |
@@ -86,7 +87,9 @@ node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --
 - DED sudah ada: `struktur_ded.json` tetap dipakai, tulangannya jadi pembanding di laporan.
 - Hasil `_serasa/tulangan.json` memuat beban, sistem rangka, tulangan tiap tipe, rasio, kombinasi yang menentukan, dan pasal yang gagal. `--pakai` mengisi tulangan itu ke `struktur.json`.
 - Yang gagal: perbesar ukurannya di model (skrip memberi ukuran coba), sync, lalu hitung ulang dari `rangka_beton.py`, karena gaya ikut berubah. Jangan menghapus temuan supaya lulus.
-- Belum dihitung skrip: tulangan pile cap, tiang, tangga, diafragma. Hitung terpisah dan simpan (butir 2.7).
+- Pondasi dan tangga ikut dihitung: pile cap, tiang bor, telapak, dan pelat tangga lurus. Tiang dimodel dengan kode `BP`, posisinya dibaca dari model. Data yang kurang (jenis pondasi, daya dukung tanah `pondasi.qa` dalam kPa, bentuk tangga) muncul sebagai "Tanya PA" dan menahan butir 2.7.
+- Belum dihitung skrip: diafragma dan dinding pengisi. Hitung terpisah dan simpan (butir 2.9).
+- Status tiap rumus terhadap sumbernya ada di `references/rujukan-struktur.md`. Yang berstatus belum tidak boleh disebut "sudah sesuai SNI".
 - Uji: `node skills/serasa-os/tests/test_tulangan.cjs` dan `python3 skills/serasa-os/tests/test_tahapan.py`.
 
 ## Gerbang

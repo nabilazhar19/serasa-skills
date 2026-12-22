@@ -61,7 +61,7 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 | Audit folder, kartu, tanya data | jalan |
 | Kode tipe, sync, QA (plugin Serasa 0.5) | jalan; teruji penuh di RPC, di proyek lain baru perintah baca |
 | RAB (serasa-3drab 2.9), Env (serasa-env 1.0) | jalan |
-| Checklist 7 tahap (`tahapan.py`) dan hitungan tulangan (`tulangan.cjs`) | jalan di data uji sejak 22 Des; belum dipakai di proyek sungguhan. Tulangan pile cap, tiang, dan tangga belum dihitung skrip |
+| Checklist 7 tahap (`tahapan.py`) dan hitungan tulangan (`tulangan.cjs`) | jalan di data uji sejak 22 Des; belum dipakai di proyek sungguhan. Kolom, balok, sloof, pelat, pondasi, dan tangga lurus sudah; diafragma belum. Rumus yang belum dicocokkan ditandai di `rujukan-struktur.md` |
 | Struktur (serasa-strfast), Gambar (serasa-gambar 2.0) | jalan untuk rumah sederhana; lembar pola lantai, kamar mandi, kusen, MEP, BBS belum |
 | Viewport lima mode di os.serasa.cloud | jalan sejak 21 Des. Datanya dari `terbit`; dua rilis terakhir disimpan |
 | Viewport lokal (localhost 8765 dan 8766) | tidak dipakai lagi dan tidak ada di menu. Server lokalnya masih dipakai di balik layar untuk hitung RAB (push Sheet) dan menyiapkan analisis Env |

@@ -5,7 +5,7 @@ File ini dicetak dari `scripts/tahapan.py --dokumen`. Ubah isinya di skrip, buka
 - Dinilai **skrip**: dari data proyek, tidak bisa ditandai tangan. **AI**: dikerjakan AI, wajib ada bukti. **PA**: keputusan orang, ditanyakan satu per satu.
 - Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.
 - Model berubah: butir yang memakai disiplin itu minta dicek ulang.
-- Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.
+- Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 dan 2.7 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.
 
 ## 1. Validasi denah dan 3D arsitektur
 
@@ -38,8 +38,9 @@ Masukan: model ARS yang sudah lulus, mutu bahan, lokasi, data tanah. Hasil: mode
 | 2.4 Rangka tersambung | skrip | struktur.json cocok dengan model sekarang dan tidak ada elemen lepas | Jalankan rangka_beton.py, sambungkan elemen yang lepas. |
 | 2.5 Kekuatan dan tulangan | skrip | tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus | Jalankan tulangan.cjs. Yang gagal diperbesar atau diberi balok/kolom tambahan, lalu ulangi. |
 | 2.6 Rangka atap | AI | rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas | Modelkan rangka atap dan tumpuannya. |
-| 2.7 Pondasi, tangga, dan bagian di luar skrip | AI | tulangan pile cap atau pondasi telapak, tiang, dan tangga dihitung; hitungannya disimpan | Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya. |
+| 2.7 Pondasi dan tangga | skrip | tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan | Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang. |
 | 2.8 Struktur cocok dengan arsitektur | AI | tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas | Cek struktur terhadap bukaan dan ruang di 3D. |
+| 2.9 Bagian di luar skrip | AI | yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan | Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya. |
 
 ## 3. MEP
 

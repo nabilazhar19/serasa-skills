@@ -46,8 +46,9 @@ TAHAP = [
   ("2.4", "otomatis", "Rangka tersambung", "struktur.json cocok dengan model sekarang dan tidak ada elemen lepas", "Jalankan rangka_beton.py, sambungkan elemen yang lepas.", {}),
   ("2.5", "otomatis", "Kekuatan dan tulangan", "tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus", "Jalankan tulangan.cjs. Yang gagal diperbesar atau diberi balok/kolom tambahan, lalu ulangi.", {"kecuali": True}),
   ("2.6", "ai", "Rangka atap", "rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas", "Modelkan rangka atap dan tumpuannya.", {"lewat": True}),
-  ("2.7", "ai", "Pondasi, tangga, dan bagian di luar skrip", "tulangan pile cap atau pondasi telapak, tiang, dan tangga dihitung; hitungannya disimpan", "Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya.", {}),
+  ("2.7", "otomatis", "Pondasi dan tangga", "tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan", "Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang.", {"kecuali": True}),
   ("2.8", "ai", "Struktur cocok dengan arsitektur", "tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas", "Cek struktur terhadap bukaan dan ruang di 3D.", {}),
+  ("2.9", "ai", "Bagian di luar skrip", "yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan", "Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya.", {}),
  ]),
  (3, "MEP", "model ARS dan STR yang sudah lulus, titik yang diinginkan arsitek", "model MEP dengan sistem dan diameter", "MEP", [
   ("3.1", "pa", "Titik dan kebutuhan", "posisi sanitair, lampu, saklar, stopkontak, AC, pompa, toren, dan shaft disetujui", "Titik lampu, stopkontak, AC, dan sanitairnya sudah sesuai mau lu? Shaft-nya di mana?", {}),
@@ -157,6 +158,15 @@ def a_tulangan(D):
     return bool(t.get("lulus")), f"{len(g)} belum lulus: " + ", ".join(g[:8]) if g else f"{len(t.get('elemen') or {})} tipe lulus, rangka {t.get('sistem')}"
 
 
+def a_bawah(D):
+    r, k = a_tulangan(D)
+    if r is None or "bukan dari model" in k: return r, k
+    b = D.tl.get("bawah")
+    if not b: return None, "pondasi dan tangga belum dihitung, jalankan tulangan.cjs terbaru"
+    g = [n for x in ("pondasi", "tangga") for n, h in (b.get(x) or {}).items() if not h.get("lulus")]; t = b.get("tanya") or []
+    return bool(b.get("lulus")), "; ".join(([f"belum lulus: {', '.join(g[:8])}"] if g else []) + t[:3]) or f"{len(b.get('pondasi') or {})} tipe pondasi, {len(b.get('tangga') or {})} tangga"
+
+
 def a_sistem(D):
     m = D.per["MEP"]
     if not m: return None, "belum ada elemen MEP"
@@ -192,7 +202,7 @@ def a_rab(D):
     return not a and not k, f"{a} baris asumsi, {len(k)} tipe tanpa baris RAB"
 
 
-OTOMATIS = {"1.8": a_kode, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
+OTOMATIS = {"1.8": a_kode, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "2.7": a_bawah, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
 LEWAT_QA = {"1.8": "ARS", "4.1": "*"}   # butir yang membaca laporan QA -> disiplin yang tidak boleh berubah sesudahnya
 
 
@@ -284,7 +294,7 @@ def dokumen():
          "- Dinilai **skrip**: dari data proyek, tidak bisa ditandai tangan. **AI**: dikerjakan AI, wajib ada bukti. **PA**: keputusan orang, ditanyakan satu per satu.",
          "- Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.",
          "- Model berubah: butir yang memakai disiplin itu minta dicek ulang.",
-         "- Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.", ""]
+         "- Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 dan 2.7 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.", ""]
     for n, nama, ma, kl, _, bt in TAHAP:
         o += [f"## {n}. {nama}", "", f"Masukan: {ma}. Hasil: {kl}.", "", "| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |", "|---|---|---|---|"]
         o += [f"| {i} {ju}" + (f" (kalau ada {q['bila']})" if "bila" in q else f" (kalau belum ada {q['tanpa']})" if "tanpa" in q else "") + f" | {J[je]} | {sy} | {la} |" for i, je, ju, sy, la, q in bt] + [""]
