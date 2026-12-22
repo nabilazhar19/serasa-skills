@@ -17,6 +17,15 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Lantai sering dimodel sebagai balok setebal 30–65 cm. Tebal pelat diambil dari struktur, bukan dari model arsitektur.
 - Komponen yang dipakai berulang: kode dihitung dari posisi saat sync, tidak disimpan di komponen.
 
+## MEP dan membaca DED (Andara, 21–22 Des 2026)
+- Garis pipa dan kabel DED ditarik lurus ke 3D dengan satu tinggi per lantai. Hasilnya pipa jalan di luar fasad dan kabel lewat di atas carport dan void. Garis DED cuma petunjuk titik dan hubungan; jalurnya disusun ulang menurut aturan MEP di `aturan.md`.
+- Jalur yang melayang sempat ditambal 179 penggantung. Yang salah jalurnya, jadi rutenya yang dibenerin, bukan ditambah penyangga.
+- Tanda silang simbol lampu terbaca sebagai LED strip (132 potongan), garis panah ke panel terbaca sebagai kabel. Hasil baca vektor DED ditimpa dulu ke gambar aslinya sebelum masuk model.
+- Perbaikan model pernah dilaporkan beres padahal kabelnya masih melayang. Sebelum lapor, ambil screenshot SKP dari beberapa sisi dan cek semua objek sejenis, jangan cuma mengandalkan skrip.
+- Pernah bilang shaft tidak ada, padahal ada di DED P101–P102 dan ruangnya ada di model. Cek DED dan model sebelum bilang sesuatu tidak ada.
+- Posisi objek di dalam grup bersarang sempat salah terbaca, sehingga satu pipa yang menembus kolom lolos dari cek bentrok. Hitung posisi dengan transformasi semua induknya.
+- `clash_check` di plugin bawaannya cuma memeriksa `STR|ARS`. Isi `"clash_disiplin": "STR|ARS|MEP"` di bagian `qa` pada `serasa.json` supaya MEP ikut. Cek irisannya berhenti di 400 pasangan pertama tanpa peringatan, jadi hasil 0 di model besar belum tentu bersih.
+
 ## RAB
 - Elemen tanpa kode tidak ikut dihitung, jadi RAB kelihatan lebih murah (uji: sepertiga tanpa kode, RAB turun 20%). Sync sekarang berhenti dengan `AWAS`.
 - Baris RAB yang diketik manual tidak ikut berubah saat model berubah. Sync menyebut barisnya.

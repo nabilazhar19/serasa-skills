@@ -8,7 +8,15 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 - Voice note tidak bisa diputar: minta transkripnya.
 - Mencari di internet tanpa batas. Kalau butuh login, bayar, atau membuka Instagram, TikTok, dan media sosial lain, konfirmasi dulu ke pengguna; jangan jadikan alasan berhenti.
 
+## Urutan dan titik mulai (22 Des 2026)
+- Urutan perencanaan: validasi denah dan 3D arsitektur, struktur, MEP, cek bentrok, gambar kerja, finalisasi model dan spek, lalu RAB final. RAB final paling akhir, setelah desain teknis terkunci. Cek kasar Rp/m² terhadap target tetap jalan sejak awal. Kalau `gerbang.md` atau `alur.md` masih menaruh RAB penuh lebih awal, ikuti urutan ini.
+- Titik mulai tiap proyek beda: ada yang cuma denah dan 3D, ada yang sudah punya PDF DED, struktur, MEP, atau RAB, ada yang sudah dibangun. Apa pun yang sudah ada diaudit lagi lalu diintegrasikan ke 3D, tidak dipercaya mentah-mentah dan tidak dibuang.
+- Proyek yang masuk di tengah dilanjutkan di model yang sekarang. Audit tahap mana yang kelewat dan sebutkan ke pengguna.
+- Informasi yang tidak jelas ditanyakan ke PA, jangan diasumsikan diam-diam.
+- Koreksi dan ajaran Nabil selama proyek langsung ditulis ke skill tanpa disuruh, lalu kabari dia apa yang berubah. PR tetap tidak di-merge sampai dia bilang siap.
+
 ## Desain dan hitungan
+- Struktur disusun dan dihitung AI sepenuhnya, termasuk kebutuhan tulangan, karena DED-nya juga dibuat AI. Tabel tulangan dari DED lama jadi pembanding. Tahap ini tidak menunggu persetujuan orang; pemeriksaan bisa menyusul. Syaratnya hitungan valid, masuk akal, dan aman: beban, asumsi, acuan SNI, dan hasil tiap elemen tersimpan supaya bisa diperiksa. Elemen yang masih lewat kapasitas atau melanggar syarat SNI dilaporkan apa adanya dan tahapnya belum lulus. (22 Des 2026)
 - Penanggung jawab (arsitek, struktur, RAB, gambar, lapangan) beda tiap proyek. Tanyakan saat proyek dibuka, jangan ditebak atau disalin dari proyek lain.
 - Tanggung jawab struktur ada di penanggung jawab yang namanya di kop. Jangan menulis catatan "perlu dicek ahli struktur".
 - Target biaya klien adalah batas desain. Jangan mengusulkan kenaikan yang sudah ditolak klien. Contoh: Rumah Pegawai Cisarua di bawah Rp100 juta, tulangan sengaja di bawah minimum dan tercatat sebagai pengecualian proyek.
@@ -16,6 +24,14 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 - Furnitur dan sanitair diambil dari 3D Warehouse (folder `_3dw`), tidak dimodel sendiri.
 - Rangka atap baja ringan: segitiga tertutup, semua batang bertemu di buhul.
 - MEP (air bersih, air kotor, air bekas, air hujan, vent, listrik) dimodel 3D di semua proyek dengan tag dan atribut standar (`viewer.md`). (18 Des 2026)
+- Struktur dulu, baru MEP. Cek bentrok mencakup semua disiplin: struktur, arsitektur, dan MEP. (22 Des 2026)
+- Jalur MEP disusun di SketchUp dari kebutuhan bangunan dan titik yang diinginkan arsitek, bukan menarik ulang garis DED. (22 Des 2026)
+  - Boleh menembus dinding. Tidak boleh menembus kolom atau ditanam di dalam kolom.
+  - Yang di dinding tertutup plester dan aci. Jalur atas lewat ruang di atas plafon. Area tanpa plafon: jalurnya dialihkan ke dalam dinding.
+  - Utamakan shaft. Jalur lain hanya kalau shaft terlalu jauh dan tidak efektif.
+  - Tidak lewat sisi luar dinding perimeter: itu sisi tetangga dan susah dirawat.
+  - Tidak ada pipa atau kabel yang melayang, terlihat langsung, atau ditambal penyangga supaya kelihatan menempel.
+- Kolom dan dinding harus rata setelah finishing, kolom tidak boleh menonjol. Contoh Andara: kolom beton 15 cm diaci saja tanpa plester, hebel 10 cm diplester sekitar 2,5 cm per sisi. Tebal hebel dan plester dihitung dari lebar kolom di awal, bukan setelah RAB jadi. (22 Des 2026)
 - Angka tanpa sumber ditandai asumsi.
 
 ## File dan data
