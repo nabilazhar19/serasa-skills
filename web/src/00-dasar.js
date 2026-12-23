@@ -24,6 +24,7 @@ const salin=async t=>{try{await navigator.clipboard.writeText(t);roti('Tersalin'
 /* ============ ikon ============ */
 const ik=(p,w=1.7)=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IK={
+ gantiG:ik('<path d="M3 4.500h14v11H3zM3 13l4-4 3.500 3.500L12.500 10.500 17 15"/><circle cx="12.700" cy="7.700" r="1"/>'),
  balik:ik('<path d="M12 4 6 10l6 6"/>'),silang:ik('<path d="M5 5l10 10M15 5 5 15"/>',2),cari:ik('<circle cx="9" cy="9" r="5.500"/><path d="m13.500 13.500 3.800 3.800"/>'),
  ringkas:ik('<path d="M3 9.200 10 3.500l7 5.700M5 8v8.500h10V8M8.500 16.500V12h3v4.500"/>'),putus:ik('<path d="M5 3.500h10v13H5zM7.500 7.500h5M7.500 10.500h5M7.500 13.500h3"/>'),gambar:ik('<path d="M2.500 4h15v12h-15zM13.500 4v12M13.500 12.500h4M5 12.500V8l3-2 3 2v4.500z"/>'),
  bentrok:ik('<path d="M3 7.500h9v9H3z"/><path d="M8 3.500h9v9H8z"/>'),tim:ik('<circle cx="7" cy="7.500" r="2.700"/><path d="M2.500 16c.4-2.700 2.200-4.200 4.500-4.200s4.100 1.500 4.500 4.200"/><path d="M12.700 5.200a2.500 2.500 0 0 1 0 4.700M14 12.200c1.900.4 3.100 1.700 3.500 3.800"/>'),

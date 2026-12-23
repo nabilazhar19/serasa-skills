@@ -1,7 +1,7 @@
 /* ============ link klien dan link konstruksi ============ */
 /* Dibuat lewat /api/proyek/<id>/tautan, sama dengan halaman /tautan. Isi tiap link dibatasi di server menurut perannya, bukan di sini. */
 const Lnk={p:null,peran:'lapangan',ids:null,daftar:null,baru:null,galat:'',sibuk:0,yakin:'',
- PERAN:{lapangan:['Konstruksi','Buat site manager, mandor, dan tukang. Isinya model 3D, pekerjaan, spek, volume, dan gambar. Tanpa harga.'],klien:['Klien','Isinya cuma analisis lingkungan proyek ini. Sebelum analisisnya terbit, klien melihat tulisan "sedang disiapkan".']},
+ PERAN:{lapangan:['Konstruksi','Buat site manager, mandor, dan tukang. Isinya model 3D, pekerjaan, spek, volume, dan gambar. Tanpa harga.'],klien:['Klien','Isinya cuma analisis lingkungan proyek ini. Kalau analisisnya belum diterbitkan buat klien, yang kelihatan tulisan "sedang disiapkan".']},
  async api(u,isi){const r=await fetch('/api/'+u,isi?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(isi)}:{}),j=await r.json().catch(()=>null);if(!r.ok||!j)throw Error(j&&j.galat||'Server belum bisa dihubungi.');return j},
  proyek:()=>(D.daftar.proyek||[]).filter(p=>p.buka),
  async buka(p){const a=Lnk.proyek();if(!a.length){roti('Belum ada proyek yang diterbitkan');return}let d=$('#lnk');if(!d){d=document.createElement('dialog');d.id='lnk';d.setAttribute('aria-label','Bikin link');d.addEventListener('click',e=>{if(e.target===d)d.close()});document.body.append(d)}

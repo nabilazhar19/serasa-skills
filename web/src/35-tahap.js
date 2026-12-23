@@ -1,7 +1,7 @@
 /* ============ dashboard perencanaan: 7 tahap, checklist, langkah berikutnya ============ */
 /* Isinya tahapan.json di rilis, dinilai scripts/tahapan.py waktu terbit. Halaman ini cuma menampilkan:
-   butir ditandai lewat Claude, supaya tiap tanda punya bukti dan nama orangnya. */
-const Thp={pilih:0,lihat:'',jawab:'',galat:0,
+   butir ditandai lewat AI di chat, supaya tiap tanda punya bukti dan nama orangnya. */
+const Thp={pilih:0,lihat:'',galat:0,
  NAMA:['Validasi denah dan 3D arsitektur','Struktur','MEP','Cek bentrok semua disiplin','Gambar kerja dan detail','Finalisasi model, spek, dan tampilan','RAB final'],
  PENDEK:['Arsitektur','Struktur','MEP','Bentrok','Gambar kerja','Finalisasi','RAB'],
  BAHAN:[['denah','Denah'],['skp','Model SketchUp'],['dwg','DWG'],['ded','DED'],['struktur','Struktur'],['mep','MEP'],['rab','RAB lama'],['bangun','Sedang dibangun'],['renovasi','Renovasi']],
@@ -16,27 +16,24 @@ const Thp={pilih:0,lihat:'',jawab:'',galat:0,
  keadaan:t=>!t||!t.dicatat?'belum':t.kini?'jalan':'selesai',
  garis(t){const k=Thp.keadaan(t);return `<span class="kt">${k==='belum'?'Tahap belum dicatat':k==='selesai'?'7 tahap perencanaan lengkap':`Tahap ${t.kini}, ${esc(Thp.PENDEK[t.kini-1])}: ${t.per[t.kini-1][0]} dari ${t.per[t.kini-1][1]} butir`}</span><span class="tg" aria-hidden="true">${Thp.NAMA.map((_,i)=>{const p=k!=='belum'&&t.per[i];return `<i class="${!p?'':p[2]?'ok':i+1===t.kini?'kini':''}"></i>`}).join('')}</span>`},
  baris(){const t=Thp.r();return Thp.keadaan(t)==='jalan'?`Tahap ${t.kini} dari 7, ${esc(Thp.PENDEK[t.kini-1])}`:'Tahap perencanaan'},
- async buka(p,n){const baru=S.p!==p||S.hal!=='tahap';bersih();S.lembar=null;S.hal='tahap';if(S.p!==p){S.p=p;S.g='rumah';S.langkah=null}Thp.pilih=n>=1&&n<=7?n:0;if(baru){Thp.lihat='';Thp.jawab='';Thp.galat=0}
+ async buka(p,n){const baru=S.p!==p||S.hal!=='tahap';bersih();S.lembar=null;S.hal='tahap';if(S.p!==p){S.p=p;S.g='rumah';S.langkah=null}Thp.pilih=n>=1&&n<=7?n:0;if(baru){Thp.lihat='';Thp.galat=0}
   render();if(baru){$('#isi').scrollTop=0;$('#depan').scrollTop=0;scrollTo(0,0)}K.hadir();
-  if(adaBerkas('tahapan')&&!Thp.d())try{const d=await ambil(p+'/tahapan.json');(D.thp=D.thp||{})[p]=d}catch(e){console.error(e);Thp.galat=1}
-  if(S.hal==='tahap'&&S.p===p)render()},
+  await Thp.muat(p)},
+ async muat(p){if(!adaBerkas('tahapan')||Thp.d())return;try{const d=await ambil(p+'/tahapan.json');(D.thp=D.thp||{})[p]=d}catch(e){console.error(e);Thp.galat=1}
+  if((S.hal==='tahap'||S.ut)&&S.p===p)render()},
  ke3D(n){const[a,l]=Thp.LIHAT3D[n];if(l==='ars'){Lap.preset('semua');Lap.S.str.on=0;Lap.S.mep.on=0;Lap.simpan()}else Lap.preset(l);aksi.ke(`#/${S.p}/${a}`)},
  ket:b=>b.ket.replace(/\d{4}-\d\d-\d\d(?=\))/,tgl),
  wajib:a=>a.filter(b=>!b.opsional),
  semua:d=>Thp.wajib(d.tahap.flatMap(t=>t.butir)),
  kini(d){return d.tahap.find(t=>t.n===(Thp.pilih||d.kini||7))},
  next(d){return Thp.semua(d).find(b=>b.id===d.berikut)},
- perintah(){const d=Thp.d(),b=d&&Thp.next(d),n=PP().nama,j=Thp.jawab.trim();
-  if(!d||!d.punya)return `Buka proyek ${n}. Pakai skill serasa-os: tanya gua bahan apa aja yang udah ada, catat, lalu jalanin \`tahap\`.`;
-  if(!b)return `Buka proyek ${n}. Pakai skill serasa-os: jalanin \`tahap\`. Kalau semuanya lulus, siapin rilis konstruksi.`;
-  return b.jenis==='pa'?`Proyek ${n}, butir ${b.id} ${b.judul}.\nPertanyaan: ${b.langkah}\nJawaban gua: ${j||'(isi di sini)'}\n\nPakai skill serasa-os: catat jawaban ini atas nama gua, lalu lanjut ke langkah berikutnya.`:`Lanjut proyek ${n}. Pakai skill serasa-os: jalanin \`tahap\`, lalu kerjain butir ${b.id} ${b.judul}.`},
- kepala(){const p=PP();return `<header class="phead"><button class="balik" data-a="ke" data-v="#/" aria-label="Kembali ke semua proyek">${IK.balik}</button><div style="flex:1"><p class="eyebrow">Perencanaan</p><h1>${esc(p.nama)}</h1><div class="status"><span class="dot"></span><span>${esc(p.stat)}</span></div></div><div class="btr"><button class="pill" data-a="lnkBuka" data-v="${S.p}">Bikin link</button><button class="pill" data-a="ke" data-v="#/${S.p}/proyek/ringkas">Buka 3D</button></div></header>`},
+ kepala(){const p=PP();return `<header class="phead"><button class="balik" data-a="ke" data-v="#/${S.p}" aria-label="Kembali ke 3D">${IK.balik}</button><div style="flex:1"><p class="eyebrow">Perencanaan</p><h1>${esc(p.nama)}</h1><div class="status"><span class="dot"></span><span>${esc(p.stat)}</span></div></div><div class="btr"><button class="pill" data-a="lnkBuka" data-v="${S.p}">Bikin link</button><button class="pill" data-a="ke" data-v="#/${S.p}">Buka 3D</button></div></header>`},
  kosong(){return Thp.galat?'<section class="card"><p class="verdict bad">Checklist gagal dimuat. Coba muat ulang halaman ini.</p></section>':adaBerkas('tahapan')?'<section class="card"><p class="verdict">Memuat checklist…</p></section>':''},
  kiri(){const d=Thp.d();if(!d&&adaBerkas('tahapan'))return Thp.kosong();
-  if(!d||!d.punya)return `<section class="card"><p class="verdict warn">Tahap proyek ini belum dicatat.</p><p style="font-size:14px">Claude perlu tahu dulu bahan apa yang sudah ada: denah, model SketchUp, DED, struktur, MEP, RAB, dan apakah sudah dibangun.</p><div class="btr"><button class="pill hit" data-a="thpSalin">Salin perintah buat Claude</button></div></section>`;
+  if(!d||!d.punya)return `<section class="card"><p class="verdict warn">Tahap proyek ini belum dicatat.</p><p style="font-size:14px">AI perlu tahu dulu bahan apa yang sudah ada: denah, model SketchUp, DED, struktur, MEP, RAB, dan apakah sudah dibangun.</p><p class="kotak">Di chat AI bilang: <b>buka proyek ${esc(PP().nama)}, catat bahan yang udah ada</b>.</p></section>`;
   const B=Thp.semua(d),ok=B.filter(b=>b.ok).length,b=Thp.next(d),t=d.tahap.find(x=>x.n===d.kini),L=(j,a,k,ket)=>a.length?`<section class="card rapat"><div class="gh">${j} · ${a.length}</div>${ket?`<p class="mut" style="padding:0 10px 6px">${ket}</p>`:''}${a.map(x=>`<button class="row" data-a="thpN" data-v="${x.id.split('.')[0]}"><b>${esc(x.judul)}</b><span class="mut num">${x.id}</span>${x.ket?`<small>${esc(Thp.ket(x))}</small>`:''}</button>`).join('')}</section>`:'';
   return `<section class="card"><div class="posisi"><div><p class="h3">${t?'Posisi sekarang':'Perencanaan'}</p><p class="besarT">${t?`Tahap ${t.n} dari 7`:'Lengkap'}</p><p>${t?esc(t.nama):'Siap disiapkan jadi rilis konstruksi'}</p></div><div class="kananA"><b class="num">${ok}</b><span class="mut">dari ${B.length} butir lulus</span></div></div><span class="bar"><i style="width:${100*ok/B.length}%;background:#34c759"></i></span></section>
-  ${b?`<section class="card"><div class="ch"><p class="h3">${b.jenis==='pa'?'Perlu jawaban PA':'Langkah berikutnya'}</p><span class="mut num">${b.id}</span></div><p class="langkah">${esc(b.langkah)}</p>${b.ket?`<p class="verdict ${b.status==='gagal'?'bad':'warn'}" style="font-size:13px">${esc(Thp.ket(b))}</p>`:''}${b.jenis==='pa'?`<label class="fld">Jawaban lu<textarea id="thpJawab" rows="3" placeholder="Tulis di sini, lalu salin ke Claude">${esc(Thp.jawab)}</textarea></label>`:''}<div class="btr"><button class="pill hit" data-a="thpSalin">${b.jenis==='pa'?'Salin jawaban buat Claude':'Salin perintah buat Claude'}</button></div></section>`:''}
+  ${b?`<section class="card"><div class="ch"><p class="h3">${b.jenis==='pa'?'Perlu jawaban PA':'Langkah berikutnya'}</p><span class="mut num">${b.id}</span></div><p class="langkah">${esc(b.langkah)}</p>${b.ket?`<p class="verdict ${b.status==='gagal'?'bad':'warn'}" style="font-size:13px">${esc(Thp.ket(b))}</p>`:''}<p class="mut" style="font-size:13px">${b.jenis==='pa'?'Jawab langsung di chat AI. Jawabannya dicatat atas nama lu.':'Di chat AI tinggal bilang: lanjut.'}</p></section>`:''}
   ${L('Ada temuan',B.filter(x=>x.status==='gagal'&&+x.id.split('.')[0]<=(d.kini||7)&&(!b||x.id!==b.id)))}
   ${L('Ditunda',B.filter(x=>x.status==='ditunda'),0,`Harus beres sebelum tahap ${d.batas_tunda}, ${Thp.PENDEK[d.batas_tunda-1].toLowerCase()}.`)}
   ${L('Pengecualian',B.filter(x=>x.status==='pengecualian'))}`},
