@@ -18,8 +18,8 @@ const kelompok=(a,f)=>{const m=new Map();for(const x of a){const k=f(x);if(!m.ha
 const reda=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const hp=()=>innerWidth<=860;
 const simpanan={ambil(k,d){try{const v=localStorage.getItem('serasa-os:'+k);return v?JSON.parse(v):d}catch(e){return d}},taruh(k,v){try{localStorage.setItem('serasa-os:'+k,JSON.stringify(v))}catch(e){}}};
-let rotiT;const roti=t=>{let r=$('.roti');if(!r){r=document.createElement('div');r.className='roti';r.setAttribute('role','status');document.body.append(r)}r.textContent=t;r.hidden=false;clearTimeout(rotiT);rotiT=setTimeout(()=>r.hidden=true,2600)};
-const salin=async t=>{try{await navigator.clipboard.writeText(t);roti('Tersalin')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=0;try{ok=document.execCommand('copy')}catch(x){}a.remove();roti(ok?'Tersalin':'Belum bisa menyalin di sini. Blok teksnya lalu salin manual.')}};
+let rotiT;const roti=t=>{let r=$('.roti');if(!r){r=document.createElement('div');r.className='roti';r.setAttribute('role','status')}($('dialog[open]')||document.body).append(r);r.textContent=t;r.hidden=false;clearTimeout(rotiT);rotiT=setTimeout(()=>r.hidden=true,2600)};
+const salin=async t=>{try{await navigator.clipboard.writeText(t);roti('Tersalin')}catch(e){const a=document.createElement('textarea');a.value=t;($('dialog[open]')||document.body).append(a);a.select();let ok=0;try{ok=document.execCommand('copy')}catch(x){}a.remove();roti(ok?'Tersalin':'Belum bisa menyalin di sini. Blok teksnya lalu salin manual.')}};
 
 /* ============ ikon ============ */
 const ik=(p,w=1.7)=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;

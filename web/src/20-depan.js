@@ -3,7 +3,7 @@ const MDL=[['rab','RAB'],['env','Env'],['struktur','Struktur'],['gambar','Gambar
 const ST={jalan:['Sudah jalan',''],siap:['Siap, filenya lengkap','n'],sebagian:['Sebagian file ada','n'],belum:['Belum ada file','n']};
 const cariP=id=>(D.daftar.proyek||[]).find(p=>p.id===id);
 const Depan={
- kepala(){return `<header class="phead"><div><p class="eyebrow">Serasa</p><h1>Serasa OS</h1><div class="status"><span class="dot"></span><span>${D.daftar?`${D.daftar.proyek.length} proyek`:'Memuat…'}</span></div></div><button class="pill hit" data-a="ke" data-v="#/baru">Proyek baru</button></header>`},
+ kepala(){return `<header class="phead"><div><p class="eyebrow">Serasa</p><h1>Serasa OS</h1><div class="status"><span class="dot"></span><span>${D.daftar?`${D.daftar.proyek.length} proyek`:'Memuat…'}</span></div></div>${th()?'':'<div class="btr"><button class="pill" data-a="lnkBuka">Bikin link</button><button class="pill hit" data-a="ke" data-v="#/baru">Proyek baru</button></div>'}</header>`},
  kiri(){const P=D.daftar.proyek,n=k=>P.filter(p=>Thp.keadaan(p.tahap)===k).length,R=P.filter(p=>p.rab),Q=th()?[]:P.filter(p=>Thp.keadaan(p.tahap)==='jalan'&&p.tahap.berikut);
   return `<section class="card"><p class="verdict">${th()?`${P.length} proyek.`:[[n('jalan'),'proyek lagi jalan perencanaannya'],[n('selesai'),'sudah lengkap 7 tahap'],[n('belum'),'belum dicatat tahapnya']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')+'.'}</p>
   ${th()||!R.length?'':`<div class="kpis">${kartu(rpj(jumlah(R,p=>p.rab.total)).replace('Rp',''),'','RAB tercatat (Rp)',`dari ${R.length} proyek`)}${kartu(jumlah(R,p=>p.rab.tunggu),'baris','Belum ada harga',`dari ${nf(jumlah(R,p=>p.rab.baris+(p.id==='jrm'?p.rab.tunggu:0)),0)} baris`)}</div>`}</section>

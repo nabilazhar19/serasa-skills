@@ -35,7 +35,7 @@ Tidak ada yang menyentuh Worker lama (`serasa-env`, `outing-serasa`, `serasa-si-
 | Mandor, tukang | link `klien.serasa.cloud/<slug>-<token>` peran `lapangan`: viewport lima mode tanpa harga |
 | Klien | link yang sama, peran `klien`: halaman analisis lingkungan |
 
-Link dibuat di `os.serasa.cloud/tautan` (POST `/api/proyek/<id>/tautan` dengan `peran`, `label`, `pin` opsional). Peran `lapangan` membaca rilis `viewport`, peran `klien` membaca rilis `env`.
+Link dibuat dari tombol "Bikin link" di halaman depan dan dashboard proyek, atau di `os.serasa.cloud/tautan` (POST `/api/proyek/<id>/tautan` dengan `peran`, `label`, `pin` opsional). Peran `lapangan` membaca rilis `viewport`, peran `klien` membaca rilis `env`.
 
 Harga dibuang di Worker (`bersihHarga`) sebelum berkas dikirim ke peran lapangan: `h`, `t`, `up` per baris RAB, lalu `analisa`, `rekap`, `total`, `batas` dan `target` tiap gedung di `proyek.json`, serta `nilai` tiap tahap di `konstruksi.json`. Daftar berkas yang boleh dibuka peran lapangan ditutup di `BERKAS_LAPANGAN`; berkas modul baru harus ditambahkan di sana dulu, supaya modul baru tidak diam-diam membocorkan harga. `tahapan.json` (checklist perencanaan) sengaja tidak didaftarkan: cuma buat tim.
 

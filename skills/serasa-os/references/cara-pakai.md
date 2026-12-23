@@ -40,14 +40,14 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 | `selisih` | bandingkan model, RAB, dan DED | Sheet selisih, satu baris satu keputusan |
 | `cek` | QA gerbang yang sedang aktif | lolos atau daftar yang harus dibereskan |
 | `rilis` | kunci versi untuk konstruksi dan kirim ke serasa.cloud | link os.serasa.cloud (belum jalan, lihat bawah) |
-| `link klien` | buat link rahasia analisis lingkungan | link klien.serasa.cloud (belum jalan) |
+| `link klien` | buat link rahasia analisis lingkungan | link klien.serasa.cloud. Isinya kosong sampai rilis modul `env` ada; `terbit` baru mengirim modul `viewport` |
 
 ## Dari awal sampai akhir
 
 1. **Buka.** Buat Project Claude untuk proyek itu, buka SKP-nya, ketik `mulai <proyek>`. Jawab pertanyaan penanggung jawab dan target biaya.
 2. **Kode.** `kode`, lalu `sync`. Sejak ini model, RAB, dan gambar memakai kode elemen yang sama.
 3. **Putaran kerja.** Ubah model di SketchUp, `sync`, `terbit`, lalu lihat hasilnya di os.serasa.cloud. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi.
-4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur dan analisis lingkungan, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Mau lanjut dulu? Bilang butir mana yang ditunda dan alasannya. Posisi yang sama tampil di os.serasa.cloud setelah `terbit`: halaman pertama proyek berisi 7 tahap, butir yang belum lulus, dan satu langkah berikutnya.
+4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur (analisis lingkungan boleh menyusul atau dilewati), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Mau lanjut dulu? Bilang butir mana yang ditunda dan alasannya. Posisi yang sama tampil di os.serasa.cloud setelah `terbit`: halaman pertama proyek berisi 7 tahap, butir yang belum lulus, dan satu langkah berikutnya.
 5. **Sebelum dibangun.** `selisih`, putuskan tiap baris, terapkan, `cek`, `rilis`.
 6. **Konstruksi.** Site manager membuka os.serasa.cloud di HP: tahap kerja, gambar per tahap, centang, catatan. Revisi diberi nomor R-001 dst.
 7. **Serah terima.** Rilis terakhir dikunci, link klien dicabut atau dibiarkan sesuai keputusan.

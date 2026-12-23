@@ -10,8 +10,9 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 
 ## Urutan dan titik mulai (22 Des 2026)
 - Urutan perencanaan: validasi denah dan 3D arsitektur, struktur, MEP, cek bentrok, gambar kerja, finalisasi model dan spek, lalu RAB final. RAB final paling akhir, setelah desain teknis terkunci. Checklist dan syarat lulusnya di `tahapan.md`, dinilai lewat `scripts/tahapan.py`.
-- Analisis lingkungan wajib ada di alur, di ujung tahap 1: dihitung sebelum arsitektur dikunci, karena hasilnya bisa mengubah bukaan, orientasi, dan peneduh. Modelnya arsitektur saja, tanpa struktur dan MEP. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. (23 Des 2026)
+- Analisis lingkungan opsional, ditawarkan sekali sesudah arsitektur dikunci. Boleh dilewati atas nama PA dan tidak menahan tahap lain. Modelnya arsitektur saja, tanpa struktur dan MEP; pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. (23 Des 2026)
 - Alurnya fleksibel. PA boleh lanjut dulu dengan menunda butir atas namanya beserta alasannya (`tahapan.py --tunda`); butir itu terus tampil dan semuanya harus beres sebelum gambar kerja. AI tidak menunda atas inisiatif sendiri. (23 Des 2026)
+- Butir ditandai lulus, ditunda, atau dilewati cuma lewat AI dengan `tahapan.py`, supaya tiap tanda punya bukti dan nama. Web menampilkan hasilnya. (23 Des 2026)
 - Perkiraan biaya sebelum RAB final cuma dibuat kalau pengguna minta, tidak otomatis di tiap tahap, dan bukan syarat lulus. Caranya volume model proyek itu sendiri dikali harga AHS (`tanya.py <folder> harga`); bagian yang belum dimodel ditulis "belum dihitung". Jangan memakai Rp/m² proyek lain sebagai pembanding: bedanya terlalu jauh antar proyek.
 - Titik mulai tiap proyek beda: ada yang cuma denah dan 3D, ada yang sudah punya PDF DED, struktur, MEP, atau RAB, ada yang sudah dibangun. Apa pun yang sudah ada diaudit lagi lalu diintegrasikan ke 3D, tidak dipercaya mentah-mentah dan tidak dibuang.
 - Proyek yang masuk di tengah dilanjutkan di model yang sekarang. Audit tahap mana yang kelewat dan sebutkan ke pengguna.

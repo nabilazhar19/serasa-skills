@@ -6,7 +6,7 @@
   tahapan.py <folder> --lulus 1.3,1.4 --oleh Rani --bukti "..." tandai butir lulus; --bukti berisi apa yang dicek dan hasilnya
   tahapan.py <folder> --gagal 3.5 --oleh AI --bukti "..."       catat temuan yang belum beres
   tahapan.py <folder> --tidak-perlu 2.6 --oleh Rani --bukti "alasan"
-  tahapan.py <folder> --tunda 1.12 --oleh Rani --bukti "alasan"  lanjut dulu, butirnya tetap jadi utang sampai sebelum gambar kerja
+  tahapan.py <folder> --tunda 1.10 --oleh Rani --bukti "alasan"  lanjut dulu, butirnya tetap jadi utang sampai sebelum gambar kerja
   tahapan.py <folder> --semua                                   seluruh checklist
   tahapan.py --dokumen                                          cetak references/tahapan.md
 
@@ -25,9 +25,9 @@ SISTEM = {"air-bersih": "air bersih", "air-bekas": "air bekas", "air-kotor": "ai
 # ---------------------------------------------------------------- definisi
 # butir: (id, jenis, judul, syarat lulus, pertanyaan ke PA | langkah AI, opsi)
 #   jenis: otomatis = dinilai skrip · ai = dikerjakan dan dibuktikan AI · pa = keputusan PA/arsitek
-#   opsi: bila = cuma ada kalau bahan itu ada; tanpa = cuma ada kalau bahan itu tidak ada; lewat = boleh "tidak perlu"
+#   opsi: bila = cuma ada kalau bahan itu ada; tanpa = cuma ada kalau bahan itu tidak ada; lewat = boleh "tidak perlu"; opsional = ditawarkan, tidak ikut dihitung dan tidak menahan tahap
 TAHAP = [
- (1, "Validasi denah dan 3D arsitektur", "SKP arsitektur dan denah", "model ARS berkode, beda denah dan 3D nol, hasil analisis lingkungan", "ARS", [
+ (1, "Validasi denah dan 3D arsitektur", "SKP arsitektur dan denah", "model ARS berkode, beda denah dan 3D nol, analisis lingkungan kalau dipakai", "ARS", [
   ("1.1", "pa", "Data dasar proyek", "lokasi, fungsi, jumlah lantai, penanggung jawab, dan target biaya tercatat di kartu", "Lokasinya di mana, berapa lantai, dan siapa penanggung jawab tiap bagiannya?", {}),
   ("1.2", "ai", "Model 3D dibuat dari bahan yang ada", "semua lantai di denah atau brief sudah jadi model berkode", "Bangun model sederhana berkode dari denah. Ukuran yang tidak tertulis ditanyakan, jangan diukur dari gambar.", {"tanpa": "skp"}),
   ("1.3", "ai", "Denah per lantai diambil dari 3D", "tiap lantai punya denah dari model dan PA mengenali semua ruangnya", "Potong model per lantai jadi denah, tunjukkan ke PA.", {"tanpa": "denah"}),
@@ -39,9 +39,8 @@ TAHAP = [
   ("1.9", "ai", "Denah dan 3D cocok", "ruang, ukuran, bukaan, dan tangga di denah sama dengan model; beda = 0 atau sudah diputuskan", "Bandingkan denah dan model per ruang, tanyakan tiap beda.", {}),
   ("1.10", "ai", "As, level, tangga, dan tinggi bebas", "as dan level dikunci; injakan tangga nyaman (2R+T 60-65 cm, tanjakan maks 18 cm); tinggi bebas minimal 2,0 m", "Cek as, level, dan tangga di model.", {}),
   ("1.11", "ai", "Tebal dinding dan kolom rata", "tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol", "Hitung susunan lapisan dinding per lantai dari lebar kolom.", {}),
-  ("1.12", "ai", "Analisis lingkungan dihitung", "matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja; tag struktur dan MEP tidak ikut diekspor, dan tidak ada ruang yang bocor", "Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup.", {}),
-  ("1.13", "pa", "Temuan lingkungan diputuskan", "tiap ruang yang panas, gelap, atau pengap sudah diputuskan: desain diubah atau diterima apa adanya", "Dari hasil analisis lingkungan, ruang mana yang desainnya mau lu ubah dan mana yang diterima?", {}),
-  ("1.14", "pa", "Arsitektur dikunci", "PA menyatakan denah dan 3D ini yang dipakai", "Denah dan 3D ini sudah final buat lanjut ke struktur?", {}),
+  ("1.12", "pa", "Arsitektur dikunci", "PA menyatakan denah dan 3D ini yang dipakai", "Denah dan 3D ini sudah final buat lanjut ke struktur?", {}),
+  ("1.13", "ai", "Analisis lingkungan", "matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja tanpa tag struktur dan MEP, tidak ada ruang yang bocor, dan ruang yang panas, gelap, atau pengap sudah ditunjukkan ke PA", "Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. Tunjukkan temuannya ke PA; kalau desain berubah, butir arsitektur dicek ulang.", {"lewat": True, "opsional": True}),
  ]),
  (2, "Struktur", "model ARS yang sudah lulus, mutu bahan, lokasi, data tanah", "model STR, struktur.json, tulangan.json", "STR", [
   ("2.1", "ai", "Struktur lama diaudit", "tiap beda antara struktur lama, model, dan hitungan baru tercatat", "Baca tabel tipe dan denah struktur lama ke struktur_ded.json, bandingkan dengan hitungan.", {"bila": "struktur"}),
@@ -218,6 +217,9 @@ def butir_proyek(punya):
     return [(n, nama, ma, kl, ds, [b for b in bt if ada(b[5])]) for n, nama, ma, kl, ds, bt in TAHAP]
 
 
+def wajib(B): return [x for x in B if not x["opsional"]]
+
+
 def nilai(d, S=None):
     S = S or rd(d, "tahapan.json") or {}
     D = Data(d); T = []; buka = bersih = True; q = S.get("qa") or {}
@@ -225,7 +227,7 @@ def nilai(d, S=None):
     for n, nama, ma, kl, ds, bt in butir_proyek(S.get("punya") or []):
         B = []
         for i, jenis, judul, syarat, langkah, o in bt:
-            c = (S.get("butir") or {}).get(i) or {}; x = dict(id=i, jenis=jenis, judul=judul, syarat=syarat, langkah=langkah, status="belum", ket="")
+            c = (S.get("butir") or {}).get(i) or {}; x = dict(id=i, jenis=jenis, judul=judul, syarat=syarat, langkah=langkah, status="belum", ket="", opsional=bool(o.get("opsional")))
             if jenis == "otomatis":
                 r, x["ket"] = OTOMATIS[i](D)
                 if i in LEWAT_QA and r is not None and q and q["sidik"][LEWAT_QA[i]] != D.sidik[LEWAT_QA[i]]: r, x["ket"] = None, "model berubah sejak QA terakhir, jalankan `cek` lagi"
@@ -237,10 +239,10 @@ def nilai(d, S=None):
                 if c["status"] == "lulus" and c.get("sidik") != D.sidik[ds]: x.update(status="cek_ulang", ket="model berubah sejak dicek: " + x["ket"])
             x["ok"] = x["status"] in ("lulus", "tidak_perlu", "pengecualian"); B.append(x)
         if n == BATAS_TUNDA: buka = buka and bersih
-        sip = all(x["ok"] for x in B); bersih = bersih and sip
-        T.append(dict(tahap=n, nama=nama, masukan=ma, keluaran=kl, butir=B, lulus=bersih and buka, siap=buka)); buka = buka and all(x["ok"] or x["status"] == "ditunda" for x in B)
+        sip = all(x["ok"] for x in wajib(B)); bersih = bersih and sip
+        T.append(dict(tahap=n, nama=nama, masukan=ma, keluaran=kl, butir=B, lulus=bersih and buka, siap=buka)); buka = buka and all(x["ok"] or x["status"] == "ditunda" for x in wajib(B))
     # posisi = tahap pertama yang masih punya kerjaan; kalau tinggal utang yang ditunda, balik ke tahap utang itu
-    sisa = lambda t: any(not x["ok"] and x["status"] != "ditunda" for x in t["butir"])
+    sisa = lambda t: any(not x["ok"] and x["status"] != "ditunda" for x in wajib(t["butir"]))
     kini = next((t for t in T if t["tahap"] < BATAS_TUNDA and sisa(t)), None) or next((t for t in T if not t["lulus"]), None)
     # tahap sesudah posisi sekarang yang sudah ada isinya: dikerjakan duluan, belum sah
     lompat = [t for t in T if kini and t["tahap"] > kini["tahap"] and any(x["status"] not in ("belum",) for x in t["butir"])]
@@ -250,7 +252,7 @@ def nilai(d, S=None):
 # dashboard dibaca orang: nama perintah dan berkas diganti bahasa biasa. Checklist di terminal tetap memakai yang asli.
 AWAM = {
  "1.8": "Beri kode ke elemen yang belum punya, lalu periksa ulang modelnya.",
- "1.12": "Hitung matahari, suhu, cahaya, dan angin dari model arsitektur saja, tanpa struktur dan MEP.",
+ "1.13": "Hitung matahari, suhu, cahaya, dan angin dari model arsitektur saja, tanpa struktur dan MEP.",
  "2.1": "Baca tabel tipe dan denah struktur lama, lalu bandingkan dengan hitungan baru.",
  "2.4": "Susun rangka dari model, lalu sambungkan elemen yang lepas.",
  "2.5": "Hitung ulang kekuatan dan tulangan. Yang gagal diperbesar atau dibantu balok dan kolom tambahan.",
@@ -277,19 +279,19 @@ def papan(d):
     """isi dashboard perencanaan di viewport: semua tahap dan butir yang berlaku, dinilai saat ini, tanpa data mentah"""
     S, D, T, kini, _ = nilai(d); b = berikut(kini) if "punya" in S else None
     return dict(versi=1, dinilai=datetime.datetime.now().astimezone().isoformat(timespec="minutes"), punya=S.get("punya"), kini=kini and kini["tahap"], berikut=b and b["id"], batas_tunda=BATAS_TUNDA,
-                tahap=[dict(n=t["tahap"], nama=t["nama"], masukan=biasa(t["masukan"]), keluaran=biasa(t["keluaran"]), lulus=t["lulus"], siap=t["siap"], butir=[dict({k: x[k] for k in ("id", "jenis", "judul", "status", "ok")}, syarat=biasa(x["syarat"]), langkah=AWAM.get(x["id"], x["langkah"]), ket=biasa(x["ket"])) for x in t["butir"]]) for t in T])
+                tahap=[dict(n=t["tahap"], nama=t["nama"], masukan=biasa(t["masukan"]), keluaran=biasa(t["keluaran"]), lulus=t["lulus"], siap=t["siap"], butir=[dict({k: x[k] for k in ("id", "jenis", "judul", "status", "ok", "opsional")}, syarat=biasa(x["syarat"]), langkah=AWAM.get(x["id"], x["langkah"]), ket=biasa(x["ket"])) for x in t["butir"]]) for t in T])
 
 
 def papan_ringkas(P):
     """baris proyek di halaman depan"""
-    B = [x for t in P["tahap"] for x in t["butir"]]; t = next((t for t in P["tahap"] if t["n"] == P["kini"]), None); b = next((x for x in B if x["id"] == P["berikut"]), None)
-    return dict(dicatat=P["punya"] is not None, kini=P["kini"], nama=t and t["nama"], per=[[sum(x["ok"] for x in t["butir"]), len(t["butir"]), t["lulus"]] for t in P["tahap"]],
+    B = [x for t in P["tahap"] for x in wajib(t["butir"])]; t = next((t for t in P["tahap"] if t["n"] == P["kini"]), None); b = next((x for x in B if x["id"] == P["berikut"]), None)
+    return dict(dicatat=P["punya"] is not None, kini=P["kini"], nama=t and t["nama"], per=[[sum(x["ok"] for x in wajib(t["butir"])), len(wajib(t["butir"])), t["lulus"]] for t in P["tahap"]],
                 berikut=b and dict(id=b["id"], jenis=b["jenis"], judul=b["judul"], langkah=b["langkah"]), gagal=sum(x["status"] == "gagal" for x in (t["butir"] if t else [])), ditunda=sum(x["status"] == "ditunda" for x in B))
 
 
 def ringkas(T, kini):
-    hit = lambda t: dict(tahap=t["tahap"], nama=t["nama"], lulus=sum(x["ok"] for x in t["butir"]), butir=len(t["butir"]))
-    return dict(**(hit(kini) if kini else dict(tahap=None)), per=[dict(hit(t), sah=t["lulus"], belum=[dict(id=x["id"], judul=x["judul"], status=x["status"], ket=x["ket"][:160]) for x in t["butir"] if not x["ok"]]) for t in T])
+    hit = lambda t: dict(tahap=t["tahap"], nama=t["nama"], lulus=sum(x["ok"] for x in wajib(t["butir"])), butir=len(wajib(t["butir"])))
+    return dict(**(hit(kini) if kini else dict(tahap=None)), per=[dict(hit(t), sah=t["lulus"], belum=[dict(id=x["id"], judul=x["judul"], status=x["status"], ket=x["ket"][:160]) for x in wajib(t["butir"]) if not x["ok"]]) for t in T])
 
 
 def simpan(d, S, T, kini):
@@ -300,7 +302,7 @@ def simpan(d, S, T, kini):
 def berikut(kini):
     """satu langkah: temuan gagal dulu, lalu sesuai urutan checklist"""
     if not kini: return None
-    B = [x for x in kini["butir"] if not x["ok"]]
+    B = [x for x in wajib(kini["butir"]) if not x["ok"]]
     return next((x for x in B if x["status"] in ("gagal", "cek_ulang")), None) or next((x for x in B if x["status"] != "ditunda"), B[0])
 
 
@@ -309,15 +311,17 @@ TANDA = {"lulus": "✓", "tidak_perlu": "–", "pengecualian": "!", "gagal": "�
 
 def teks(S, T, kini, lompat, semua=False):
     if "punya" not in S: return "Bahan awal proyek belum dicatat. Tanyakan ke PA: yang sudah ada apa saja, dari denah, SKP, DWG, DED, struktur, MEP, RAB, dan apakah sudah dibangun? Lalu jalankan --mulai."
-    o = [f"Tahap {kini['tahap']} dari 7: {kini['nama']}, {sum(x['ok'] for x in kini['butir'])} dari {len(kini['butir'])} butir lulus" if kini else "Semua tahap perencanaan lulus"]
+    o = [f"Tahap {kini['tahap']} dari 7: {kini['nama']}, {sum(x['ok'] for x in wajib(kini['butir']))} dari {len(wajib(kini['butir']))} butir lulus" if kini else "Semua tahap perencanaan lulus"]
     for t in T:
         if semua or t is kini:
             if semua: o.append(f"\n{t['tahap']}. {t['nama']}" + (" · lulus" if t["lulus"] else ""))
-            o += [f" {TANDA[x['status']]} {x['id']} {x['judul']}" + (f": {x['ket']}" if x["ket"] else "") for x in t["butir"] if semua or not x["ok"]]
+            o += [f" {TANDA[x['status']]} {x['id']} {x['judul']}" + (f": {x['ket']}" if x["ket"] else "") for x in t["butir"] if semua or not x["ok"] and not x["opsional"]]
     o += [f"! {x['id']} {x['judul']}: {x['ket']}" for t in T for x in t["butir"] if x["status"] == "pengecualian" and not semua]
     u = [x["id"] for t in T for x in t["butir"] if x["status"] == "ditunda"]
     if u: o.append(f"Ditunda, harus beres sebelum tahap {BATAS_TUNDA}: " + ", ".join(u))
     for t in lompat: o.append(f"Dikerjakan duluan, belum sah: tahap {t['tahap']} {t['nama']} ({sum(x['ok'] for x in t['butir'])}/{len(t['butir'])})")
+    p = [x for t in T if t["lulus"] or not wajib([y for y in t["butir"] if not y["ok"]]) for x in t["butir"] if x["opsional"] and not x["ok"]]
+    if p: o.append("Opsional, tawarkan sekali: " + ", ".join(f"[{x['id']}] {x['judul']}" + (f" ({x['ket']})" if x["ket"] else "") for x in p) + ". Kalau PA nggak mau, catat --tidak-perlu atas nama dia")
     b = berikut(kini)
     if b: o.append(("Tanya PA: " if b["jenis"] == "pa" else "Langkah berikutnya: ") + f"[{b['id']}] {b['langkah']}")
     return "\n".join(o)
@@ -333,6 +337,7 @@ def tandai(d, ids, status, oleh, bukti):
         t, x = peta[i]
         if status == "lulus" and x["jenis"] == "otomatis": sys.exit(f"{i} dinilai dari data, tidak bisa ditandai: {x['ket']}")
         if status == "tidak_perlu" and not (opsi[i].get("lewat") or opsi[i].get("kecuali")): sys.exit(f"{i} {x['judul']} wajib, tidak bisa dilewati")
+        if status == "ditunda" and x["opsional"]: sys.exit(f"{i} opsional, tidak menahan apa pun. Kalau tidak dipakai, pakai --tidak-perlu")
         if status == "ditunda" and t["tahap"] >= BATAS_TUNDA: sys.exit(f"{i} tidak bisa ditunda: mulai tahap {BATAS_TUNDA} semuanya harus beres")
         if status in ("tidak_perlu", "ditunda") and oleh.strip().lower() in ("ai", "claude", "codex"): sys.exit("melewati atau menunda butir harus atas nama orang yang memutuskan")
         if status == "lulus" and x["jenis"] == "pa" and oleh.strip().lower() in ("ai", "claude", "codex"): sys.exit(f"{i} keputusan PA, isi --oleh dengan nama orangnya")
@@ -347,12 +352,12 @@ def dokumen():
          "- Dinilai **skrip**: dari data proyek, tidak bisa ditandai tangan. **AI**: dikerjakan AI, wajib ada bukti. **PA**: keputusan orang, ditanyakan satu per satu.",
          "- Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus atau ditunda. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.",
          f"- Boleh lanjut dulu: PA bisa menunda butir tahap 1-{BATAS_TUNDA - 1} atas namanya dengan alasan (`--tunda`). Tahap berikutnya terbuka, tapi butirnya tetap tampil sebagai utang dan semuanya harus beres sebelum tahap {BATAS_TUNDA}, karena gambar kerja dipakai membangun.",
-         "- Analisis lingkungan memakai model arsitektur saja. Perubahan struktur atau MEP tidak membuka lagi butirnya, perubahan arsitektur iya.",
+         "- Analisis lingkungan opsional: ditawarkan sekali sesudah arsitektur dikunci, tidak menahan tahap, dan boleh dilewati. Modelnya arsitektur saja. Perubahan struktur atau MEP tidak membuka lagi butirnya, perubahan arsitektur iya.",
          "- Model berubah: butir yang memakai disiplin itu minta dicek ulang.",
          "- Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 dan 2.7 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.", ""]
     for n, nama, ma, kl, _, bt in TAHAP:
         o += [f"## {n}. {nama}", "", f"Masukan: {ma}. Hasil: {kl}.", "", "| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |", "|---|---|---|---|"]
-        o += [f"| {i} {ju}" + (f" (kalau ada {q['bila']})" if "bila" in q else f" (kalau belum ada {q['tanpa']})" if "tanpa" in q else "") + f" | {J[je]} | {sy} | {la} |" for i, je, ju, sy, la, q in bt] + [""]
+        o += [f"| {i} {ju}" + (f" (kalau ada {q['bila']})" if "bila" in q else f" (kalau belum ada {q['tanpa']})" if "tanpa" in q else " (opsional)" if "opsional" in q else "") + f" | {J[je]} | {sy} | {la} |" for i, je, ju, sy, la, q in bt] + [""]
     return "\n".join(o).rstrip() + "\n"
 
 

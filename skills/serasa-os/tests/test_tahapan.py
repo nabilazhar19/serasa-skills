@@ -58,7 +58,7 @@ class Alur(unittest.TestCase):
         o = s.j(); s.assertIn("Tahap 7", o); p = json.load(open(os.path.join(s.d, "project.json"))); p["rab"] = dict(total=5e8, bab=[dict(items=[dict(asumsi=True)])]); s.w("project.json", p); s.assertIn("1 baris asumsi", s.isi(7))
         p["rab"]["bab"] = [dict(items=[dict(asumsi=False)])]; s.w("project.json", p); s.assertIn("Semua tahap perencanaan lulus", s.j())
     def test_tahap_tidak_bisa_dilompati(s): s.model(str_=True, mep=True); s.struktur(); s.j("--mulai", "denah,skp"); s.j("--lulus", "3.1", "--oleh", "Rani", "--bukti", "x", ok=False); s.j("--tidak-perlu", "2.6", "--oleh", "Rani", "--bukti", "x", ok=False)
-    def test_ai_tidak_memutuskan_untuk_pa(s): s.model(); s.j("--mulai", "denah,skp"); s.assertIn("keputusan PA", s.j("--lulus", "1.14", "--oleh", "AI", "--bukti", "x", ok=False)); s.assertIn("dinilai dari data", s.j("--lulus", "1.8", "--oleh", "Rani", "--bukti", "x", ok=False)); s.assertIn("wajib diisi", s.j("--lulus", "1.9", "--oleh", "AI", ok=False))
+    def test_ai_tidak_memutuskan_untuk_pa(s): s.model(); s.j("--mulai", "denah,skp"); s.assertIn("keputusan PA", s.j("--lulus", "1.12", "--oleh", "AI", "--bukti", "x", ok=False)); s.assertIn("dinilai dari data", s.j("--lulus", "1.8", "--oleh", "Rani", "--bukti", "x", ok=False)); s.assertIn("wajib diisi", s.j("--lulus", "1.9", "--oleh", "AI", ok=False))
     def test_dinding_digeser_minta_cek_ulang(s):
         s.model(); s.j("--mulai", "denah,skp"); s.assertIn("Tahap 2", s.isi(1)); s.model(geser=20); o = s.j(); s.assertIn("Tahap 1", o); s.assertIn("model berubah sejak dicek", o)
     def test_struktur_berubah_tulangan_kedaluwarsa(s):
@@ -71,14 +71,17 @@ class Alur(unittest.TestCase):
     def test_bentrok_tanpa_mep_atau_terpotong(s):
         for c, kata in ((dict(diperiksa=dict(STR=4, ARS=1), pasangan=3, dicek=3), "MEP"), (dict(diperiksa=dict(STR=4, ARS=1, MEP=8), pasangan=900, dicek=400), "400 dari 900"), (None, "plugin terbaru")):
             s.model(str_=True, mep=True, bentrok_cakupan=c); r, k = T.a_bentrok(T.Data(s.d)); s.assertFalse(r); s.assertIn(kata, k)
+    def test_env_opsional(s):
+        s.model(); s.j("--mulai", "denah,skp"); o = s.isi(1, kecuali=("1.13",)); s.assertIn("Tahap 2", o); s.assertIn("Opsional, tawarkan sekali: [1.13]", o); s.assertTrue(T.nilai(s.d)[2][0]["lulus"]); n = T.papan_ringkas(T.papan(s.d))["per"][0]; s.assertEqual(n[0], n[1])
+        s.j("--tidak-perlu", "1.13", "--oleh", "AI", "--bukti", "x", ok=False); s.j("--tunda", "1.13", "--oleh", "Rani", "--bukti", "x", ok=False); s.assertNotIn("Opsional", s.j("--tidak-perlu", "1.13", "--oleh", "Rani", "--bukti", "nggak dipakai"))
     def test_env_cuma_ikut_arsitektur(s):
-        s.model(); s.j("--mulai", "denah,skp"); s.assertTrue({"1.12", "1.13"} <= s.butir()); s.isi(1)
-        s.model(str_=True, mep=True); s.assertIn("Tahap 2", s.j()); s.model(str_=True, mep=True, geser=20); o = s.j(); s.assertIn("↻ 1.12", o)
+        env = lambda: next(x for x in T.nilai(s.d)[2][0]["butir"] if x["id"] == "1.13")["status"]
+        s.model(); s.j("--mulai", "denah,skp"); s.isi(1); s.model(str_=True, mep=True); s.assertEqual(env(), "lulus"); s.model(str_=True, mep=True, geser=20); s.assertEqual(env(), "cek_ulang")
     def test_tunda_membuka_tahap_tapi_jadi_utang(s):
-        s.model(str_=True, mep=True); s.struktur(); s.j("--mulai", "denah,skp"); s.isi(1, kecuali=("1.12", "1.13")); s.j("--tunda", "1.12,1.13", "--oleh", "AI", "--bukti", "x", ok=False)
-        o = s.j("--tunda", "1.12,1.13", "--oleh", "Rani", "--bukti", "nunggu titik lokasi"); s.assertIn("Tahap 2", o); s.assertIn("harus beres sebelum tahap 5: 1.12, 1.13", o)
+        s.model(str_=True, mep=True); s.struktur(); s.j("--mulai", "denah,skp"); s.isi(1, kecuali=("1.10", "1.11")); s.j("--tunda", "1.10,1.11", "--oleh", "AI", "--bukti", "x", ok=False)
+        o = s.j("--tunda", "1.10,1.11", "--oleh", "Rani", "--bukti", "nunggu ukuran lapangan"); s.assertIn("Tahap 2", o); s.assertIn("harus beres sebelum tahap 5: 1.10, 1.11", o)
         s.assertFalse(T.nilai(s.d)[2][1]["lulus"]); s.isi(2); s.assertFalse(T.nilai(s.d)[2][1]["lulus"], "tahap sesudah utang belum sah"); s.isi(3); o = s.isi(4)
-        s.assertIn("Tahap 1", o); s.assertIn("[1.12]", o); s.j("--lulus", "5.1", "--oleh", "AI", "--bukti", "x", ok=False); o = s.j("--lulus", "1.12,1.13", "--oleh", "Rani", "--bukti", "sudah dihitung"); s.assertIn("Tahap 5", o); s.j("--tunda", "5.1", "--oleh", "Rani", "--bukti", "x", ok=False)
+        s.assertIn("Tahap 1", o); s.assertIn("[1.10]", o); s.j("--lulus", "5.1", "--oleh", "AI", "--bukti", "x", ok=False); o = s.j("--lulus", "1.10,1.11", "--oleh", "Rani", "--bukti", "sudah dicek"); s.assertIn("Tahap 5", o); s.j("--tunda", "5.1", "--oleh", "Rani", "--bukti", "x", ok=False)
     def test_papan_untuk_dashboard(s):
         P = T.papan(s.d); s.assertIsNone(P["punya"]); s.assertIsNone(P["berikut"]); s.assertEqual(len(P["tahap"]), 7); s.assertFalse(T.papan_ringkas(P)["dicatat"])
         s.model(); s.j("--mulai", "denah,skp"); s.j("--gagal", "1.9", "--oleh", "AI", "--bukti", "2 ruang beda"); P = T.papan(s.d); R = T.papan_ringkas(P); s.assertEqual((R["kini"], R["gagal"], R["berikut"]["id"]), (1, 1, "1.9")); s.assertNotIn("sidik", json.dumps(P))

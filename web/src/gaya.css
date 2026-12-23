@@ -228,3 +228,10 @@ body.dlm-penuh #kanan .kertas{display:none!important}
 @media (max-width:1320px){.jejak{gap:6px}.jejak button{padding:10px}}
 @media (max-width:1180px){.jejak{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:860px){.jejak{display:flex;overflow-x:auto;margin:0 -12px 12px;padding:2px 12px;scrollbar-width:none}.jejak button{flex:0 0 116px}.isiT>.ch{flex-direction:column}.jejak::-webkit-scrollbar{display:none}}
+/* ===== bikin link ===== */
+#lnk{border:0;border-radius:20px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}#lnk::backdrop{background:rgba(0,0,0,.35)}#lnk[open]{display:flex;flex-direction:column;gap:14px}
+#lnk h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}#lnk .ch{position:relative;padding-right:36px}#lnk .x{top:0;right:0;width:32px;height:32px}
+.lnkP{border-radius:14px;padding:12px;box-shadow:0 0 0 1px var(--line) inset;display:flex;flex-direction:column;gap:3px;align-items:flex-start}.lnkP.on{box-shadow:0 0 0 2px var(--ink) inset}.lnkP b{font-size:14px;font-weight:600}
+.lnkB{background:var(--okbg);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.lnkB .url{font-size:13px;overflow-wrap:anywhere;user-select:all}
+.lnkR{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:9px 0;border-top:1px solid #f0f0f3}.lnkR b{display:block;font-size:13px;font-weight:600}.lnkR .mut{display:block}
+.pill.awas{background:var(--badbg);color:#a1000f}

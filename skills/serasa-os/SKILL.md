@@ -62,7 +62,7 @@ Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [reference
 
 ## Tujuh tahap perencanaan
 
-Arsitektur (ditutup analisis lingkungan), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
+Arsitektur (analisis lingkungan opsional sesudahnya), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
 
 ```bash
 python3 scripts/tahapan.py "<proyek>/_serasa" --mulai denah,skp,ded      # sekali waktu proyek masuk: bahan yang sudah ada
@@ -72,7 +72,7 @@ python3 scripts/tahapan.py "<proyek>/_serasa" --lulus 1.9 --oleh Rani --bukti "1
 
 - Jalankan di awal sesi dan sesudah tiap sync. Pandu PA seperti mengisi formulir: satu pertanyaan atau satu langkah, lalu tampilkan hasil dan minta validasi. Jangan menyuruh PA memilih tahap.
 - Bukti ditulis dari yang benar-benar dicek. Keputusan PA ditandai atas nama orangnya setelah dia menjawab, tidak pernah atas nama AI.
-- PA mau lanjut dulu: `--tunda 1.12 --oleh Rani --bukti "alasan"`. Tahap berikutnya terbuka, butirnya jadi utang yang harus beres sebelum tahap 5.
+- PA mau lanjut dulu: `--tunda 1.10 --oleh Rani --bukti "alasan"`. Tahap berikutnya terbuka, butirnya jadi utang yang harus beres sebelum tahap 5.
 - Sesudah checklist berubah, tawarkan `terbit`: dashboard di os.serasa.cloud membaca hasil terbit terakhir.
 - Tahap berikutnya tidak bisa lulus sebelum tahap sebelumnya lulus atau ditunda. Kalau PA minta hasil dari tahap yang lebih jauh, kerjakan dan sebut bahwa hasilnya belum sah serta butir yang kurang.
 - Bahan yang sudah ada (DED, struktur, MEP, RAB lama) diaudit dan diintegrasikan ke 3D di tahapnya masing-masing.
@@ -135,7 +135,7 @@ Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang waj
 ## serasa.cloud
 
 - `os.serasa.cloud` untuk tim (login Cloudflare Access, satu akun bersama `tim.serasa.architect@gmail.com`): halaman depan semua proyek dan lima mode. Terpasang sejak 18 Des 2026 (Worker `serasa-os`, D1 `serasa-os`, R2 `serasa-os-berkas`). Kode, ID, dan cara deploy ulang di `cloud/PANDUAN.md`.
-- `klien.serasa.cloud/<proyek>-<token>` untuk orang di luar login, tanpa akun: peran `lapangan` (viewport tanpa harga, buat mandor dan tukang) dan peran `klien` (analisis lingkungan). Tim bikin dan mencabut linknya di `os.serasa.cloud/tautan`.
+- `klien.serasa.cloud/<proyek>-<token>` untuk orang di luar login, tanpa akun: peran `lapangan` (viewport tanpa harga, buat mandor dan tukang) dan peran `klien` (analisis lingkungan). Tim bikin dan mematikan linknya dari tombol "Bikin link" di halaman depan atau dashboard proyek.
 - Jangan pernah mengirim harga ke peran lapangan. Harga dibuang di server, dan daftar berkas yang boleh dibuka peran itu ditutup: berkas modul baru harus didaftarkan dulu di `BERKAS_LAPANGAN` di `cloud/src/index.ts`.
 - `Serasa.terbit` mengirim satu rilis modul `viewport` berisi paket `paket.py` dan hasil modul yang sudah ada. Dua rilis terakhir disimpan.
 - Kiriman masuk lewat `klien.serasa.cloud/_terbit` dengan token terbit. `os.serasa.cloud` dijaga Access untuk semua jalurnya dan tidak dilonggarkan.

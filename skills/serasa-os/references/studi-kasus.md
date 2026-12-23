@@ -22,6 +22,7 @@ Cara baca: PA cerita apa yang dia punya, AI mencatat lewat `tahapan.py --mulai`,
 | Kolom diperbesar setelah tulangan dihitung | Tulangan lama dianggap kedaluwarsa sampai dihitung ulang |
 | AI mencoba menandai keputusan PA atas namanya sendiri | Ditolak |
 | Balok gagal kekuatan | Tahap struktur tidak lulus. Yang gagal, sebabnya, dan ukuran coba berikutnya disebut |
-| PA mau lanjut ke struktur, analisis lingkungannya belum | Boleh, ditunda atas nama PA. Tahap 2-4 terbuka tapi belum sah, dan gambar kerja tertahan sampai beres |
+| PA tidak butuh analisis lingkungan | Ditawarkan sekali, dicatat dilewati atas nama PA, alur jalan terus |
+| PA mau lanjut ke struktur, tebal dinding belum final | Boleh, ditunda atas nama PA. Tahap 2-4 terbuka tapi belum sah, dan gambar kerja tertahan sampai beres |
 | Struktur atau MEP berubah setelah analisis lingkungan | Analisisnya tidak diulang. Kalau dinding atau bukaan yang berubah, minta dihitung ulang |
 | Bentrok nol, tapi MEP tidak ikut diperiksa | Tidak dianggap lulus |

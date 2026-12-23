@@ -5,13 +5,13 @@ File ini dicetak dari `scripts/tahapan.py --dokumen`. Ubah isinya di skrip, buka
 - Dinilai **skrip**: dari data proyek, tidak bisa ditandai tangan. **AI**: dikerjakan AI, wajib ada bukti. **PA**: keputusan orang, ditanyakan satu per satu.
 - Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus atau ditunda. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.
 - Boleh lanjut dulu: PA bisa menunda butir tahap 1-4 atas namanya dengan alasan (`--tunda`). Tahap berikutnya terbuka, tapi butirnya tetap tampil sebagai utang dan semuanya harus beres sebelum tahap 5, karena gambar kerja dipakai membangun.
-- Analisis lingkungan memakai model arsitektur saja. Perubahan struktur atau MEP tidak membuka lagi butirnya, perubahan arsitektur iya.
+- Analisis lingkungan opsional: ditawarkan sekali sesudah arsitektur dikunci, tidak menahan tahap, dan boleh dilewati. Modelnya arsitektur saja. Perubahan struktur atau MEP tidak membuka lagi butirnya, perubahan arsitektur iya.
 - Model berubah: butir yang memakai disiplin itu minta dicek ulang.
 - Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 dan 2.7 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.
 
 ## 1. Validasi denah dan 3D arsitektur
 
-Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, beda denah dan 3D nol, hasil analisis lingkungan.
+Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, beda denah dan 3D nol, analisis lingkungan kalau dipakai.
 
 | Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
 |---|---|---|---|
@@ -26,9 +26,8 @@ Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, beda denah dan 3D n
 | 1.9 Denah dan 3D cocok | AI | ruang, ukuran, bukaan, dan tangga di denah sama dengan model; beda = 0 atau sudah diputuskan | Bandingkan denah dan model per ruang, tanyakan tiap beda. |
 | 1.10 As, level, tangga, dan tinggi bebas | AI | as dan level dikunci; injakan tangga nyaman (2R+T 60-65 cm, tanjakan maks 18 cm); tinggi bebas minimal 2,0 m | Cek as, level, dan tangga di model. |
 | 1.11 Tebal dinding dan kolom rata | AI | tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol | Hitung susunan lapisan dinding per lantai dari lebar kolom. |
-| 1.12 Analisis lingkungan dihitung | AI | matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja; tag struktur dan MEP tidak ikut diekspor, dan tidak ada ruang yang bocor | Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. |
-| 1.13 Temuan lingkungan diputuskan | PA | tiap ruang yang panas, gelap, atau pengap sudah diputuskan: desain diubah atau diterima apa adanya | Dari hasil analisis lingkungan, ruang mana yang desainnya mau lu ubah dan mana yang diterima? |
-| 1.14 Arsitektur dikunci | PA | PA menyatakan denah dan 3D ini yang dipakai | Denah dan 3D ini sudah final buat lanjut ke struktur? |
+| 1.12 Arsitektur dikunci | PA | PA menyatakan denah dan 3D ini yang dipakai | Denah dan 3D ini sudah final buat lanjut ke struktur? |
+| 1.13 Analisis lingkungan (opsional) | AI | matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja tanpa tag struktur dan MEP, tidak ada ruang yang bocor, dan ruang yang panas, gelap, atau pengap sudah ditunjukkan ke PA | Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. Tunjukkan temuannya ke PA; kalau desain berubah, butir arsitektur dicek ulang. |
 
 ## 2. Struktur
 
