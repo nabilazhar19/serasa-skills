@@ -57,4 +57,4 @@ MD.env={isi:{
 En.zPotong=()=>{const D0=En.d(),L=En.lantai();if(L.length<2)return 1e9;const z=lv=>Math.min(...D0.ruang.filter(r=>r.lv===lv).map(r=>r.z));return L[En.gr+1]!==undefined?z(L[En.gr+1])-30:1e9};
 /* bangunan tanpa data env */
 for(const k of Object.keys(MD.env.isi))if(k!=='bentrok'){const f=MD.env.isi[k];MD.env.isi[k]=()=>En.d()?f():'<section class="card"><p class="verdict">Analisis Env proyek ini belum dijalankan. Jalankan Env dari SketchUp, lalu terbitkan ulang.</p></section>'}
-{const b=MD.env.bawah,g=MD.env.gaya;MD.env.bawah=()=>En.d()||tabKini()==='bentrok'?b():legenda(kelasAda());MD.env.gaya=e=>En.d()?g(e):{}}
+{const b=MD.env.bawah,g=MD.env.gaya;MD.env.bawah=()=>En.d()||tabKini()==='bentrok'?b():legenda(kelasAda(e=>!BUKAN_ENV.includes(e.c)));MD.env.gaya=e=>En.d()||tabKini()==='bentrok'?g(e):BUKAN_ENV.includes(e.c)?null:{}}
