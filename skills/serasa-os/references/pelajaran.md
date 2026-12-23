@@ -42,6 +42,9 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Tekstur keramik: kanvas 4×4 ubin, nat minimal 3 px supaya tetap terlihat saat diperkecil, ukuran ubin dari tipe.
 - Label banyak harus diringkas: label yang bertumpuk jadi titik, yang terdekat ke kamera didahulukan.
 
+- Garis ukur 3D yang lewat dekat kamera melebar jadi corong dan menutup layar. Potong bagian garis yang kurang dari 80 cm dari mata.
+- Panel yang menutup separuh layar HP ditolak Nabil: 3D harus tetap kelihatan waktu diputar. Pakai satu baris tipis, buka kalau diketuk. (23 Des 2026)
+
 ## Cloudflare
 - R2 baru bisa dipakai setelah diaktifkan dengan kartu atau PayPal di dashboard, walaupun gratis.
 - `cf init` (cf 1.1.0) memasang vite-plus 1.4.0 yang punya advisori kritis. Naikkan ke vite-plus 1.11.0 dan cek `npm audit` = 0.

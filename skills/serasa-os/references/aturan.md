@@ -16,6 +16,9 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 - Perkiraan biaya sebelum RAB final cuma dibuat kalau pengguna minta, tidak otomatis di tiap tahap, dan bukan syarat lulus. Caranya volume model proyek itu sendiri dikali harga AHS (`tanya.py <folder> harga`); bagian yang belum dimodel ditulis "belum dihitung". Jangan memakai Rp/m² proyek lain sebagai pembanding: bedanya terlalu jauh antar proyek.
 - Titik mulai tiap proyek beda: ada yang cuma denah dan 3D, ada yang sudah punya PDF DED, struktur, MEP, atau RAB, ada yang sudah dibangun. Apa pun yang sudah ada diaudit lagi lalu diintegrasikan ke 3D, tidak dipercaya mentah-mentah dan tidak dibuang.
 - Proyek yang masuk di tengah dilanjutkan di model yang sekarang. Audit tahap mana yang kelewat dan sebutkan ke pengguna.
+- Revisi dari web dikerjakan lewat `catatan.py` waktu pengguna memintanya. Catatan lapangan menunggu diteruskan PA. AI menandai "sudah dikerjakan", orang yang menutup. (23 Des 2026)
+- Tiap `terbit` diberi alasan perubahan. Lapangan cuma melihat perubahan yang sudah disahkan orang di web; yang mempengaruhi kerjaan mereka ditandai wajib baca. Model yang dilihat lapangan selalu rilis terbaru, jadi sahkan atau jelaskan perubahan segera setelah terbit. (23 Des 2026)
+- Spek: arsitek mengisi per paket ruang seperlunya, sisanya spek standar Serasa dengan tanda "standar". Kelas dulu, merek dikunci sebelum RAB. Daftar standar tidak boleh dikarang. (23 Des 2026)
 - Informasi yang tidak jelas ditanyakan ke PA, jangan diasumsikan diam-diam.
 - Koreksi dan ajaran Nabil selama proyek langsung ditulis ke skill tanpa disuruh, lalu kabari dia apa yang berubah. PR tetap tidak di-merge sampai dia bilang siap.
 

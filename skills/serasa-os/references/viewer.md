@@ -2,6 +2,13 @@
 
 Spesifikasi untuk v0 di serasa.cloud. Contoh yang sudah jalan ada di prototipe (`web/src/26-lapisan.js`, `10-tiga.js`), diuji di desktop dan HP pada 18 Des 2026.
 
+## Layar utama proyek (23 Des 2026)
+- `#/<proyek>` membuka 3D penuh dengan satu baris tipis di bawah. Baris dan tombol minggir waktu model digeser, daftar baru terbuka kalau diketuk. Meja kerja rinci tetap di `#/<proyek>/<mode>`.
+- Lapisan: Arsitektur, Struktur, MEP (bisa per jenis), atau Struktur + MEP. Yang lain jadi bayangan atau disembunyikan. Berlaku juga di Lihat dalam.
+- Lihat dalam: berdiri setinggi mata 1,6 m. Ketuk lantai buat pindah, geser buat nengok, tuas kecil buat jalan, atau pilih ruang di denah kecil. Nama ruang dari data ruang proyek atau hasil Env.
+- Ukur: tegak lurus (dinding ke dinding, lantai ke plafon) atau dua titik yang nempel ke sudut, tengah tepi, tepi, atau permukaan. Yang diukur permukaan di model, jadi tebal plester yang belum dimodel tidak ikut.
+- Gambar kartu dibuat otomatis dari model tiap terbit; pilihan sendiri (sudut 3D atau unggahan render) tidak tertimpa.
+
 ## Lapisan
 Tiga lapisan disiplin, masing-masing punya tombol nyala-mati, geser opacity 10–100%, dan tombol Label sendiri.
 

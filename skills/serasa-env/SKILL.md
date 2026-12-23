@@ -63,6 +63,9 @@ Pengguna/agen menjalankan tiap tab (Hitung/Simulasi). Skenario default dan metod
 ### 9. Model berubah / iterasi
 SKP disimpan ulang atau desain diiterasi → ulangi langkah 4 (`export` → `init --export <nama baru>` bila nama file berubah → `prepare`). Koreksi elemen, nama ruang, lokasi, dan EPW tetap tersimpan di `env_project.json`/`env_overrides.json`. Iterasi termal dibandingkan lewat panel iterasi di tab Operative. Cara kerja viewport dan perintah lengkap: [viewport](references/viewport.md). Masalah umum: [troubleshooting](references/troubleshooting.md).
 
+### 10. Kirim ke serasa.cloud
+Kalau proyeknya punya folder `_serasa/`: `python3 <repo>/skills/serasa-os/scripts/env_web.py "<proyek>/_serasa"` menyusun `env.json` dari `results/`. `terbit` biasa menampilkannya ke tim; halaman klien baru diperbarui dengan `Serasa.terbit(klien: true)`, setelah PA setuju hasilnya ditunjukkan ke klien.
+
 ## Hemat konteks
 - Jangan menarik geometri atau JSON besar ke chat. Pakai ringkasan `prepare`, `elements --need`, `rooms`, `results`.
 - Satu `eval_ruby` per langkah. Gunakan `wait: true` agar hasilnya kembali.

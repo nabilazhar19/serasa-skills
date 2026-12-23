@@ -32,7 +32,7 @@ Tidak ada yang menyentuh Worker lama (`serasa-env`, `outing-serasa`, `serasa-si-
 | Orang | Caranya |
 |---|---|
 | Tim Serasa | login Access di `os.serasa.cloud` dengan akun bersama `tim.serasa.architect@gmail.com` (dan `nabilazhar19@gmail.com`), sesi 30 hari |
-| Mandor, tukang | link `klien.serasa.cloud/<slug>-<token>` peran `lapangan`: viewport lima mode tanpa harga |
+| Site manager, mandor, tukang | link `klien.serasa.cloud/<slug>-<token>` peran `lapangan`: 3D, urutan kerja, perubahan yang sudah disahkan, catatan bertitik dan foto. Tanpa harga |
 | Klien | link yang sama, peran `klien`: halaman analisis lingkungan |
 
 Link dibuat dari tombol "Bikin link" di halaman depan dan dashboard proyek, atau di `os.serasa.cloud/tautan` (POST `/api/proyek/<id>/tautan` dengan `peran`, `label`, `pin` opsional). Peran `lapangan` membaca rilis `viewport`, peran `klien` membaca rilis `env`.
@@ -97,9 +97,21 @@ npm test                    # semua uji harus lolos
 npm run check               # format, lint, dan tipe harus bersih
 npx cf auth login --no-browser   # sekali per komputer; Nabil membuka link yang muncul dan menyetujui
 npx cf deploy --dry-run
+# kalau ada file baru di migrations/: cadangkan dulu, migrasi, baru deploy
+npx cf d1 migrations apply 2386b8dd-6420-41a2-a6bc-cfc162876678
 npx cf deploy
-npx cf d1 migrations apply 2386b8dd-6420-41a2-a6bc-cfc162876678   # hanya kalau ada file baru di migrations/
 ```
+
+### Mengubah database
+
+1. Cadangkan sebelum migrasi: export D1 `serasa-os` jadi SQL dan simpan di luar repo (isinya data proyek). Catat juga jam mulainya: D1 punya Time Travel, jadi database bisa dikembalikan ke menit itu.
+2. Cocokkan jumlah baris tiap tabel di cadangan dengan database.
+3. Jalankan migrasi, lalu deploy. `0004_bersama.sql` cuma menambah tabel dan kolom, jadi kode lama tetap jalan di antara dua langkah itu.
+4. Cek halaman depan, satu proyek, satu link lapangan, dan satu link klien.
+
+### Coba di komputer sendiri
+
+`node cloud/uji/lokal.mjs` menjalankan Worker, D1, dan R2 tiruan: alamat tim di port 7001, alamat link di 7002. Dipakai menguji web dan `terbit.py` tanpa menyentuh situs.
 
 Kalau aplikasi Access dibuat ulang, AUD berubah: ganti `ACCESS_AUD` lalu deploy lagi. Selama AUD tidak cocok, semua permintaan ke os.serasa.cloud ditolak.
 
