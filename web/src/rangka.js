@@ -108,9 +108,41 @@ const zona=(x,L)=>x<L/4?0:x>3*L/4?2:1;
 /* ---------- kelangsingan kolom, SNI 2847:2019 6.2.5 dan 6.6.4 (pembesaran momen) ----------
    Panjang tekuk dihitung per arah: kolom dirangkai menembus lantai yang tidak punya balok searah lenturnya, karena pelat saja tidak dianggap menahan putaran.
    arah 0: melentur ke x (momen My, tinggi h), arah 1: melentur ke y (momen Mz, lebar b).
+   Hitungan per kolom ini SARINGAN AWAL: balok melintang dianggap tidak menahan apa pun, dan tekan terbesar satu potongan dipakai untuk seluruh rangkaian,
+   jadi bisa jauh terlalu berat. Kolom yang lewat batas 1,4 diperiksa ulang dengan tekuk rangka penuh (tekukRangka).
    gayaDi(i,k) -> {P tekan terbesar (kN), ujung:[[My,Mz] di a, [My,Mz] di b], tengah:[|My|,|Mz|] terbesar, lateral} */
 /* k rangka bergoyang dari kekakuan ujung, persamaan nomogram R6.2.5(b) */
 const kGoyang=(pa,pb)=>{const f=x=>(pa*pb*x*x-36)*Math.sin(x)-6*(pa+pb)*x*Math.cos(x);let lo=1e-6,hi=Math.PI-1e-9;for(let i=0;i<60;i++){const x=(lo+hi)/2;if(f(x)<0)lo=x;else hi=x}return Math.PI/((lo+hi)/2)};
+/* faktor beban tekuk rangka penuh: (K - lamda Kg) u = 0, kolom dibelah sampai <= 1,1 m (minimal 3), Lanczos dengan matriks pita.
+   EI kolom 0,4EcIg/(1+beta), balok 0,35EcIg/(1+beta). Puntir balok hanya 1% (beton retak kehilangan hampir semua kekakuan puntirnya, jadi tidak diandalkan).
+   Pelat dan dinding tidak dihitung menahan, tarik dianggap nol. Balok yang tersambung menahan lewat lentur dua sumbunya. */
+const PUNTIR=.01;
+const tekukRangka=(M,PN,beta)=>{const X=M.simpul.map(p=>[...p]),el=[];M.batang.forEach((m,i)=>{const s=PN[m.s],kol=m.g==='kolom',a=X[m.a],b=X[m.b],L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=kol?Math.max(3,Math.ceil(L/1.1)):1,f=(kol?.4/.7:1)/(1+beta),q={...s,Iy:s.Iy*f,Iz:s.Iz*f,J:s.J*(kol?.4:.35*PUNTIR)/(1+beta)};let p=m.a;for(let j=1;j<=n;j++){let c=m.b;if(j<n){c=X.length;X.push(a.map((v,r)=>v+(b[r]-v)*j/n))}el.push({a:p,b:c,s:q,i,kol});p=c}});
+ /* urutan Cuthill-McKee terbalik, matriks disimpan per profil baris supaya pemfaktoran cepat */
+ const tet=X.map(()=>new Set());for(const e of el){tet[e.a].add(e.b);tet[e.b].add(e.a)}
+ const urut=[],ada=new Uint8Array(X.length),jelajah=(m,f)=>{const o=[m],d=new Set(o);for(let i=0;i<o.length;i++)for(const n of[...tet[o[i]]].sort((a,b)=>tet[a].size-tet[b].size||a-b))if(!d.has(n)&&!f[n]){d.add(n);o.push(n)}return o};
+ for(let m=0;m<X.length;m++)if(!ada[m]){let u=jelajah(m,ada);for(let g=0;g<2;g++)u=jelajah(u[u.length-1],ada);for(const n of u){ada[n]=1;urut.push(n)}}
+ const pos=new Int32Array(X.length);urut.reverse().forEach((v,i)=>pos[v]=i);
+ const N=X.length*6,mula=Int32Array.from({length:N},(_,i)=>i-i%6);for(const e of el){const a=Math.min(pos[e.a],pos[e.b])*6,b=Math.max(pos[e.a],pos[e.b])*6;for(let q=0;q<6;q++)mula[b+q]=Math.min(mula[b+q],a)}
+ /* baris i memuat kolom mula[i]..i, elemen (i,j) ada di awal[i]+j */
+ const awal=new Int32Array(N);let isi=0;for(let i=0;i<N;i++){awal[i]=isi-mula[i];isi+=i-mula[i]+1}
+ const K=new Float64Array(isi),mati=new Uint8Array(N);
+ for(const e of el){const{L,R}=sumbu(X[e.a],X[e.b]),k=kLokal(e.s,L),dof=[e.a,e.b].flatMap(n=>[0,1,2,3,4,5].map(q=>pos[n]*6+q));e.dof=dof;
+  const putar=k=>{const o=Array.from({length:12},()=>new Float64Array(12));for(let i=0;i<12;i++)for(let j=0;j<12;j++){const bi=i-i%3,bj=j-j%3;let v=0;for(let p=0;p<3;p++)for(let q=0;q<3;q++)v+=R[p][i%3]*k[bi+p][bj+q]*R[q][j%3];o[i][j]=v}return o};
+  const g=putar(k);for(let i=0;i<12;i++)for(let j=0;j<12;j++)if(dof[j]<=dof[i])K[awal[dof[i]]+dof[j]]+=g[i][j];
+  if(e.kol){const h=Array.from({length:12},()=>new Float64Array(12)),c=1/(30*L),B=[[36,3*L,-36,3*L],[3*L,4*L*L,-3*L,-L*L],[-36,-3*L,36,-3*L],[3*L,-L*L,-3*L,4*L*L]];for(const[d,t]of[[[1,5,7,11],[1,1,1,1]],[[2,4,8,10],[1,-1,1,-1]]])for(let i=0;i<4;i++)for(let j=0;j<4;j++)h[d[i]][d[j]]+=c*B[i][j]*t[i]*t[j];e.kg=putar(h)}}
+ for(const[i,t]of M.tumpuan)for(let q=0;q<(t==='sendi'?3:6);q++)mati[pos[i]*6+q]=1;
+ for(let i=0;i<N;i++){const o=awal[i];K[o+i]+=1e-5;for(let j=mula[i];j<=i;j++)if(mati[i]||mati[j])K[o+j]=i===j?1:0}
+ for(let i=0;i<N;i++){const oi=awal[i],mi=mula[i];for(let j=mi;j<=i;j++){const oj=awal[j];let s=K[oi+j];for(let p=Math.max(mi,mula[j]);p<j;p++)s-=K[oi+p]*K[oj+p];if(i===j){if(s<=0)throw Error('rangka tidak stabil');K[oi+i]=Math.sqrt(s)}else K[oi+j]=s/K[oj+j]}}
+ const maju=x=>{for(let i=0;i<N;i++){const o=awal[i];let s=x[i];for(let p=mula[i];p<i;p++)s-=K[o+p]*x[p];x[i]=s/K[o+i]}return x},mundur=x=>{for(let i=N-1;i>=0;i--){const o=awal[i],v=x[i]/=K[o+i];for(let p=mula[i];p<i;p++)x[p]-=K[o+p]*v}return x},dot=(a,b)=>{let s=0;for(let i=0;i<N;i++)s+=a[i]*b[i];return s};
+ /* tekan(i) = gaya tekan batang i. Hasil: faktor beban terkecil sampai tertekuk */
+ return tekan=>{const P=new Map();for(const e of el)if(e.kol&&!P.has(e.i))P.set(e.i,Math.max(0,tekan(e.i)));if(![...P.values()].some(p=>p>0))return Infinity;
+  const kali=v=>{const x=mundur(Float64Array.from(v)),y=new Float64Array(N);for(const e of el){const p=e.kol?P.get(e.i):0;if(p)for(let i=0;i<12;i++){let s=0;for(let j=0;j<12;j++)s+=e.kg[i][j]*x[e.dof[j]];y[e.dof[i]]+=p*s}}for(let i=0;i<N;i++)if(mati[i])y[i]=0;return maju(y)};
+  /* nilai eigen terbesar matriks tridiagonal, bagi dua dengan deret Sturm */
+  const terbesar=(a,b)=>{let lo=0,hi=Math.max(...a.map((v,i)=>Math.abs(v)+(b[i]||0)+(b[i-1]||0)))+1e-12;for(let t=0;t<60;t++){const x=(lo+hi)/2;let d=1,ada=false;for(let i=0;i<a.length;i++){d=a[i]-x-(i?b[i-1]**2/d:0);if(d===0)d=-1e-300;if(d>0){ada=true;break}}if(ada)lo=x;else hi=x}return(lo+hi)/2};
+  let r=1;const Q=[Float64Array.from({length:N},(_,i)=>{r=r*16807%2147483647;return mati[i]?0:r/2147483647-.5})],a=[],b=[];{const n=Math.sqrt(dot(Q[0],Q[0]));Q[0].forEach((v,i)=>Q[0][i]=v/n)}
+  let mu=0;for(let j=0;j<80;j++){const y=kali(Q[j]);a.push(dot(y,Q[j]));for(let u=0;u<2;u++)for(const q of Q){const c=dot(y,q);for(let i=0;i<N;i++)y[i]-=c*q[i]}const n=Math.sqrt(dot(y,y)),m=terbesar(a,b);if(n<1e-12*m||(j>9&&Math.abs(m-mu)<1e-5*m)){mu=m;break}mu=m;b.push(n);Q.push(y.map(v=>v/n))}
+  return 1/mu}};
 const langsing=(M,PN,Lb,fc,gayaDi)=>{const X=M.simpul,di=new Map(),tmp=new Map(M.tumpuan.map(t=>[t[0],t[1]])),Ec=4700*Math.sqrt(fc)*1e3,kol=[];M.batang.forEach((m,i)=>{if(m.g==='kolom')kol.push(i);for(const n of[m.a,m.b]){if(!di.has(n))di.set(n,[]);di.get(n).push(i)}});
  const arah=i=>{const m=M.batang[i],a=X[m.a],b=X[m.b];return Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1])?0:1},lain=(i,n)=>M.batang[i].a===n?M.batang[i].b:M.batang[i].a,adaK=n=>tmp.has(n)||di.get(n).some(i=>M.batang[i].g==='kolom'),balok=(n,d)=>di.get(n).filter(i=>M.batang[i].g!=='kolom'&&arah(i)===d);
  /* kekakuan putar balok di simpul n: sampai kolom berikutnya. Berujung di balok lain dihitung setengah, konsol bebas tidak menahan */
@@ -123,10 +155,13 @@ const langsing=(M,PN,Lb,fc,gayaDi)=>{const X=M.simpul,di=new Map(),tmp=new Map(M
  /* satu tingkat: semua kolom yang melewati tengah tinggi kolom ini. Tekuk goyang dicek bersama karena lantainya bergerak bersama (6.6.4.6.2b) */
  const tingkat=(i,d)=>{const k=i*2+d;if(!setingkat.has(k)){const z=data.get(i)[d].z,t=(z[0]+z[1])/2;setingkat.set(k,kol.filter(j=>{const a=X[M.batang[j].a][2],b=X[M.batang[j].b][2];return Math.min(a,b)<=t&&t<Math.max(a,b)}))}return setingkat.get(k)};
  const bagi=(P,Pc)=>P<=0?1:P>=.75*Pc*.99?99:1/(1-P/(.75*Pc));
+ const mesin=new Map(),lamRangka=new Map(),rangka=k=>{if(!lamRangka.has(k)){const l=kol.some(i=>g(i,k).lateral)?0:.6;if(!mesin.has(l))mesin.set(l,tekukRangka(M,PN,l));lamRangka.set(k,mesin.get(l)(i=>g(i,k).P))}return lamRangka.get(k)};
  const faktor=(i,d,k)=>{const D=data.get(i)[d],f=g(i,k),P=f.P;if(D.lamda<=22||P<=0)return{d:1,min:0};const q=d+'|'+k+'|'+tingkat(i,d).join();if(!ds.has(q)){let p=0,c=0;for(const j of tingkat(i,d)){p+=Math.max(0,g(j,k).P);const E=data.get(j)[d];c+=E.Pc(E.k,f.lateral?0:.6)}ds.set(q,bagi(p,c))}
   let dn=1,min=0;if(D.lamda1>22){/* sepanjang batang, k = 1 (6.6.4.5) */const di1=n=>{const j=D.rantai.find(j=>M.batang[j].a===n||M.batang[j].b===n);return g(j,k).ujung[M.batang[j].a===n?0:1][d]},a=di1(D.ujung[0]),b=di1(D.ujung[1]),[m1,m2]=Math.abs(a)<Math.abs(b)?[a,b]:[b,a],tg=Math.max(...D.rantai.map(j=>g(j,k).tengah[d])),Cm=Math.abs(m2)<1e-6||tg>1.01*Math.abs(m2)?1:.6+.4*m1/m2;dn=P>=.75*D.Pc(1,.6)*.99?99:Math.max(1,Cm*bagi(P,D.Pc(1,.6)));min=P*(.015+.03*D.t)*dn}
-  return{d:Math.min(99,ds.get(q)*dn),min}};
- return{data,faktor}};
+  const dk=Math.min(99,ds.get(q)*dn);if(dk<=1.4)return{d:dk,min};
+  /* lewat saringan: pembesaran diambil dari faktor tekuk rangka penuh, 0,75 sebagai cadangan kekakuan seperti 6.6.4 */
+  const dr=bagi(1,rangka(k));return dr<dk?{d:dr,min:min/dn*Math.min(dn,dr),rangka:rangka(k)}:{d:dk,min,rangka:rangka(k)}};
+ return{data,faktor,rangka}};
 /* momen rencana dari momen analisis: dibesarkan, lalu momen minimum dicek per sumbu secara terpisah */
 const momenLangsing=(L,i,k,My,Mz)=>{const a=L.faktor(i,0,k),b=L.faktor(i,1,k),y=Math.abs(My)*a.d,z=Math.abs(Mz)*b.d;return{d:Math.max(a.d,b.d),M:[[Math.max(y,a.min),z],[y,Math.max(z,b.min)]]}};
 const cekGedung=(S,H)=>{const bh=S.bahan,out=[],Lg=langsing(H.M,H.PN,i=>H.R.L(i),bh.fc,(i,k)=>{const g=H.gab(i,k),n=g.length-1;return{P:Math.max(...g.map(q=>-q.N)),ujung:[[g[0].My,g[0].Mz],[g[n].My,g[n].Mz]],tengah:['My','Mz'].map(j=>Math.max(...g.map(q=>Math.abs(q[j])))),lateral:!!(H.kom[k].f[2]||H.kom[k].f[3])}});H.M.batang.forEach((m,i)=>{const s=H.PN[m.s],t=s.tipe&&S.tipe[s.tipe];if(!t){out.push({i,r:null,j:'tanpa tulangan DED'});return}const B=s.b*1000,Hh=s.h*1000,L=H.R.L(i);let best=null;
@@ -147,5 +182,5 @@ const pondasiGedung=(S,H)=>{const g=new Map();for(const t of H.M.tumpuan){const 
  return[...g.values()].map(o=>{const pe=(S.pondasi_el||{})[o.k]||{},pc=(S.pondasi||{})[o.tipe]||{},n=pe.tiang||pc.tiang||1,lay=o.simpul.reduce((s,i)=>s+H.reak(i,H.layan.f)[2],0),ult=o.simpul.reduce((s,i)=>s+H.reak(i,[1.2,1.6,0,0])[2],0),gem=Math.max(...H.kom.map(k=>o.simpul.reduce((s,i)=>s+H.reak(i,k.f)[2],0))),bc=pe.berat||0;return{...o,n,bc,lay,ult,gem,perTiang:(lay+bc)/n,perTiangU:(ult+1.2*bc)/n,kap:pe.kap||0,son:pe.sondir||null}})};
 /* simpangan antar lantai akibat gempa, SNI 1726 7.8.6 dan 7.12.1 (batas 0,020 hsx) */
 const simpangan=(S,H)=>{const zs=H.M.simpul.map(p=>p[2]),f=[0,0,0,1],ax=H.P.arah==='x'?0:1,o=[];let prev=0,zp=0;for(const z of H.LV){const id=zs.map((v,i)=>Math.abs(v-z)<.4?i:-1).filter(i=>i>=0);if(!id.length)continue;const u=Math.max(...id.map(i=>Math.abs(H.lendut(i,f)[ax])));const de=(u-prev)*H.B.gm.Cd/H.P.Ie,h=z-zp;o.push({z,h,u:u*1000,d:de*1000,batas:.02*h*1000});prev=u;zp=z}return o};
-return{selesai,penampang,hitung,cek,tanah,kapBalok,kapKolom,lrAtap,gempa,BAWAAN,KOMBO,BAWAAN_G,hitungGedung,cekGedung,cekPelat,pondasiGedung,simpangan,lendutBalok,kapKolomG,pmLapis,langsing,momenLangsing,kGoyang}})();
+return{selesai,penampang,hitung,cek,tanah,kapBalok,kapKolom,lrAtap,gempa,BAWAAN,KOMBO,BAWAAN_G,hitungGedung,cekGedung,cekPelat,pondasiGedung,simpangan,lendutBalok,kapKolomG,pmLapis,langsing,tekukRangka,momenLangsing,kGoyang}})();
 if(typeof module!=='undefined')module.exports=Rangka;

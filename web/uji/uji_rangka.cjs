@@ -36,3 +36,13 @@ ok('k ψ 11 dan 1',R.kGoyang(11,1),1.9,.02);ok('k jepit-jepit',R.kGoyang(1e-6,1e
  const l2=R.langsing(M,PN,L,25,()=>({...G(),P:20})),Pn=Math.PI**2*.4*23500e3*.45*.15**3/12/1.6/5.4**2;ok('pembesaran arah tipis',l2.faktor(0,1,0).d,1/(1-20/(.75*Pc))/(1-20/(.75*Pn)),1e-6);
  ok('beban di atas Pc = tertekuk',l.faktor(0,1,0).d,99);
  const g=R.langsing(M,{...PN,K:{b:.6,h:.6,Iy:.7*.6**4/12,Iz:.7*.6**4/12},B:{...PN.B,Iy:.02}},L,25,G);ok('kolom gemuk dengan balok kaku tidak dibesarkan',g.faktor(0,0,0).d,1)}
+// tekuk rangka penuh: Euler konsol dan jepit-jepit, EI 0,4 EcIg
+{const E=23500e3,I=.45*.15**3/12,K={E,G:E/2.4,A:.0675,Iy:.7*.15*.45**3/12,Iz:.7*I,J:1e-3,b:.15,h:.45},pe=Math.PI**2*.4*E*I/16,f=(t,b=0)=>R.tekukRangka({simpul:[[0,0,0],[0,0,4]],batang:[{a:0,b:1,s:'K',g:'kolom'}],tumpuan:t},{K},b)(()=>1);
+ ok('tekuk konsol = Euler/4',f([[0,'jepit']])/(pe/4),1,.002);ok('tekuk jepit-jepit = 4 Euler',f([[0,'jepit'],[1,'jepit']])/(pe*4),1,.01);ok('rangkak 0,6 membagi 1,6',f([[0,'jepit']])/f([[0,'jepit']],.6),1.6,1e-6);ok('tanpa tekan tidak tertekuk',1/R.tekukRangka({simpul:[[0,0,0],[0,0,4]],batang:[{a:0,b:1,s:'K',g:'kolom'}],tumpuan:[[0,'jepit']]},{K},0)(()=>-5),0)}
+// kolom pipih yang di tengah tingginya cuma punya balok melintang: saringan merangkainya 6,4 m, rangka penuh tahu baloknya menahan
+{const X=[],B=[],id=(x,y,z)=>x*6+y*3+z;for(const x of[0,1])for(const y of[0,1])for(const z of[0,1,2])X.push([x*3,y*3,z*3.2]);
+ for(const x of[0,1])for(const y of[0,1])for(const z of[0,1])B.push({a:id(x,y,z),b:id(x,y,z+1),s:'K',g:'kolom'});
+ for(const y of[0,1])for(const z of[1,2])B.push({a:id(0,y,z),b:id(1,y,z),s:'B',g:'balok'});for(const x of[0,1])B.push({a:id(x,0,2),b:id(x,1,2),s:'B',g:'balok'});
+ const E=23500e3,sg=(b,h,r)=>({E,G:E/2.4,A:b*h,Iy:r*b*h**3/12,Iz:r*h*b**3/12,J:.2*b*h*Math.min(b,h)**2,b,h}),PN={K:sg(.15,.45,.7),B:sg(.2,.4,.35)},M={simpul:X,batang:B,tumpuan:[0,1].flatMap(x=>[0,1].map(y=>[id(x,y,0),'jepit']))},L=i=>Math.hypot(...X[B[i].a].map((v,q)=>v-X[B[i].b][q])),G=P=>i=>({P,ujung:[[1,1],[1,1]],tengah:[1,1],lateral:true});
+ const l=R.langsing(M,PN,L,25,G(170)),d=l.data.get(0)[1];ok('saringan merangkai dua tingkat',d.rantai.length,2);const f=l.faktor(0,1,0);ok('pembesaran diambil dari rangka penuh',f.d,1/(1-1/(.75*f.rangka)),1e-9);
+ const b=R.langsing(M,PN,L,25,G(5000)).faktor(0,1,0);ok('beban di atas tekuk rangka tetap merah',b.d,99)}
