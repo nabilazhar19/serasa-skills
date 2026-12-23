@@ -61,11 +61,14 @@ def susun(E, M, ded):
     tpl /= 1000
     cat = []; TR = mesh_per_elemen(M)
     kol, bal, miring = [], [], []          # anggota garis
+    bebas, lepas_k = set(ded.get("lepas") or []), []
     for e in E:
         t, b = e.get("t") or "", e.get("b")
         if not b: continue
         x0, y0, z0, x1, y1, z1 = b; dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
         tp = tipe_dari(t, ded)
+        if cocok("kolom", t) and e.get("k") in bebas:   # kolom praktis yang dilepas dari balok: cuma pengaku dinding
+            lepas_k.append(e); continue
         if cocok("kolom", t):
             kol.append(dict(e=e["i"], t=t, tp=tp, x=(x0 + x1) / 2, y=(y0 + y1) / 2, z0=z0, z1=z1, bx=dx, by=dy))
         elif cocok("balok", t):
@@ -341,6 +344,10 @@ def susun(E, M, ded):
     dinding = [[i, round(np.mean(list(v.values())) / 100, 2), round(len(v) * SEL / 100, 2)] for i, v in sorted(tutup.items()) if v]
     # --- balok miring: separuh berat ke simpul rangka terdekat di tiap ujung
     titik = []
+    for e in lepas_k:   # beratnya tetap turun ke balok atau sloof di bawahnya
+        b = e["b"]; c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2]]; j = min(range(len(simpul)), key=lambda n: math.dist(simpul[n], c))
+        titik.append([j, round(24 * (e.get("v") or 0), 3)])
+    if lepas_k: cat.append("Dilepas dari balok, cuma pengaku dinding (di gambar wajib ada celah lentur di atasnya): " + ", ".join(e["k"] for e in lepas_k) + ".")
     for m in miring:
         for p in (m["a"], m["b"]):
             d = [math.dist(p, q) for q in simpul]; i = int(np.argmin(d))
@@ -352,6 +359,28 @@ def susun(E, M, ded):
     for t in tumpuan:
         pon.setdefault(t[4], []).append(t[0])
     return dict(simpul=simpul, batang=batang, tumpuan=tumpuan, penampang=PN, pelat=pelat, panel=panel, dinding=dinding, titik=titik, catatan=cat, lantai=lantai)
+
+
+def satukan_tiang(R, pel):
+    """Pile cap satu tiang cuma punya satu titik tumpu, yaitu tiangnya. Dua kolom di cap itu, atau kolom yang tidak tepat di atas tiang,
+    dihubungkan batang kaku ke sana, dan momennya dipikul sloof. Tanpa ini dua tumpuan terpisah menahan momen yang sebenarnya tidak bisa ditahan satu tiang."""
+    P, per = R["simpul"], defaultdict(list)
+    for t in R["tumpuan"]: per[t[5]].append(t)
+    baru, n = [], 0
+    for e, L in per.items():
+        p = pel.get(e) or {}; xy = p.get("tiang_xy") or []
+        if p.get("jenis") != "tiang" or len(xy) != 1 or p.get("tiang", 1) != 1: baru += L; continue
+        x, y = xy[0][:2]; z = min(P[t[0]][2] for t in L); dekat = [t[0] for t in L if math.dist(P[t[0]], (x, y, z)) <= 5]
+        if len(L) == 1 and dekat: baru.append([L[0][0], "sendi", *L[0][2:]]); continue
+        if dekat: s = dekat[0]
+        else: s = len(P); P.append([x, y, z])
+        for t in L:
+            if t[0] != s: R["batang"].append(dict(a=t[0], b=s, s="KAKU", g="kaku")); n += 1
+        baru.append([s, "sendi", x, y, L[0][4], e])
+    R["tumpuan"] = baru
+    if n:
+        R["penampang"]["KAKU"] = dict(b=.5, h=.5, tipe=None, g="kaku", n="Badan pile cap")
+        R["catatan"].append(f"{n} kaki kolom dihubungkan kaku ke tiangnya, karena pile cap satu tiang cuma punya satu titik tumpu.")
 
 
 def kap_tiang(ded, dalam):
@@ -409,6 +438,7 @@ def main(d):
             if tg and ded.get("sondir"): pel[e["i"]]["qc_atas"] = qc_atas(ded["sondir"], (mt - b[2]) / 100)
             ks = [kap_tiang(ded, (mt - p["b"][2]) / 100) for p in tg if (ded["pondasi"].get("tiang") or {}).get("D")]
             if ks and ks[0]: pel[e["i"]]["sondir"] = min(ks, key=lambda k: k["kap"]); pel[e["i"]]["kap"] = pel[e["i"]]["sondir"]["kap"]
+    satukan_tiang(R, pel)
     out = dict(jenis="beton", sidik=sidik_struktur(E), pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], beban=ded.get("beban") or {}, batas=ded.get("batas") or {}, tangga=baca_tangga(E, lambda n, t: re.match({**POLA_DED, **ded.get("pola", {})}[n], t or "")), tangga_desain=ded.get("tangga") or {}, sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
                grup={"kolom": ["Kolom", "#3f6fae"], "balok": ["Balok", "#d9663f"], "sloof": ["Sloof", "#8a6fd1"]}, **R)
     json.dump(out, open(os.path.join(d, "struktur.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

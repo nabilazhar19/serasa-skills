@@ -40,7 +40,8 @@ Sumber: [L] [StructurePoint, slender columns sway frame ACI 318-14](https://stru
 ## Penyederhanaan yang perlu diketahui
 - Kelangsingan: hitungan per kolom merangkai kolom sampai bertemu balok searah, jadi cenderung terlalu berat dan cuma dipakai sebagai saringan. Yang lewat 1,4 diperiksa dengan tekuk rangka penuh. Pelat, dinding bata, dan puntir balok tidak diandalkan menahan di keduanya.
 - Pelat: kekakuan retak 0,25 adalah pilihan, bukan angka pasal. Hasil Andara dicoba di 0,15 sampai 0,5; elemen yang berubah banyak ada di dekat upstand. Geser pelat dibaca di persentil 95 luasnya, jadi puncak di titik temu balok tidak ikut.
-- Cap satu tiang tidak menahan momen: kaki kolomnya dihitung sendi, momennya masuk ke sloof. Hasilnya bisa beda dari hitungan jepit sebelumnya.
+- Cap satu tiang tidak menahan momen: tumpuannya sendi tepat di as tiang, kolomnya dihubungkan batang kaku ke sana, dan momen akibat geseran kolom ke tiang masuk ke sloof. Ini anggapan berat, karena bantuan tanah di sekitar tiang tidak dihitung.
+- Tulangan balok yang tidak muat selapis (jarak bersih 25 mm) dihitung berlapis, jadi lengan momennya berkurang.
 - Pons pile cap belum memasukkan momen kolom tak seimbang sebagai tegangan tambahan; momennya masuk lewat reaksi tiang. Hal yang sama berlaku untuk telapak lewat tekanan tanah maksimum yang dianggap rata.
 - Gaya lateral ditahan tiang sepenuhnya, tanpa bantuan tanah di samping cap dan sloof.
 - Tangga dianggap ditumpu sendi di kedua ujung. Bentuk L atau U tidak dibaca dari model; ukurannya ditanyakan dan diisi di `tangga` pada `struktur_desain.json` atau `struktur_ded.json`.

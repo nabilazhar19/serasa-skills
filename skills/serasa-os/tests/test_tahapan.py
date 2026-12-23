@@ -156,5 +156,12 @@ class ModelKeTulangan(unittest.TestCase):
             r = subprocess.run(["node", SK("tulangan.cjs"), d, "--pakai"], capture_output=True, text=True); s.assertIn(r.returncode, (0, 1), r.stderr); t = json.load(open(os.path.join(d, "tulangan.json"))); print(r.stdout)
             s.assertEqual(t["sistem"], "khusus"); s.assertTrue(all(h["tipe"] for h in t["elemen"].values())); s.assertTrue(t["lulus"], r.stdout); D = T.Data(d); s.assertTrue(T.a_sambung(D)[0], T.a_sambung(D)); s.assertTrue(T.a_tulangan(D)[0]); s.assertTrue(T.a_bawah(D)[0], r.stdout); b = t["bawah"]["pondasi"]; s.assertEqual([v["tiang"]["jumlah"] for v in b.values()], [2]); s.assertTrue(t["bawah"]["asumsi"]); s.assertTrue(T.a_rangka(D)[0], T.a_rangka(D))
 
+    def test_satu_tiang(s):
+        """dua kolom di cap satu tiang, dan kolom yang bergeser dari tiangnya, berbagi satu titik tumpu di as tiang"""
+        sp = importlib.util.spec_from_file_location("rb", SK("rangka_beton.py")); B = importlib.util.module_from_spec(sp); sp.loader.exec_module(B)
+        R = dict(simpul=[[0, 0, -85], [0, 40, -35], [335, 0, -85], [700, 0, -85], [900, 0, -85]], batang=[], penampang={}, catatan=[], tumpuan=[[0, "jepit", 0, 0, "P1", 1], [1, "jepit", 0, 40, "P1", 1], [2, "jepit", 335, 0, "P1", 2], [3, "jepit", 700, 0, "P1", 3], [4, "jepit", 900, 0, "P2", 4]])
+        B.satukan_tiang(R, {1: dict(jenis="tiang", tiang=1, tiang_xy=[[0, 0, 30, 500]]), 2: dict(jenis="tiang", tiang=1, tiang_xy=[[300, 0, 30, 500]]), 3: dict(jenis="tiang", tiang=1, tiang_xy=[[700, 0, 30, 500]]), 4: dict(jenis="tiang", tiang=2, tiang_xy=[[860, 0, 30, 500], [940, 0, 30, 500]])})
+        s.assertEqual([t[:2] for t in R["tumpuan"]], [[0, "sendi"], [5, "sendi"], [3, "sendi"], [4, "jepit"]]); s.assertEqual(R["simpul"][5], [300, 0, -85]); s.assertEqual([(m["a"], m["b"], m["g"]) for m in R["batang"]], [(1, 0, "kaku"), (2, 5, "kaku")]); s.assertIn("KAKU", R["penampang"])
+
 
 if __name__ == "__main__": unittest.main()
