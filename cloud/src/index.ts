@@ -13,7 +13,7 @@
  */
 
 import { type Elemen, beda } from "./beda.ts";
-import { layaniBersama } from "./bersama.ts";
+import { layaniBersama, tutupHarga } from "./bersama.ts";
 
 type Identitas = { akun: string; jenis: "orang" | "mesin" };
 
@@ -215,6 +215,9 @@ const buang = (o: unknown, kunci: string[]): void => {
 	if (!o || typeof o !== "object" || Array.isArray(o)) return;
 	for (const k of kunci) delete (o as Record<string, unknown>)[k];
 };
+// Harga juga bisa tertulis di kalimat bebas (riwayat sync, catatan baris RAB), jadi semua teks disaring.
+const teksTanpaHarga = (_kunci: string, v: unknown): unknown =>
+	typeof v === "string" ? tutupHarga(v) : v;
 const bersihHarga = (berkas: string, teks: string): string => {
 	let d: unknown;
 	try {
@@ -236,7 +239,7 @@ const bersihHarga = (berkas: string, teks: string): string => {
 		for (const g of Object.values((o.gedung ?? {}) as Record<string, unknown>))
 			buang(g, ["batas", "target", "rab", "per_m2"]);
 	}
-	return JSON.stringify(d);
+	return JSON.stringify(d, teksTanpaHarga);
 };
 
 // Ringkasan proyek memuat total RAB dan checklist perencanaan; untuk lapangan dan klien dua-duanya dibuang.
@@ -887,7 +890,7 @@ const daftarProyek = async (
 		detik: 0,
 		...(tanpa ? { tanpaHarga: true } : {}),
 		...(opsi.peran === "klien" ? { klien: true } : {}),
-		proyek,
+		proyek: tanpa ? JSON.parse(JSON.stringify(proyek, teksTanpaHarga)) : proyek,
 		perhatian: [],
 	});
 };

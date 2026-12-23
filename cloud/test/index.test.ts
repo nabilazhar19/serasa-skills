@@ -500,6 +500,7 @@ describe("link lapangan dan klien, tanpa login", () => {
 				up: 9_000_000,
 				b: "IV",
 				e: [1, 2],
+				ct: "Paket terpasang Rp35–45 jt, 3 kWp",
 			},
 		],
 		analisa: [{ k: "A-DIN-01", komp: [["bata merah", "bh", 70, 1200]] }],
@@ -524,7 +525,17 @@ describe("link lapangan dan klien, tanpa login", () => {
 			});
 		expect((await naik("rab-rumah.json", RAB)).status).toBe(200);
 		expect(
-			(await naik("proyek.json", { gedung: { rumah: { batas: 700_000_000, luas: 90 } } })).status,
+			(
+				await naik("proyek.json", {
+					gedung: {
+						rumah: {
+							batas: 700_000_000,
+							luas: 90,
+							log: [["22 Des", "RAB sinkron 3D, Rp1.611.178.302"]],
+						},
+					},
+				})
+			).status,
 		).toBe(200);
 		expect(
 			(await naik("konstruksi.json", { total: 5, tahap: [{ id: 1, n: "Pondasi", nilai: 9 }] }))
@@ -542,6 +553,7 @@ describe("link lapangan dan klien, tanpa login", () => {
 					rab: { total: 500_000_000 },
 					tahap: { dicatat: true, kini: 2 },
 					siap: { rab: { s: "jalan" } },
+					ket: "tier M, RAB Rp 500.000.000",
 				},
 			}),
 			headers: { authorization: `Bearer ${tok.token}` },
@@ -618,6 +630,12 @@ describe("link lapangan dan klien, tanpa login", () => {
 		expect(prj.gedung.rumah.luas).toBe(90);
 		expect(prj.gedung.rumah).not.toHaveProperty("batas");
 
+		// harga yang tertulis di kalimat bebas ikut ditutup, angka teknisnya tetap
+		expect(rab.baris[0].ct).toContain("3 kWp");
+		expect(JSON.stringify(rab)).not.toMatch(/35|45/);
+		expect(JSON.stringify(prj)).toContain("RAB sinkron 3D");
+		expect(JSON.stringify(prj)).not.toContain("611");
+
 		// nilai tiap tahap konstruksi juga
 		const kon = (await (await minta(`${lap}/data/${slug}/konstruksi.json`)).json()) as {
 			tahap: Record<string, unknown>[];
@@ -636,6 +654,7 @@ describe("link lapangan dan klien, tanpa login", () => {
 		expect(dp.proyek).toHaveLength(1);
 		expect(dp.proyek[0].nama).toBe("Rumah Uji Lapangan");
 		expect(dp.proyek[0]).not.toHaveProperty("rab");
+		expect(JSON.stringify(dp)).not.toContain("500.000");
 		// checklist perencanaan catatan kerja tim, bukan buat lapangan
 		expect(dp.proyek[0]).not.toHaveProperty("tahap");
 		expect((await minta(`${lap}/data/${slug}/tahapan.json`)).status).toBe(403);
