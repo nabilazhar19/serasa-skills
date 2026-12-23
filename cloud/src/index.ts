@@ -198,15 +198,16 @@ type Peran = (typeof PERAN)[number];
 const perann = (x: string | null | undefined): Peran =>
 	(PERAN as readonly string[]).includes(x ?? "") ? (x as Peran) : "klien";
 
-// Link klien dibatasi oleh rilisnya sendiri: modul env tidak pernah memuat harga.
+// Link klien cuma membaca rilis modul env, dan dari situ cuma tiga jenis berkas.
 // Link lapangan membaca rilis viewport, yang memuat RAB, jadi daftarnya ditutup:
 // cuma berkas yang sudah dipastikan bersih setelah bersihHarga. Berkas modul baru
 // harus ditambahkan di sini dulu, supaya harga tidak ikut bocor diam-diam.
 // Gambar kerja (lembar DED) boleh: gambar tidak memuat harga.
 const BERKAS_LAPANGAN =
 	/^(elemen|model|struktur|bentrok|rab|bidang)-[A-Za-z0-9_-]+\.json$|^(env|konstruksi|lembar|besi|proyek)\.json$|^gambar\/[A-Za-z0-9_-]+\.webp$/;
+const BERKAS_KLIEN = /^(elemen|model)-[A-Za-z0-9_-]+\.json$|^env\.json$/;
 const bolehBerkas = (peran: Peran, berkas: string): boolean =>
-	peran === "klien" || BERKAS_LAPANGAN.test(berkas);
+	(peran === "klien" ? BERKAS_KLIEN : BERKAS_LAPANGAN).test(berkas);
 
 // Lapangan boleh lihat pekerjaan, spesifikasi, dan volume, tapi tidak harganya.
 // Angka uang dibuang di server, per jenis berkas, bukan disembunyikan di tampilan.
@@ -445,7 +446,8 @@ const layaniKlien = async (
 	if (!lolos)
 		return bagian[1] === "api" ? json({ galat: "PIN belum diisi" }, 401) : halamanPin(t, "");
 
-	// Peran klien: halaman analisis lingkungan seperti semula, dari rilis modul env.
+	// Peran klien: viewport yang isinya analisis lingkungan saja, dari rilis modul env.
+	// Rilis itu disusun terbit.py --klien: model arsitektur, tanpa struktur, MEP, spek, dan harga.
 	if (peran === "klien") {
 		const r = await rilisAktif(env, t.proyek_id, t.modul);
 		if (bagian.length === 1) {
@@ -455,20 +457,16 @@ const layaniKlien = async (
 					t.nama,
 					`<h1>${esc(t.nama)}</h1><p>Analisis lingkungan sedang disiapkan tim Serasa.</p>`,
 				);
-			return halaman(
-				`${t.nama} · Analisis lingkungan`,
-				`<h1>${esc(t.nama)}</h1><p>Analisis lingkungan${r.label ? ` · ${esc(r.label)}` : ""}</p><div id="env" data-sumber="/${esc(t.slug)}-${esc(t.token)}/data/"></div><script src="/_klien/env.js" defer></script>`,
-			);
+			if (!url.pathname.endsWith("/")) return Response.redirect(`${url.origin}${awal}/`, 302);
+			return halamanViewport(env, url);
 		}
 		if (bagian[1] !== "data" || !r) return tidakAktif();
-		const berkas = bagian.slice(2).join("/");
-		if (!BERKAS_AMAN.test(berkas) || berkas.includes("..")) return tidakAktif();
-		if (!bolehBerkas(peran, berkas)) return tidakAktif();
-		const obj = await env.BERKAS.get(`proyek/${t.proyek_id}/rilis/${r.id}/${berkas}`);
-		if (!obj) return tidakAktif();
-		return new Response(obj.body, {
-			headers: { "content-type": tipeBerkas(berkas), etag: obj.httpEtag, ...AMAN_KLIEN },
-		});
+		const sisa = bagian.slice(2);
+		if (sisa.length === 1 && sisa[0] === "proyek.json")
+			return daftarProyek(env, { slug: t.slug, peran });
+		const berkas = sisa.slice(1).join("/");
+		if (sisa[0] !== t.slug || !bolehBerkas(peran, berkas)) return tidakAktif();
+		return berkasViewport(env, t.slug, berkas, peran);
 	}
 
 	// Peran lapangan: viewport lima mode tanpa harga, datanya dari rilis modul viewport.
@@ -808,6 +806,7 @@ const daftarProyek = async (
 ): Promise<Response> => {
 	const r = await env.DB.prepare(
 		`SELECT p.id, p.kode, p.nama, p.slug, p.cfg, p.ringkas, p.dibuat, p.diubah,
+		        (SELECT berkas FROM rilis WHERE proyek_id = p.id AND modul = 'env' AND aktif = 1 AND dihapus = 0 LIMIT 1) berkas_env,
 		        COALESCE(p.foto_pilihan, p.foto_otomatis) foto,
 		        (SELECT group_concat(modul) FROM rilis WHERE proyek_id = p.id AND aktif = 1 AND dihapus = 0) modul
 		 FROM proyek p ${opsi.slug ? "WHERE p.slug = ?1" : ""} ORDER BY p.nama`,
@@ -823,6 +822,7 @@ const daftarProyek = async (
 			dibuat: string;
 			diubah: string | null;
 			foto: string | null;
+			berkas_env: string | null;
 			modul: string | null;
 		}>();
 	const tanpa = opsi.peran === "lapangan" || opsi.peran === "klien";
@@ -838,6 +838,25 @@ const daftarProyek = async (
 	const KOSONG = { s: "belum" };
 	const proyek = r.results.map((p) => {
 		const mod = (p.modul ?? "").split(",").filter(Boolean);
+		if (opsi.peran === "klien") {
+			// klien tidak perlu tahu rev, gerbang, daftar berkas, atau status modul lain
+			const c = urai(p.cfg);
+			const berkas = urai(`{"b":${p.berkas_env ?? "[]"}}`).b;
+			return {
+				id: p.slug,
+				nama: p.nama,
+				buka: true,
+				siap: { env: { s: "jalan" } },
+				cfg: {
+					ged: c.ged,
+					L0: c.L0,
+					tanah: c.tanah,
+					as: {},
+					berkas: Array.isArray(berkas) ? berkas : [],
+					ukuran: {},
+				},
+			};
+		}
 		const ringkas = tanpa ? tanpaHarga(urai(p.ringkas)) : urai(p.ringkas);
 		const siap = urai(ringkas.siap);
 		return {
@@ -867,6 +886,7 @@ const daftarProyek = async (
 		tgl: new Date().toISOString().slice(0, 19).replace("T", " "),
 		detik: 0,
 		...(tanpa ? { tanpaHarga: true } : {}),
+		...(opsi.peran === "klien" ? { klien: true } : {}),
 		proyek,
 		perhatian: [],
 	});
@@ -884,7 +904,7 @@ const berkasViewport = async (
 		.bind(slug)
 		.first<{ id: string }>();
 	if (!p) return json({ galat: "proyek tidak ada" }, 404);
-	const r = await rilisAktif(env, p.id, "viewport");
+	const r = await rilisAktif(env, p.id, peran === "klien" ? "env" : "viewport");
 	if (!r) return json({ galat: "proyek ini belum diterbitkan" }, 404);
 	const o = await env.BERKAS.get(`proyek/${p.id}/rilis/${r.id}/${berkas}`);
 	if (!o) return json({ galat: "berkas tidak ada di rilis ini" }, 404);

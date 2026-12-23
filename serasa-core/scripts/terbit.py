@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """terbit.py: kirim paket viewport satu proyek ke serasa.cloud.
 
-  terbit.py <folder _serasa> [--url https://os.serasa.cloud] [--ged rumah] [--label "sesudah sync"] [--coba]
+  terbit.py <folder _serasa> [--url https://os.serasa.cloud] [--ged rumah] [--label "sesudah sync"]
+            [--alasan "klien minta dapur mundur"] [--klien] [--coba]
 
 Masuk : hasil Serasa.sync di folder _serasa (model_elements.json, model3d.json, project.json) dan
         hasil modul yang sudah ada di situ (rab.json, env.json, struktur.json, bentrok.json, konstruksi.json, lembar.json, besi.json).
 Keluar: satu rilis baru di os.serasa.cloud. Rilis lama disimpan dua terakhir, selebihnya dihapus sendiri.
+
+Tiap terbit, server membandingkan model baru dengan yang lama dan mengisi log perubahan. --alasan ikut tampil di log itu.
+--klien juga memperbarui halaman klien: analisis lingkungan dan model arsitektur saja, tanpa struktur, MEP, dan harga.
+Gambar kartu proyek diambil dari _serasa/kartu.jpg (baru saja dibuat plugin SketchUp) kalau ada.
 
 Token terbit dibaca dari <folder bersama SerasaRAB>/cloud.json ({"url":..., "token":...}), bukan dari baris perintah,
 supaya tidak pernah muncul di layar atau di riwayat. Buat token lewat https://os.serasa.cloud/sambung.
@@ -131,7 +136,40 @@ def susun(d, out, ged):
     return berkas, {ged: os.path.getsize(os.path.join(out, f"model-{ged}.json"))}
 
 
-def kirim(c, proyek, rilis, out, berkas, isi, coba=False):
+DISIPLIN_LAIN = {"pondasi", "sloof", "kolom", "ring", "latei", "tiang", "balok", "rangka", "urugan", "bore",
+                 "plumbing", "listrik", "mep", "ac", "hydrant"}
+
+
+def susun_klien(out, keluar, ged):
+    """isi halaman klien: env.json, elemen dan model arsitektur saja. Pelat dan tangga ikut karena jadi lantai yang kelihatan"""
+    import base64
+    E = baca_json(os.path.join(out, f"elemen-{ged}.json")) or []; m = baca_json(os.path.join(out, f"model-{ged}.json"))
+    env = baca_json(os.path.join(out, "env.json"))
+    if not env or not m: return []
+    pakai = [e for e in E if e.get("c") not in DISIPLIN_LAIN]; baru = {e["i"]: i for i, e in enumerate(pakai)}
+    b = base64.b64decode(m["b"]); pos, idx, ch, a, z = [], [], [], 0, m["np"]
+    for i, mt, nv, ni in m["ch"]:
+        if i in baru: ch.append([baru[i], mt, nv, ni]); pos.append(b[a:a + nv * 6]); idx.append(b[z:z + ni * 2])
+        a += nv * 6; z += ni * 2
+    pb = b"".join(pos)
+    # yang tersisa cuma yang dibutuhkan layar: jenis, letak, lantai. Kode, spek, volume, dan besi tidak ikut
+    el = [dict({k: e[k] for k in ("c", "b", "lv") if e.get(k) is not None}, i=i, t=e.get("t") if e.get("c") == "kusen" else None, n="") for i, e in enumerate(pakai)]
+    os.makedirs(keluar, exist_ok=True)
+    for nama, isi in (("env.json", env), (f"elemen-{ged}.json", el), (f"model-{ged}.json", dict(m, ch=ch, np=len(pb), b=base64.b64encode(pb + b"".join(idx)).decode()))):
+        json.dump(isi, open(os.path.join(keluar, nama), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    return sorted(os.listdir(keluar))
+
+
+def kirim_gambar(c, proyek, rilis, f):
+    """gambar kartu otomatis. Pilihan orang di web tidak ditimpa. Gagal di sini tidak membatalkan terbitan"""
+    req = urllib.request.Request(f"{c['terbit'].rsplit('/', 1)[0]}/_kerja/{proyek}/gambar?otomatis=1&rilis={rilis}", data=open(f, "rb").read(), method="PUT",
+                                 headers={"authorization": "Bearer " + c["token"], "content-type": "image/jpeg", "user-agent": "serasa-terbit/1.0 (+https://os.serasa.cloud)"})
+    try:
+        with urllib.request.urlopen(req, timeout=60): print("  gambar kartu diperbarui")
+    except (urllib.error.URLError, OSError) as e: print("  gambar kartu tidak terkirim:", e)
+
+
+def kirim(c, proyek, rilis, out, berkas, isi, coba=False, modul="viewport"):
     def panggil(jalan, data, tipe, metode):
         req = urllib.request.Request(f"{c['terbit']}/{jalan}", data=data, method=metode,
                                      headers={"authorization": "Bearer " + c["token"], "content-type": tipe,
@@ -154,15 +192,15 @@ def kirim(c, proyek, rilis, out, berkas, isi, coba=False):
         return {"ok": True, "coba": True}
     for b in berkas:
         with open(os.path.join(out, b), "rb") as h:
-            panggil(f"{proyek}/viewport/{rilis}/{b}", h.read(), "image/webp" if b.endswith(".webp") else "application/json", "PUT")
+            panggil(f"{proyek}/{modul}/{rilis}/{b}", h.read(), "image/webp" if b.endswith(".webp") else "application/json", "PUT")
         print("  terkirim", b)
-    return panggil(f"{proyek}/viewport/{rilis}/selesai", json.dumps(isi).encode(), "application/json", "POST")
+    return panggil(f"{proyek}/{modul}/{rilis}/selesai", json.dumps(isi).encode(), "application/json", "POST")
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("data"); a.add_argument("--url"); a.add_argument("--ged", default="rumah")
-    a.add_argument("--label"); a.add_argument("--coba", action="store_true"); o = a.parse_args()
+    a.add_argument("--label"); a.add_argument("--alasan"); a.add_argument("--klien", action="store_true"); a.add_argument("--coba", action="store_true"); o = a.parse_args()
     d = os.path.abspath(o.data)
     if not os.path.isdir(d): sys.exit(f"folder tidak ada: {d}")
     c = baca_cloud(o.url) if not o.coba else {"url": "https://os.serasa.cloud", "terbit": "", "token": "x"}
@@ -176,13 +214,22 @@ def main():
         berkas, ukuran = susun(d, out, o.ged)
         punya = {n for n in ("rab", "env", "struktur", "konstruksi") if any(b.startswith(n) for b in berkas)}
         if any(b.startswith("lembar") for b in berkas): punya.add("gambar")
-        isi = {"nama": nama, "kode": kode, "label": o.label or f"sync {str(meta.get('sync') or '')[:10]}".strip(),
+        isi = {"nama": nama, "kode": kode, "label": o.label or f"sync {str(meta.get('sync') or '')[:10]}".strip(), "alasan": o.alasan,
                "berkas": berkas, "cfg": cfg_proyek(pj, o.ged, berkas, ukuran), "ringkas": ringkas_proyek(pj, punya, baca_json(os.path.join(d, "rab.json")), baca_json(os.path.join(out, "tahapan.json")))}
         rilis = f"r-{int(time.time())}"
         print(f"{nama} ({proyek}) · {len(berkas)} berkas · rilis {rilis}")
         hasil = kirim(c, proyek, rilis, out, berkas, isi, o.coba)
+        if hasil.get("perubahan"): print(f"  {hasil['perubahan']} baris masuk log perubahan. Lapangan baru melihatnya sesudah disahkan di web")
+        kartu = os.path.join(d, "kartu.jpg")
+        if os.path.exists(kartu) and time.time() - os.path.getmtime(kartu) < 900 and not o.coba: kirim_gambar(c, proyek, rilis, kartu)
+        if o.klien:
+            bk = susun_klien(out, os.path.join(out, "_klien"), o.ged)
+            if bk:
+                print("halaman klien:", ", ".join(bk))
+                kirim(c, proyek, rilis.replace("r-", "e-"), os.path.join(out, "_klien"), bk, {"nama": nama, "kode": kode, "label": isi["label"], "berkas": bk}, o.coba, "env")
+            else: print("halaman klien belum bisa diisi: env.json belum ada. Jalankan env_web.py dulu")
         if hasil.get("ok") and not o.coba:
-            print(f"selesai: {c['url']}/#/{slug(nama)}/tahap")
+            print(f"selesai: {c['url']}/#/{slug(nama)}")
         return hasil
     finally:
         shutil.rmtree(out, ignore_errors=True)

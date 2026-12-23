@@ -890,15 +890,45 @@ module Serasa
   end
 
   # Terbitkan paket viewport proyek yang modelnya sedang aktif.
-  def terbit(label = nil)
+  # alasan: satu kalimat kenapa modelnya berubah, tampil di log perubahan. klien: true ikut memperbarui halaman klien.
+  def terbit(label = nil, alasan: nil, klien: false)
     d = (export_dir rescue nil) or return 'buka dulu model proyeknya, lalu jalankan Serasa.sync'
     return 'belum tersambung: Extensions > Serasa > Sambungkan ke serasa.cloud' unless tersambung?
     py = python or return 'Python 3 belum ada di komputer ini'
     t = File.join(home_shared, 'core', 'terbit.py')
     return 'terbit.py belum terpasang: jalankan Serasa.install dari repo' unless File.file?(t)
     cmd = [py, t, d]; cmd += ['--label', label.to_s] if label && !label.to_s.empty?
+    cmd += ['--alasan', alasan.to_s] unless alasan.to_s.strip.empty?
+    cmd << '--klien' if klien
+    gambar_kartu(d)
     out, st = Open3.capture2e(*cmd)
     st.success? ? out.lines.last(2).map(&:strip).join(' ') : "terbit gagal: #{out.lines.last(3).map(&:strip).join(' ')}"
+  end
+
+  # Gambar kartu proyek di halaman depan: sudut iso model sekarang, disimpan ke _serasa/kartu.jpg.
+  # Kamera dan potongan dikembalikan seperti semula. Kalau gagal, web mengambil gambarnya sendiri dari 3D.
+  def gambar_kartu(dir)
+    m = model; v = m.active_view; c0 = v.camera
+    simpan = Sketchup::Camera.new(c0.eye, c0.target, c0.up, c0.perspective?)
+    c0.perspective? ? (simpan.fov = c0.fov) : (simpan.height = c0.height)
+    ro = m.rendering_options; cut0 = ro['DisplaySectionCuts']; ro['DisplaySectionCuts'] = false
+    kotak = (JSON.parse(File.read(File.join(dir, 'model_elements.json')))['elements'] rescue [])
+            .reject { |x| x['disiplin'].to_s.upcase == 'SITE' }.map { |x| x['bbox'] }.compact
+    return nil if kotak.empty?
+    bb = Geom::BoundingBox.new
+    kotak.each { |b| bb.add(Geom::Point3d.new(b[0] / 2.54, b[1] / 2.54, b[2] / 2.54), Geom::Point3d.new(b[3] / 2.54, b[4] / 2.54, b[5] / 2.54)) }
+    arah = Geom::Vector3d.new(-1, -1.12, 0.6).normalize
+    cam = Sketchup::Camera.new(bb.center.offset(arah, bb.diagonal * 1.5), bb.center, Z_UP); cam.perspective = true; cam.fov = 35
+    v.camera = cam
+    f = File.join(dir, 'kartu.jpg')
+    v.write_image(filename: f, width: 1200, height: 800, antialias: true, compression: 0.85)
+    f
+  rescue StandardError => e
+    puts "gambar kartu dilewati: #{e.message}"
+    nil
+  ensure
+    v.camera = simpan if simpan
+    ro['DisplaySectionCuts'] = cut0 if ro
   end
 
   def buka_viewport

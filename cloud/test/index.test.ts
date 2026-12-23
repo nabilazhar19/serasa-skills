@@ -194,7 +194,7 @@ describe("terbit rilis lalu link klien", () => {
 	});
 
 	it("rilis ditutup hanya kalau semua berkas sudah ada", async () => {
-		await tanya(`${OS}/api/terbit/0084/env/r00001/project.json`, {
+		await tanya(`${OS}/api/terbit/0084/env/r00001/env.json`, {
 			method: "PUT",
 			body: "{}",
 			jwt: mesin,
@@ -202,7 +202,7 @@ describe("terbit rilis lalu link klien", () => {
 		const r = await tanya(`${OS}/api/terbit/0084/env/r00001/selesai`, {
 			method: "POST",
 			jwt: mesin,
-			body: JSON.stringify({ nama: "Andara House", berkas: ["project.json", "model.json.gz"] }),
+			body: JSON.stringify({ nama: "Andara House", berkas: ["env.json", "model.json.gz"] }),
 		});
 		expect(r.status).toBe(409);
 		expect(((await r.json()) as { kurang: string[] }).kurang).toEqual(["model.json.gz"]);
@@ -210,7 +210,7 @@ describe("terbit rilis lalu link klien", () => {
 
 	it("rilis pertama aktif, proyek otomatis terdaftar", async () => {
 		const r = await unggah(mesin, "r00001", {
-			"project.json": '{"versi":1}',
+			"env.json": '{"versi":1}',
 			"model.json.gz": "x",
 		});
 		expect(r.status).toBe(200);
@@ -237,13 +237,16 @@ describe("terbit rilis lalu link klien", () => {
 	});
 
 	it("link membuka halaman proyek itu saja, tanpa diindeks mesin pencari", async () => {
-		const r = await tanya(url);
+		const r = await tanya(`${url}/`);
 		expect(r.status).toBe(200);
 		expect(r.headers.get("x-robots-tag")).toContain("noindex");
 		const h = await r.text();
-		expect(h).toContain("Andara House");
-		expect(h).toContain(`/andara-house-${token}/data/`);
-		expect(await (await tanya(`${url}/data/project.json`)).text()).toBe('{"versi":1}');
+		expect(h).toContain("/_app/app.js");
+		const d = (await (await tanya(`${url}/data/proyek.json`)).json()) as any;
+		expect(d).toMatchObject({ klien: true, tanpaHarga: true });
+		expect(d.proyek).toHaveLength(1);
+		expect(d.proyek[0].cfg.berkas).toContain("env.json");
+		expect(await (await tanya(`${url}/data/andara-house/env.json`)).text()).toBe('{"versi":1}');
 	});
 
 	it("token salah, berkas di luar rilis, dan path aneh dijawab sama: link tidak aktif", async () => {
@@ -251,8 +254,11 @@ describe("terbit rilis lalu link klien", () => {
 		for (const u of [
 			salah,
 			`${KLIEN}/andara-house-pendek`,
-			`${url}/data/../../rilis/r00001/project.json`,
-			`${url}/data/tidak-ada.json`,
+			`${url}/data/../../rilis/r00001/env.json`,
+			`${url}/data/andara-house/rab-rumah.json`,
+			`${url}/data/andara-house/model.json.gz`,
+			`${url}/data/proyek-lain/env.json`,
+			`${url}/api/bersama/andara-house`,
 			`${url}/lain`,
 		]) {
 			const r = await tanya(u);
@@ -275,12 +281,12 @@ describe("terbit rilis lalu link klien", () => {
 	});
 
 	it("rilis baru langsung tampil; hanya 2 rilis terakhir yang disimpan", async () => {
-		expect((await unggah(mesin, "r00002", { "project.json": '{"versi":2}' })).status).toBe(200);
-		expect((await unggah(mesin, "r00003", { "project.json": '{"versi":3}' })).status).toBe(200);
-		expect(await (await tanya(`${url}/data/project.json`)).text()).toBe('{"versi":3}');
-		expect(await env.BERKAS.get("proyek/0084/rilis/r00001/project.json")).toBeNull();
-		expect(await env.BERKAS.get("proyek/0084/rilis/r00002/project.json")).not.toBeNull();
-		const tutup = await tanya(`${OS}/api/terbit/0084/env/r00002/project.json`, {
+		expect((await unggah(mesin, "r00002", { "env.json": '{"versi":2}' })).status).toBe(200);
+		expect((await unggah(mesin, "r00003", { "env.json": '{"versi":3}' })).status).toBe(200);
+		expect(await (await tanya(`${url}/data/andara-house/env.json`)).text()).toBe('{"versi":3}');
+		expect(await env.BERKAS.get("proyek/0084/rilis/r00001/env.json")).toBeNull();
+		expect(await env.BERKAS.get("proyek/0084/rilis/r00002/env.json")).not.toBeNull();
+		const tutup = await tanya(`${OS}/api/terbit/0084/env/r00002/env.json`, {
 			method: "PUT",
 			body: "x",
 			jwt: mesin,
@@ -293,7 +299,7 @@ describe("terbit rilis lalu link klien", () => {
 			(await tanya(`${OS}/api/tautan/${token}/cabut`, { method: "POST", jwt: orang })).status,
 		).toBe(200);
 		expect((await tanya(url)).status).toBe(404);
-		expect((await tanya(`${url}/data/project.json`)).status).toBe(404);
+		expect((await tanya(`${url}/data/andara-house/env.json`)).status).toBe(404);
 		expect(
 			(await tanya(`${OS}/api/tautan/${token}/cabut`, { method: "POST", jwt: orang })).status,
 		).toBe(404);
@@ -689,11 +695,11 @@ describe("link lapangan dan klien, tanpa login", () => {
 		expect((await minta(`${lap}/`, { headers: { cookie: kuki.split(";")[0] } })).status).toBe(200);
 	});
 
-	it("link klien tetap halaman env, bukan viewport", async () => {
+	it("link klien belum terisi sebelum analisis lingkungannya diterbitkan", async () => {
 		const r = await minta(kl);
 		expect(r.status).toBe(200);
 		const h = await r.text();
-		expect(h).toContain("Analisis lingkungan");
+		expect(h).toContain("sedang disiapkan");
 		expect(h).not.toContain("/_app/app.js");
 	});
 
