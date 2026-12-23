@@ -34,7 +34,7 @@ Tanyakan: **"Proyek apa yang akan dianalisis?"** Setelah dijawab:
 
 ### 3. Tentukan elemen yang ikut analisis
 `SerasaEnv.tags` → daftar Tag + visibilitas + jumlah objek. Tag tersembunyi otomatis tidak ikut. Usulkan ke pengguna dalam satu pertanyaan:
-- `exclude_tags` (tidak diekspor sama sekali): struktur skematik, massa studi, gambar 2D.
+- `exclude_tags` (tidak diekspor sama sekali): semua tag struktur dan MEP, massa studi, gambar 2D. Analisis memakai model arsitektur saja. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup.
 - `ignore_tags` (diekspor tapi diabaikan sebagai bukan bangunan): furnitur, dekor, sanitair, vegetasi, entourage. Kata kunci umum (FURN, DECOR, VEGET, PERABOT, LAMP, dll.) sudah otomatis. Sebutkan hanya Tag spesifik proyek.
 Lanskap/jalan/kontur/mobil/pohon di level atas sudah disaring plugin.
 

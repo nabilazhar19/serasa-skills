@@ -47,7 +47,7 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 1. **Buka.** Buat Project Claude untuk proyek itu, buka SKP-nya, ketik `mulai <proyek>`. Jawab pertanyaan penanggung jawab dan target biaya.
 2. **Kode.** `kode`, lalu `sync`. Sejak ini model, RAB, dan gambar memakai kode elemen yang sama.
 3. **Putaran kerja.** Ubah model di SketchUp, `sync`, `terbit`, lalu lihat hasilnya di os.serasa.cloud. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi.
-4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB.
+4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur dan analisis lingkungan, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Mau lanjut dulu? Bilang butir mana yang ditunda dan alasannya. Posisi yang sama tampil di os.serasa.cloud setelah `terbit`: halaman pertama proyek berisi 7 tahap, butir yang belum lulus, dan satu langkah berikutnya.
 5. **Sebelum dibangun.** `selisih`, putuskan tiap baris, terapkan, `cek`, `rilis`.
 6. **Konstruksi.** Site manager membuka os.serasa.cloud di HP: tahap kerja, gambar per tahap, centang, catatan. Revisi diberi nomor R-001 dst.
 7. **Serah terima.** Rilis terakhir dikunci, link klien dicabut atau dibiarkan sesuai keputusan.
@@ -63,6 +63,7 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 | RAB (serasa-3drab 2.9), Env (serasa-env 1.0) | jalan |
 | Checklist 7 tahap (`tahapan.py`) dan hitungan tulangan (`tulangan.cjs`) | jalan di data uji sejak 22 Des; belum dipakai di proyek sungguhan. Kolom, balok, sloof, pelat, pondasi, dan tangga lurus sudah; diafragma belum. Rumus yang belum dicocokkan ditandai di `rujukan-struktur.md` |
 | Struktur (serasa-strfast), Gambar (serasa-gambar 2.0) | jalan untuk rumah sederhana; lembar pola lantai, kamar mandi, kusen, MEP, BBS belum |
+| Dashboard 7 tahap di os.serasa.cloud | dibuat 23 Des, teruji di data contoh; belum dipasang ke situs |
 | Viewport lima mode di os.serasa.cloud | jalan sejak 21 Des. Datanya dari `terbit`; dua rilis terakhir disimpan |
 | Viewport lokal (localhost 8765 dan 8766) | tidak dipakai lagi dan tidak ada di menu. Server lokalnya masih dipakai di balik layar untuk hitung RAB (push Sheet) dan menyiapkan analisis Env |
 | Link klien Env di klien.serasa.cloud | halaman klien masih sementara; isinya menyusul |

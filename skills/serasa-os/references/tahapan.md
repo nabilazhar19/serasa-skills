@@ -3,13 +3,15 @@
 File ini dicetak dari `scripts/tahapan.py --dokumen`. Ubah isinya di skrip, bukan di sini.
 
 - Dinilai **skrip**: dari data proyek, tidak bisa ditandai tangan. **AI**: dikerjakan AI, wajib ada bukti. **PA**: keputusan orang, ditanyakan satu per satu.
-- Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.
+- Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus atau ditunda. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.
+- Boleh lanjut dulu: PA bisa menunda butir tahap 1-4 atas namanya dengan alasan (`--tunda`). Tahap berikutnya terbuka, tapi butirnya tetap tampil sebagai utang dan semuanya harus beres sebelum tahap 5, karena gambar kerja dipakai membangun.
+- Analisis lingkungan memakai model arsitektur saja. Perubahan struktur atau MEP tidak membuka lagi butirnya, perubahan arsitektur iya.
 - Model berubah: butir yang memakai disiplin itu minta dicek ulang.
 - Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 dan 2.7 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.
 
 ## 1. Validasi denah dan 3D arsitektur
 
-Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, daftar beda denah dan 3D sudah nol.
+Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, beda denah dan 3D nol, hasil analisis lingkungan.
 
 | Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
 |---|---|---|---|
@@ -24,7 +26,9 @@ Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, daftar beda denah d
 | 1.9 Denah dan 3D cocok | AI | ruang, ukuran, bukaan, dan tangga di denah sama dengan model; beda = 0 atau sudah diputuskan | Bandingkan denah dan model per ruang, tanyakan tiap beda. |
 | 1.10 As, level, tangga, dan tinggi bebas | AI | as dan level dikunci; injakan tangga nyaman (2R+T 60-65 cm, tanjakan maks 18 cm); tinggi bebas minimal 2,0 m | Cek as, level, dan tangga di model. |
 | 1.11 Tebal dinding dan kolom rata | AI | tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol | Hitung susunan lapisan dinding per lantai dari lebar kolom. |
-| 1.12 Arsitektur dikunci | PA | PA menyatakan denah dan 3D ini yang dipakai | Denah dan 3D ini sudah final buat lanjut ke struktur? |
+| 1.12 Analisis lingkungan dihitung | AI | matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja; tag struktur dan MEP tidak ikut diekspor, dan tidak ada ruang yang bocor | Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. |
+| 1.13 Temuan lingkungan diputuskan | PA | tiap ruang yang panas, gelap, atau pengap sudah diputuskan: desain diubah atau diterima apa adanya | Dari hasil analisis lingkungan, ruang mana yang desainnya mau lu ubah dan mana yang diterima? |
+| 1.14 Arsitektur dikunci | PA | PA menyatakan denah dan 3D ini yang dipakai | Denah dan 3D ini sudah final buat lanjut ke struktur? |
 
 ## 2. Struktur
 
@@ -40,7 +44,7 @@ Masukan: model ARS yang sudah lulus, mutu bahan, lokasi, data tanah. Hasil: mode
 | 2.6 Rangka atap | AI | rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas | Modelkan rangka atap dan tumpuannya. |
 | 2.7 Pondasi dan tangga | skrip | tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan | Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang. |
 | 2.8 Struktur cocok dengan arsitektur | AI | tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas | Cek struktur terhadap bukaan dan ruang di 3D. |
-| 2.9 Bagian di luar skrip | AI | yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan | Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya. |
+| 2.9 Bagian yang belum dihitung otomatis | AI | yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan | Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya. |
 
 ## 3. MEP
 

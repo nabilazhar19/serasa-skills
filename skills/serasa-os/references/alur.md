@@ -14,7 +14,7 @@ Siapa mengerjakan apa, di alat mana, dan apa yang keluar di tiap tahap. Satu dat
 | AI | skill serasa-os dan modulnya | membaca kartu, menjalankan modul, QA, laporan |
 
 ## Alur utama
-Bagian perencanaan (G1 sampai G4) berjalan menurut 7 tahap di `tahapan.md`: arsitektur, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Contoh titik mulai yang beda ada di `studi-kasus.md`.
+Bagian perencanaan (G1 sampai G4) berjalan menurut 7 tahap di `tahapan.md`: arsitektur (termasuk analisis lingkungan), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Contoh titik mulai yang beda ada di `studi-kasus.md`.
 
 | Tahap | Dikerjakan | Keluar | Lanjut kalau |
 |---|---|---|---|

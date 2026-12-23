@@ -80,7 +80,7 @@ def cfg_proyek(pj, ged, berkas, ukuran):
             "ruang": {}, "iris": {}, "berkas": sorted(berkas), "ukuran": ukuran}
 
 
-def ringkas_proyek(pj, punya, modul_rab=None):
+def ringkas_proyek(pj, punya, modul_rab=None, papan=None):
     """baris proyek di halaman depan: status tiap modul dan angka RAB"""
     meta, rab = pj.get("meta") or {}, pj.get("rab") or {}
     it = [i for b in (rab.get("bab") or []) for i in (b.get("items") or [])]
@@ -88,11 +88,21 @@ def ringkas_proyek(pj, punya, modul_rab=None):
     r = {"jenis": "Rumah tinggal", "folder": meta.get("file") or "", "siap": siap,
          "ket": " · ".join(x for x in [f"tier {meta['tier']}" if meta.get("tier") else "",
                                        f"gerbang {meta['gerbang']}" if meta.get("gerbang") else ""] if x)}
+    if papan:
+        import tahapan
+        r["tahap"] = tahapan.papan_ringkas(papan)
     if rab.get("total"):
         r["rab"] = {"total": rab["total"], "baris": len(it), "tunggu": sum(1 for i in it if not i.get("harga"))}
     elif modul_rab:
         r["rab"] = {"total": modul_rab.get("total"), "baris": len(modul_rab.get("baris") or []), "tunggu": len(modul_rab.get("tunggu") or [])}
     return r
+
+
+def papan_tahap(d):
+    """checklist 7 tahap, dinilai ulang waktu terbit. Skill serasa-os versi lama tidak punya tahapan.papan: dashboard kosong, rilis tetap jalan"""
+    try: import tahapan
+    except ImportError: return None
+    return tahapan.papan(d) if hasattr(tahapan, "papan") else None
 
 
 def susun(d, out, ged):
@@ -108,6 +118,8 @@ def susun(d, out, ged):
             f = os.path.join(d, "proyek.json")  # kartu + data tab Proyek (gedung, keputusan, file); kalau belum ada, kartu saja
         if os.path.exists(f):
             shutil.copyfile(f, os.path.join(out, f"{nama}-{ged}.json" if nama in PER_GEDUNG else f"{nama}.json"))
+    papan = papan_tahap(d)
+    if papan: json.dump(papan, open(os.path.join(out, "tahapan.json"), "w", encoding="utf-8"), ensure_ascii=False)
     berkas = sorted(x for x in os.listdir(out) if x.endswith(".json"))
     # lembar gambar kerja (webp) ikut kalau lembar.json ada: lembar.json menunjuk gambar/<f>.webp
     g = os.path.join(d, "gambar")
@@ -165,12 +177,12 @@ def main():
         punya = {n for n in ("rab", "env", "struktur", "konstruksi") if any(b.startswith(n) for b in berkas)}
         if any(b.startswith("lembar") for b in berkas): punya.add("gambar")
         isi = {"nama": nama, "kode": kode, "label": o.label or f"sync {str(meta.get('sync') or '')[:10]}".strip(),
-               "berkas": berkas, "cfg": cfg_proyek(pj, o.ged, berkas, ukuran), "ringkas": ringkas_proyek(pj, punya, baca_json(os.path.join(d, "rab.json")))}
+               "berkas": berkas, "cfg": cfg_proyek(pj, o.ged, berkas, ukuran), "ringkas": ringkas_proyek(pj, punya, baca_json(os.path.join(d, "rab.json")), baca_json(os.path.join(out, "tahapan.json")))}
         rilis = f"r-{int(time.time())}"
         print(f"{nama} ({proyek}) · {len(berkas)} berkas · rilis {rilis}")
         hasil = kirim(c, proyek, rilis, out, berkas, isi, o.coba)
         if hasil.get("ok") and not o.coba:
-            print(f"selesai: {c['url']}/#/{slug(nama)}/proyek/ringkas")
+            print(f"selesai: {c['url']}/#/{slug(nama)}/tahap")
         return hasil
     finally:
         shutil.rmtree(out, ignore_errors=True)

@@ -529,7 +529,11 @@ describe("link lapangan dan klien, tanpa login", () => {
 				kode: "9001",
 				berkas: ["rab-rumah.json", "proyek.json", "konstruksi.json", "gambar/ded-101.webp"],
 				cfg: { ged: { rumah: "Rumah" } },
-				ringkas: { rab: { total: 500_000_000 }, siap: { rab: { s: "jalan" } } },
+				ringkas: {
+					rab: { total: 500_000_000 },
+					tahap: { dicatat: true, kini: 2 },
+					siap: { rab: { s: "jalan" } },
+				},
 			}),
 			headers: { authorization: `Bearer ${tok.token}` },
 		});
@@ -623,6 +627,9 @@ describe("link lapangan dan klien, tanpa login", () => {
 		expect(dp.proyek).toHaveLength(1);
 		expect(dp.proyek[0].nama).toBe("Rumah Uji Lapangan");
 		expect(dp.proyek[0]).not.toHaveProperty("rab");
+		// checklist perencanaan catatan kerja tim, bukan buat lapangan
+		expect(dp.proyek[0]).not.toHaveProperty("tahap");
+		expect((await minta(`${lap}/data/${slug}/tahapan.json`)).status).toBe(403);
 		expect(dp.proyek[0].siap).not.toHaveProperty("rab");
 	});
 

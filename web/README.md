@@ -15,6 +15,7 @@ node web/uji/uji_rangka.cjs         # penghitung rangka terhadap kasus yang jawa
 | `20-depan.js` | halaman depan, audit masuk, proyek baru, kartu proyek |
 | `25-bersama.js` | potongan bebas, ukur, catat, bentrok, lembar gambar |
 | `26-lapisan.js` | lapisan Struktur/Arsitektur/MEP (nyala-mati, opacity, label), pipa ditebalkan, tekstur keramik, layar penuh |
+| `35-tahap.js` | dashboard perencanaan (halaman pertama proyek): 7 tahap, checklist, langkah berikutnya, dari `tahapan.json` |
 | `30` sampai `34` | satu file per mode |
 | `rangka.js` | penghitung rangka 3D |
 

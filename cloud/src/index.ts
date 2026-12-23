@@ -233,9 +233,10 @@ const bersihHarga = (berkas: string, teks: string): string => {
 	return JSON.stringify(d);
 };
 
-// Ringkasan proyek memuat total RAB; untuk lapangan dan klien angka itu dibuang.
+// Ringkasan proyek memuat total RAB dan checklist perencanaan; untuk lapangan dan klien dua-duanya dibuang.
+// Checklist (tahapan.json) juga sengaja tidak ada di BERKAS_LAPANGAN: isinya catatan kerja tim.
 const tanpaHarga = (p: Record<string, unknown>): Record<string, unknown> => {
-	const { rab: _rab, ...sisa } = p;
+	const { rab: _rab, tahap: _tahap, ...sisa } = p;
 	const siap = sisa.siap;
 	if (siap && typeof siap === "object" && !Array.isArray(siap)) {
 		const { rab: _s, ...sisaSiap } = siap as Record<string, unknown>;

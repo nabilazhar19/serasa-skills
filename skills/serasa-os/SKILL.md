@@ -62,7 +62,7 @@ Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [reference
 
 ## Tujuh tahap perencanaan
 
-Arsitektur, struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
+Arsitektur (ditutup analisis lingkungan), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
 
 ```bash
 python3 scripts/tahapan.py "<proyek>/_serasa" --mulai denah,skp,ded      # sekali waktu proyek masuk: bahan yang sudah ada
@@ -72,7 +72,9 @@ python3 scripts/tahapan.py "<proyek>/_serasa" --lulus 1.9 --oleh Rani --bukti "1
 
 - Jalankan di awal sesi dan sesudah tiap sync. Pandu PA seperti mengisi formulir: satu pertanyaan atau satu langkah, lalu tampilkan hasil dan minta validasi. Jangan menyuruh PA memilih tahap.
 - Bukti ditulis dari yang benar-benar dicek. Keputusan PA ditandai atas nama orangnya setelah dia menjawab, tidak pernah atas nama AI.
-- Tahap berikutnya tidak bisa lulus sebelum tahap sebelumnya lulus. Kalau PA minta hasil dari tahap yang lebih jauh, kerjakan dan sebut bahwa hasilnya belum sah serta butir yang kurang.
+- PA mau lanjut dulu: `--tunda 1.12 --oleh Rani --bukti "alasan"`. Tahap berikutnya terbuka, butirnya jadi utang yang harus beres sebelum tahap 5.
+- Sesudah checklist berubah, tawarkan `terbit`: dashboard di os.serasa.cloud membaca hasil terbit terakhir.
+- Tahap berikutnya tidak bisa lulus sebelum tahap sebelumnya lulus atau ditunda. Kalau PA minta hasil dari tahap yang lebih jauh, kerjakan dan sebut bahwa hasilnya belum sah serta butir yang kurang.
 - Bahan yang sudah ada (DED, struktur, MEP, RAB lama) diaudit dan diintegrasikan ke 3D di tahapnya masing-masing.
 
 ## Tulangan

@@ -1,4 +1,5 @@
 /* ============ mode Env ============ */
+const BUKAN_ENV=['pondasi','sloof','kolom','ring','latei','tiang','balok','rangka','urugan','plumbing','listrik'];
 const En={h:12,bl:8,muka:'so',lt:0,gr:0,rg:null,
  d:()=>G().env,
  /* posisi matahari (NOAA ringkas): tinggi dan azimut dari utara searah jarum jam */
@@ -37,7 +38,8 @@ MD.env={isi:{
  bentrok:()=>Btr.isi()},
  bawah(){const t=tabKini();if(t==='bentrok')return MD.proyek.bawah();if(t==='cahaya')return `<span class="mut">Faktor cahaya</span>${En.grad('0','10','%')}`;if(t==='angin')return `<span class="mut">Kecepatan</span>${En.grad('0','2',' m/s')}<span class="mut">2 m dari lantai, skala relatif</span>`;if(t==='energi')return legenda([['#e0524d','Atap'],['#f0a35c','Dinding luar'],['#5aa9e6','Kaca']]);
   const s=t==='matahari',lo=s?5:0,hi=s?19:23;return `<button class="play" data-a="enPutar" aria-label="Putar sehari"><svg viewBox="0 0 14 14" fill="currentColor">${S.main?'<path d="M3 2h3v10H3zM8 2h3v10H8z"/>':'<path d="M3.500 1.500 12 7l-8.500 5.500z"/>'}</svg></button><div class="tr2"><input id="enJam" type="range" min="${lo}" max="${hi}" step="${s?.25:1}" value="${s?En.h:Math.round(En.h)}" aria-label="Jam"><div class="tick">${(s?[5,8,11,13,16,19]:[0,6,12,18,23]).map(h=>`<span>${jam(h)}</span>`).join('')}</div></div>${s?'':`<div class="lgm">${t==='ruang'?En.grad(22,38,'°'):En.grad(20,50,'°')}</div>`}<div class="now" style="min-width:${s?120:70}px"><span class="mut">${s?BLN[En.bl]+' 21':'hari panas'}</span><b id="enJamT">${jam(En.h)}</b></div>`},
- gaya(e){const t=tabKini();if(t==='permukaan'){const on=En.per&&En.per.has(e.i);return on?{c:'#ffffff',a:1,vc:1}:['perabot','sanitair','plumbing','listrik'].includes(e.c)?null:{c:'#dcdce0',a:e.c==='luar'||e.c==='rangka'?1:.35}}
+ // analisis lingkungan memakai model arsitektur saja: rangka struktur dan MEP disembunyikan, pelat tetap karena jadi lantai atau atap
+ gaya(e){const t=tabKini();if(t!=='bentrok'&&BUKAN_ENV.includes(e.c)&&!(En.per&&En.per.has(e.i)))return null;if(t==='permukaan'){const on=En.per&&En.per.has(e.i);return on?{c:'#ffffff',a:1,vc:1}:['perabot','sanitair','plumbing','listrik'].includes(e.c)?null:{c:'#dcdce0',a:e.c==='luar'||e.c==='rangka'?1:.35}}
   if(t==='ruang'||t==='cahaya'||t==='angin'){if(['perabot','sanitair','plumbing','listrik','rangka'].includes(e.c))return null;const z=En.zPotong();if(e.b&&e.b[2]>z+5)return null;return e.c==='lantai'||e.c==='luar'?{}:{a:.16,tepi:1}}
   if(t==='energi'){const c=e.c==='atap'?'#e0524d':e.c==='dinding'||e.c==='roster'?'#f0a35c':e.c==='kaca'||e.c==='kusen'?'#5aa9e6':null;return c?{c}:['plumbing','listrik','perabot','sanitair'].includes(e.c)?null:{c:'#dcdce0',a:.35}}
   return['plumbing','listrik'].includes(e.c)?null:{}},
