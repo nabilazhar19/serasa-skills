@@ -13,7 +13,7 @@
  */
 
 import { type Elemen, beda } from "./beda.ts";
-import { layaniBersama, tutupHarga } from "./bersama.ts";
+import { gambarLapangan, layaniBersama, rilisSah, tutupHarga } from "./bersama.ts";
 
 type Identitas = { akun: string; jenis: "orang" | "mesin" };
 
@@ -473,9 +473,14 @@ const layaniKlien = async (
 		return berkasViewport(env, t.slug, berkas, peran);
 	}
 
-	// Peran lapangan: viewport lima mode tanpa harga, datanya dari rilis modul viewport.
+	// Peran lapangan: viewport lima mode tanpa harga, datanya dari versi terakhir yang disahkan orang.
 	if (bagian.length === 1) {
 		ctx.waitUntil(lihat(env, token));
+		if (!(await rilisSah(env, t.proyek_id)))
+			return halaman(
+				t.nama,
+				`<h1>${esc(t.nama)}</h1><p>Belum ada versi yang disahkan buat lapangan. Tanya PA proyek ini.</p>`,
+			);
 		// app.js dan data dipanggil dengan path relatif, jadi alamatnya harus berakhir garis miring
 		if (!url.pathname.endsWith("/")) return Response.redirect(`${url.origin}${awal}/`, 302);
 		return halamanViewport(env, url);
@@ -499,7 +504,7 @@ const layaniKlien = async (
 	const nama = sisa.slice(1).join("/");
 	if (!bolehBerkas(peran, nama))
 		return json({ galat: "peran ini tidak boleh membuka berkas itu" }, 403);
-	return berkasViewport(env, t.slug, nama, peran);
+	return berkasViewport(env, t.slug, nama, peran, req.headers.get("if-none-match"));
 };
 
 /* ---------- os.serasa.cloud: API tim ---------- */
@@ -747,7 +752,7 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 					modul,
 				),
 				env.DB.prepare(
-					"INSERT INTO rilis (id, proyek_id, modul, label, berkas, ukuran, oleh, aktif) VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+					"INSERT INTO rilis (id, proyek_id, modul, label, berkas, ukuran, oleh, cfg, ringkas, aktif) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)",
 				).bind(
 					rilis,
 					proyek,
@@ -756,6 +761,8 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 					JSON.stringify(isi.berkas),
 					ukuran,
 					siapa.akun,
+					isi.cfg === undefined ? null : JSON.stringify(isi.cfg),
+					isi.ringkas === undefined ? null : JSON.stringify(isi.ringkas),
 				),
 			]);
 			const perubahan =
@@ -770,11 +777,13 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 							isi.alasan,
 						)
 					: 0;
-			// simpan hanya RILIS_DISIMPAN rilis terakhir per proyek+modul; yang lebih lama dihapus dari R2
+			// simpan hanya RILIS_DISIMPAN rilis terakhir per proyek+modul; yang lebih lama dihapus dari R2,
+			// kecuali versi yang sedang dilihat lapangan
+			const tahan = (await rilisSah(env, proyek))?.id ?? "";
 			const lama = await env.DB.prepare(
-				"SELECT id FROM rilis WHERE proyek_id = ? AND modul = ? AND dihapus = 0 ORDER BY dibuat DESC, rowid DESC LIMIT -1 OFFSET ?",
+				"SELECT id FROM rilis WHERE proyek_id = ? AND modul = ? AND dihapus = 0 AND id <> ? ORDER BY dibuat DESC, rowid DESC LIMIT -1 OFFSET ?",
 			)
-				.bind(proyek, modul, RILIS_DISIMPAN)
+				.bind(proyek, modul, tahan, RILIS_DISIMPAN)
 				.all<{ id: string }>();
 			for (const x of lama.results) {
 				let kursor: string | undefined;
@@ -811,7 +820,8 @@ const daftarProyek = async (
 	const r = await env.DB.prepare(
 		`SELECT p.id, p.kode, p.nama, p.slug, p.cfg, p.ringkas, p.dibuat, p.diubah,
 		        (SELECT berkas FROM rilis WHERE proyek_id = p.id AND modul = 'env' AND aktif = 1 AND dihapus = 0 LIMIT 1) berkas_env,
-		        COALESCE(p.foto_pilihan, p.foto_otomatis) foto,
+		        p.foto_pilihan, p.foto_otomatis, p.foto_rilis,
+		        EXISTS (SELECT 1 FROM rilis WHERE proyek_id = p.id AND modul = 'viewport' AND sah = 1 AND dihapus = 0) ada_sah,
 		        (SELECT group_concat(modul) FROM rilis WHERE proyek_id = p.id AND aktif = 1 AND dihapus = 0) modul
 		 FROM proyek p ${opsi.slug ? "WHERE p.slug = ?1" : ""} ORDER BY p.nama`,
 	)
@@ -825,8 +835,11 @@ const daftarProyek = async (
 			ringkas: string | null;
 			dibuat: string;
 			diubah: string | null;
-			foto: string | null;
+			foto_pilihan: string | null;
+			foto_otomatis: string | null;
+			foto_rilis: string | null;
 			berkas_env: string | null;
+			ada_sah: number;
 			modul: string | null;
 		}>();
 	const tanpa = opsi.peran === "lapangan" || opsi.peran === "klien";
@@ -839,6 +852,8 @@ const daftarProyek = async (
 			return {};
 		}
 	};
+	const sah =
+		opsi.peran === "lapangan" && r.results[0] ? await rilisSah(env, r.results[0].id) : null;
 	const KOSONG = { s: "belum" };
 	const proyek = r.results.map((p) => {
 		const mod = (p.modul ?? "").split(",").filter(Boolean);
@@ -861,7 +876,12 @@ const daftarProyek = async (
 				},
 			};
 		}
-		const ringkas = tanpa ? tanpaHarga(urai(p.ringkas)) : urai(p.ringkas);
+		// lapangan: daftar berkas, ruang, dan ringkasannya ikut versi yang sah
+		const lap = opsi.peran === "lapangan";
+		const foto = lap ? gambarLapangan(p, sah?.id) : (p.foto_pilihan ?? p.foto_otomatis);
+		const ringkas = tanpa
+			? tanpaHarga(urai(lap ? (sah?.ringkas ?? null) : p.ringkas))
+			: urai(p.ringkas);
 		const siap = urai(ringkas.siap);
 		return {
 			jenis: "",
@@ -871,11 +891,12 @@ const daftarProyek = async (
 			id: p.slug,
 			nama: p.nama,
 			kode: p.kode,
-			diubah: (p.diubah ?? p.dibuat).slice(0, 10),
-			buka: mod.includes("viewport"),
+			diubah: ((lap ? sah?.waktu_sah : p.diubah) ?? p.dibuat).slice(0, 10),
+			buka: lap ? !!sah : mod.includes("viewport"),
 			// nama berkasnya ikut di alamat supaya gambar baru langsung kelihatan, bukan yang tersimpan di browser
-			...(p.foto ? { foto: `api/bersama/${p.slug}/gambar?v=${p.foto.slice(6, 14)}` } : {}),
-			cfg: urai(p.cfg),
+			...(foto ? { foto: `api/bersama/${p.slug}/gambar?v=${foto.slice(6, 14)}` } : {}),
+			cfg: urai(lap ? (sah?.cfg ?? null) : p.cfg),
+			...(lap ? {} : { adaSah: !!p.ada_sah }),
 			siap: {
 				...(tanpa ? {} : { rab: KOSONG }),
 				env: KOSONG,
@@ -901,6 +922,7 @@ const berkasViewport = async (
 	slug: string,
 	berkas: string,
 	peran?: Peran,
+	punya?: string | null,
 ): Promise<Response> => {
 	if (!BERKAS_AMAN.test(berkas) || berkas.includes(".."))
 		return json({ galat: "nama berkas salah" }, 400);
@@ -908,15 +930,21 @@ const berkasViewport = async (
 		.bind(slug)
 		.first<{ id: string }>();
 	if (!p) return json({ galat: "proyek tidak ada" }, 404);
-	const r = await rilisAktif(env, p.id, peran === "klien" ? "env" : "viewport");
+	const r =
+		peran === "lapangan"
+			? await rilisSah(env, p.id)
+			: await rilisAktif(env, p.id, peran === "klien" ? "env" : "viewport");
 	if (!r) return json({ galat: "proyek ini belum diterbitkan" }, 404);
 	const o = await env.BERKAS.get(`proyek/${p.id}/rilis/${r.id}/${berkas}`);
 	if (!o) return json({ galat: "berkas tidak ada di rilis ini" }, 404);
 	const kepala = {
 		"content-type": tipeBerkas(berkas),
-		"cache-control": "private, max-age=60",
+		// lapangan selalu bertanya dulu, supaya model dan daftar elemennya tidak tercampur dari dua versi
+		"cache-control": peran === "lapangan" ? "private, no-cache" : "private, max-age=60",
 		etag: o.httpEtag,
 	};
+	if (punya && punya.replace(/^W\//, "") === o.httpEtag)
+		return new Response(null, { status: 304, headers: kepala });
 	if (peran === "lapangan" && berkas.endsWith(".json"))
 		return new Response(bersihHarga(berkas, await o.text()), { headers: kepala });
 	return new Response(o.body, { headers: kepala });

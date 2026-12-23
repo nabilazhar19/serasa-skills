@@ -1,6 +1,6 @@
 """Uji alur 7 tahap dari POV PA dengan titik mulai beda (references/studi-kasus.md), plus rantai model -> rangka -> tulangan tanpa DED.
 python3 skills/serasa-os/tests/test_tahapan.py"""
-import importlib.util, json, os, shutil, subprocess, sys, tempfile, unittest
+import base64, importlib.util, json, os, shutil, struct, subprocess, sys, tempfile, unittest
 
 SINI = os.path.dirname(os.path.abspath(__file__)); OS_ = os.path.dirname(SINI); SK = lambda n: os.path.join(OS_, "scripts", n)
 spec = importlib.util.spec_from_file_location("tahapan", SK("tahapan.py")); T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
@@ -103,6 +103,24 @@ class Alur(unittest.TestCase):
         s.model(); s.j("--mulai", "denah,skp"); p = json.load(open(os.path.join(s.d, "project.json"))); s.model(geser=30); q = json.load(open(os.path.join(s.d, "project.json"))); q["qa"] = p["qa"]; s.w("project.json", q); s.assertIn("model berubah sejak QA", s.j())
     def test_kartu_menyebut_tahap(s): s.model(); s.j("--mulai", "denah,skp"); o = PY(SK("kartu.py"), s.d); s.assertIn("Tahap: 1 Validasi", o.stdout, o.stderr)
     def test_dokumen_sama_dengan_skrip(s): s.assertEqual(open(os.path.join(OS_, "references", "tahapan.md"), encoding="utf-8").read(), T.dokumen(), "jalankan: tahapan.py --dokumen > references/tahapan.md")
+
+
+class NamaRuang(unittest.TestCase):
+    """ruang.cjs: nama dicatat, ditolak kalau salah tulis, dan hanya PA yang mengesahkan."""
+    def setUp(s):
+        s.d = tempfile.mkdtemp(); s.addCleanup(shutil.rmtree, s.d); os.makedirs(os.path.join(s.d, "viewport"))
+        b = base64.b64encode(struct.pack("<9h", 0, 0, 0, 500, 0, 0, 0, 500, 0) + struct.pack("<3H", 0, 1, 2)).decode()
+        for n, x in (("model", {"b": b, "np": 18, "o": [0, 0, 0], "u": 1, "ch": [[0, 0, 3, 3]]}), ("elemen", [{"i": 0, "c": "plat", "b": [0, 0, -12, 500, 500, 0]}])): json.dump(x, open(os.path.join(s.d, "viewport", n + ".json"), "w"))
+        if not shutil.which("node"): s.skipTest("node tidak ada")
+    def r(s, *a): return subprocess.run(["node", SK("ruang.cjs"), s.d, *a], capture_output=True, text=True)
+    def isi(s): return json.load(open(os.path.join(s.d, "ruang.json"), encoding="utf-8"))
+    def test_catat_dan_sahkan(s):
+        s.assertEqual(s.r("--nama", "1:100,200=Dapur").returncode, 0); s.assertEqual(s.isi(), {"nama": [["Dapur", 100, 200, 0]], "sah": None})
+        s.assertEqual(s.r("--sah", "AI").returncode, 2); s.assertEqual(s.r("--sah", "Rani").returncode, 0); s.assertEqual(s.isi()["sah"]["oleh"], "Rani")
+        s.r("--nama", "1:300,200=Teras"); s.assertIsNone(s.isi()["sah"])   # nama berubah, konfirmasi diulang
+    def test_salah_tulis_ditolak(s):
+        for x in ("Dapur", "9:1,1=Dapur", "0:1,1=Dapur"): s.assertEqual(s.r("--nama", x).returncode, 2, x)
+        s.assertFalse(os.path.exists(os.path.join(s.d, "ruang.json")))
 
 
 class HargaKasar(unittest.TestCase):

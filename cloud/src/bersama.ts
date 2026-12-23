@@ -12,13 +12,36 @@
  * POST foto                   unggah foto, jawabannya nama berkas untuk dipasang di catatan
  * GET  foto/<nama>            baca foto
  * POST perubahan              baris log yang ditulis sendiri
- * POST perubahan/<id>         sahkan, atau ganti tanda wajib baca
+ * POST perubahan/<id>         ganti tanda wajib baca; baris yang ditulis sendiri juga disahkan di sini
+ * POST rilis/<id>             sahkan versi terbaru buat lapangan, atau batalkan
  * POST perubahan/<id>/baca    tandai sudah dibaca
  * GET|PUT|DELETE gambar       gambar kartu proyek
  */
 export type Pelaku =
 	| { jenis: "orang" | "mesin"; akun: string }
 	| { jenis: "lapangan"; akun: string; tautan: string };
+
+export type RilisSah = {
+	id: string;
+	label: string | null;
+	pengesah: string | null;
+	waktu_sah: string | null;
+	cfg: string | null;
+	ringkas: string | null;
+};
+/** Versi yang dilihat lapangan: rilis viewport terakhir yang disahkan orang, bukan yang terbaru. */
+export const rilisSah = (env: Env, proyek: string): Promise<RilisSah | null> =>
+	env.DB.prepare(
+		`SELECT id, label, pengesah, waktu_sah, cfg, ringkas FROM rilis
+		 WHERE proyek_id = ? AND modul = 'viewport' AND sah = 1 AND dihapus = 0 ORDER BY rowid DESC LIMIT 1`,
+	)
+		.bind(proyek)
+		.first<RilisSah>();
+/** Gambar otomatis diambil dari versi terbaru, jadi lapangan cuma mendapatnya kalau versi itu sudah sah. */
+export const gambarLapangan = (
+	p: { foto_pilihan: string | null; foto_otomatis: string | null; foto_rilis: string | null },
+	sah: string | undefined,
+): string | null => p.foto_pilihan ?? (sah && p.foto_rilis === sah ? p.foto_otomatis : null);
 
 const FOTO_MAKS = 6 * 1024 * 1024;
 const GAMBAR_MAKS = 3 * 1024 * 1024;
@@ -141,8 +164,13 @@ type Proyek = {
 	foto_pilihan: string | null;
 };
 
+// baris log milik versi yang sudah sah, atau yang ditulis sendiri (tanpa rilis). ?2 = rilis yang sah
+const SAMPAI_SAH = `(rilis IS NULL OR rilis IN (SELECT id FROM rilis WHERE proyek_id = ?1
+	AND rowid <= (SELECT rowid FROM rilis WHERE id = ?2)))`;
+
 const semua = async (env: Env, p: Proyek, siapa: Pelaku): Promise<Response> => {
 	const lap = siapa.jenis === "lapangan";
+	const s = await rilisSah(env, p.id);
 	const [c, u, d, belum, r] = await env.DB.batch([
 		env.DB.prepare(
 			`SELECT id, gedung, elemen, jenis, isi, titik, foto, asal, status, penulis, hasil, pengerja, penutup, dibuat, diubah
@@ -150,15 +178,15 @@ const semua = async (env: Env, p: Proyek, siapa: Pelaku): Promise<Response> => {
 		).bind(p.id),
 		env.DB.prepare(
 			`SELECT id, rilis, gedung, jenis, tahap, judul, alasan, elemen, titik, wajib, sah, pengesah, waktu_sah, oleh, dibuat
-			 FROM perubahan WHERE proyek_id = ? ${lap ? "AND sah = 1" : ""} ORDER BY id DESC LIMIT 200`,
-		).bind(p.id),
+			 FROM perubahan WHERE proyek_id = ?1 ${lap ? `AND sah = 1 AND ${SAMPAI_SAH}` : ""} ORDER BY id DESC LIMIT 200`,
+		).bind(...(lap ? [p.id, s?.id ?? ""] : [p.id])),
 		env.DB.prepare(
 			`SELECT perubahan_id, nama, waktu FROM dibaca WHERE perubahan_id IN
 			 (SELECT id FROM perubahan WHERE proyek_id = ?1 ORDER BY id DESC LIMIT 200)${lap ? " AND tautan = ?2" : ""}`,
 		).bind(...(lap ? [p.id, siapa.tautan] : [p.id])),
 		env.DB.prepare(
-			"SELECT count(*) n FROM perubahan WHERE proyek_id = ? AND sah = 0 AND wajib = 1",
-		).bind(p.id),
+			`SELECT count(*) n FROM perubahan WHERE proyek_id = ?1 AND rilis IS NOT NULL AND jenis <> 'awal' AND NOT ${SAMPAI_SAH}`,
+		).bind(p.id, s?.id ?? ""),
 		env.DB.prepare(
 			"SELECT id FROM rilis WHERE proyek_id = ? AND modul = 'viewport' AND aktif = 1 AND dihapus = 0 LIMIT 1",
 		).bind(p.id),
@@ -172,7 +200,7 @@ const semua = async (env: Env, p: Proyek, siapa: Pelaku): Promise<Response> => {
 	const t = lap ? tutupHarga : (x: string | null) => x;
 	return jawab({
 		aku: { jenis: siapa.jenis },
-		rilis: (r.results as { id: string }[])[0]?.id ?? null,
+		rilis: lap ? (s?.id ?? null) : ((r.results as { id: string }[])[0]?.id ?? null),
 		catatan: (c.results as BarisCatatan[]).map((x) => ({
 			...x,
 			isi: t(x.isi),
@@ -189,11 +217,12 @@ const semua = async (env: Env, p: Proyek, siapa: Pelaku): Promise<Response> => {
 			sah: !!x.sah,
 			dibaca: baca.get(x.id) ?? [],
 		})),
-		// lapangan melihat model terbaru, jadi harus tahu kalau ada isinya yang belum disahkan
-		belum_sah: (belum.results as { n: number }[])[0]?.n ?? 0,
 		...(lap
 			? {}
 			: {
+					// versi yang dilihat lapangan, dan berapa perubahan sesudahnya yang belum sampai ke sana
+					sah: s && { id: s.id, label: s.label, pengesah: s.pengesah, waktu: s.waktu_sah },
+					belum_sah: (belum.results as { n: number }[])[0]?.n ?? 0,
 					gambar: { pilihan: !!p.foto_pilihan, otomatis: !!p.foto_otomatis, rilis: p.foto_rilis },
 				}),
 	});
@@ -369,10 +398,16 @@ export const layaniBersama = async (
 		if (!nama) return galat("nama wajib diisi");
 		const r = await env.DB.prepare(
 			`INSERT INTO dibaca (perubahan_id, nama, tautan) SELECT id, ?2, ?3 FROM perubahan
-			 WHERE id = ?1 AND proyek_id = ?4 ${lap ? "AND sah = 1" : ""}
+			 WHERE id = ?1 AND proyek_id = ?4 ${lap ? "AND sah = 1 AND (rilis IS NULL OR rilis IN (SELECT id FROM rilis WHERE proyek_id = ?4 AND rowid <= (SELECT rowid FROM rilis WHERE id = ?5)))" : ""}
 			 ON CONFLICT DO NOTHING`,
 		)
-			.bind(id, nama, lap ? siapa.tautan : "", p.id)
+			.bind(
+				id,
+				nama,
+				lap ? siapa.tautan : "",
+				p.id,
+				...(lap ? [(await rilisSah(env, p.id))?.id ?? ""] : []),
+			)
 			.run();
 		return jawab({ ok: true, baru: !!r.meta.changes });
 	}
@@ -385,6 +420,16 @@ export const layaniBersama = async (
 		const sah = typeof i.sah === "boolean" ? Number(i.sah) : null;
 		const wajib = typeof i.wajib === "boolean" ? Number(i.wajib) : null;
 		if (sah === null && wajib === null) return galat("tidak ada yang diubah");
+		// modelnya satu paket: satu perubahan tidak bisa sampai ke lapangan tanpa perubahan lain di versi yang sama
+		if (
+			sah !== null &&
+			(await env.DB.prepare(
+				"SELECT 1 FROM perubahan WHERE id = ? AND proyek_id = ? AND rilis IS NOT NULL",
+			)
+				.bind(id, p.id)
+				.first())
+		)
+			return galat("perubahan model disahkan per versi, bukan satu-satu", 409);
 		const r = await env.DB.prepare(
 			`UPDATE perubahan SET wajib = COALESCE(?1, wajib), sah = COALESCE(?2, sah),
 			 pengesah = CASE WHEN ?2 = 1 THEN ?3 WHEN ?2 = 0 THEN NULL ELSE pengesah END,
@@ -398,9 +443,53 @@ export const layaniBersama = async (
 		return jawab({ ok: true });
 	}
 
+	/* ---------- versi yang dilihat lapangan ---------- */
+	if (b[0] === "rilis" && b.length === 2 && m === "POST") {
+		if (siapa.jenis !== "orang") return galat("versi disahkan orang, bukan AI", 403);
+		const i = await badan();
+		const nama = teks(i.nama, 60);
+		if (!nama) return galat("nama wajib diisi");
+		if (typeof i.sah !== "boolean") return galat("tidak ada yang diubah");
+		const kini = await env.DB.prepare(
+			"SELECT aktif FROM rilis WHERE id = ? AND proyek_id = ? AND modul = 'viewport' AND dihapus = 0",
+		)
+			.bind(b[1], p.id)
+			.first<{ aktif: number }>();
+		if (!kini) return galat("versi tidak ada", 404);
+		if (i.sah) {
+			// yang disahkan harus yang sedang dilihat, bukan versi yang keburu masuk sesudahnya
+			if (!kini.aktif) return galat("sudah ada versi yang lebih baru, muat ulang dulu", 409);
+			await env.DB.batch([
+				env.DB.prepare(
+					"UPDATE rilis SET sah = 1, pengesah = ?, waktu_sah = datetime('now') WHERE id = ?",
+				).bind(nama, b[1]),
+				env.DB.prepare(
+					"UPDATE perubahan SET sah = 1, pengesah = ?, waktu_sah = datetime('now') WHERE proyek_id = ? AND rilis IS NOT NULL AND sah = 0",
+				).bind(nama, p.id),
+			]);
+		} else {
+			if ((await rilisSah(env, p.id))?.id !== b[1])
+				return galat("versi ini bukan yang sedang dilihat lapangan", 409);
+			await env.DB.prepare(
+				"UPDATE rilis SET sah = 0, pengesah = NULL, waktu_sah = NULL WHERE id = ?",
+			)
+				.bind(b[1])
+				.run();
+			await env.DB.prepare(
+				`UPDATE perubahan SET sah = 0, pengesah = NULL, waktu_sah = NULL WHERE proyek_id = ?1 AND NOT ${SAMPAI_SAH}`,
+			)
+				.bind(p.id, (await rilisSah(env, p.id))?.id ?? "")
+				.run();
+		}
+		await catat("rilis.sah", `${p.id}/${b[1]}`, { sah: i.sah, nama });
+		return jawab({ ok: true, sah: (await rilisSah(env, p.id))?.id ?? null });
+	}
+
 	/* ---------- gambar kartu proyek ---------- */
 	if (b[0] === "gambar" && b.length === 1) {
-		const pakai = p.foto_pilihan ?? p.foto_otomatis;
+		const pakai = lap
+			? gambarLapangan(p, (await rilisSah(env, p.id))?.id)
+			: (p.foto_pilihan ?? p.foto_otomatis);
 		if (m === "GET") return pakai ? kirimGambar(env, p.id, pakai) : galat("belum ada gambar", 404);
 		if (lap) return galat("gambar proyek diganti tim kantor", 403);
 		const buang = async (n: string | null): Promise<void> => {

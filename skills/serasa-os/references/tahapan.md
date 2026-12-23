@@ -24,6 +24,7 @@ Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, beda denah dan 3D n
 | 1.7 Elemen lama, bongkar, dan baru dipisah (kalau ada renovasi) | AI | semua elemen punya atribut fase | Beri fase eksisting, bongkar, atau baru ke tiap elemen. |
 | 1.8 Semua elemen berkode | skrip | 0 elemen tanpa kode dan 0 kode ganda di QA | Jalankan `kode`, `sync`, lalu `cek`. |
 | 1.9 Denah dan 3D cocok | AI | ruang, ukuran, bukaan, dan tangga di denah sama dengan model; beda = 0 atau sudah diputuskan | Bandingkan denah dan model per ruang, tanyakan tiap beda. |
+| 1.14 Nama ruang | PA | semua ruang yang kebaca dari model punya nama yang dikonfirmasi PA | Ini daftar ruang yang kebaca dari model beserta usulan namanya. Ada yang salah atau kurang? |
 | 1.10 As, level, tangga, dan tinggi bebas | AI | as dan level dikunci; injakan tangga nyaman (2R+T 60-65 cm, tanjakan maks 18 cm); tinggi bebas minimal 2,0 m | Cek as, level, dan tangga di model. |
 | 1.11 Tebal dinding dan kolom rata | AI | tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol | Hitung susunan lapisan dinding per lantai dari lebar kolom. |
 | 1.12 Arsitektur dikunci | PA | PA menyatakan denah dan 3D ini yang dipakai | Denah dan 3D ini sudah final buat lanjut ke struktur? |

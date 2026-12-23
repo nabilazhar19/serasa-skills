@@ -11,13 +11,13 @@ const Lap={S:null,
  simpan(){try{localStorage.setItem('serasa.lapisan',JSON.stringify(Lap.S))}catch(e){}},
  /* dipanggil setelah gaya mode: lapisan mati = sembunyi, opacity = transparan dengan warna asli, MEP diwarnai per sistem, keramik bertekstur */
  gaya(e,g){if(!g||S.pasang||S.fok||(S.lembar!==null&&S.tampil))return g;const d=DIS(e.c),L=Lap.S[d],pilih=S.sel===e.i;if(!L.on&&!pilih)return null;
-  if(d==='mep'&&Lap.S.warna&&!g.c&&SYS[e.sys])g={...g,c:SYS[e.sys][1]};if(L.a<100&&!pilih)g={...g,op:L.a/100,asli:1};
+  if(d==='mep'&&Lap.S.warna&&!g.c&&SYS[e.sys])g={...g,c:SYS[e.sys][1]};if(L.a<100&&!pilih)g={...g,op:L.a/100,asli:1};if(d==='ars'&&Lap.S.str.on&&!pilih)g={...g,md:1};
   if(Lap.S.tx&&!g.c&&!g.vc&&(g.a??1)>=.99&&(g.op??1)>=.99){const t=TX(e);if(t)g={...g,tx:t}}return g},
  teksStr(e){const d=e.d||[],baja=/baja|C75|WF|CNP|UNP|hollow/i.test((e.n||'')+' '+(e.t||'')),u=e.t&&!baja&&['kolom','balok','sloof','ring','latei'].includes(e.c)&&d[1]?` ${Math.round(d[1]*100)}/${Math.round(d[2]*100)}`:'',z=['kolom','tiang'].includes(e.c)?e.b[2]:e.b[5];return `<b>${esc(e.t||namaEl(e))}</b>${u}<small>${peil((z-(PP().L0||0))/100)}</small>`},
  /* label per lapisan; yang bertumpuk jadi titik (rapat) */
  label(){const L=Lap.S,on=S.label&&!S.pasang&&S.lembar===null,el=G().el||[],tgh=e=>GL.V((e.b[0]+e.b[3])/2,(e.b[1]+e.b[4])/2,(e.b[2]+e.b[5])/2);
   GL.label('lapS',on&&L.str.on&&L.str.lb?el.filter(e=>e&&e.b&&DIS(e.c)==='str'&&!['rangka','urugan'].includes(e.c)).map(e=>({h:Lap.teksStr(e),c:'lp str',rapat:1,p:tgh(e)})):null);
-  const R=(PP().ruang||{})[S.g]||[];GL.label('lapA',on&&L.ars.on&&L.ars.lb?R.map(([n,x,y])=>({h:esc(n),c:'lp ars',rapat:1,p:GL.V(x,y,(PP().L0||0)+110)})):null);
+  const R=((PP().ruang||{})[S.g]||[]).filter(q=>!q[3]);GL.label('lapA',on&&L.ars.on&&L.ars.lb?R.map(([n,x,y])=>({h:esc(n),c:'lp ars',rapat:1,p:GL.V(x,y,(PP().L0||0)+110)})):null);
   Lap.tebal();GL.label('lapM',on&&L.mep.on&&L.mep.lb?el.filter(e=>e&&e.b&&DIS(e.c)==='mep'&&(e.sys==='titik'||(e.L||0)>=.8)).map(e=>({h:`<i style="background:${(SYS[e.sys]||['','#8e8e93'])[1]}"></i>${esc(e.n)}`,c:'lp mep',rapat:1,p:tgh(e)})):null)},
  tebal(){const L=Lap.S;if(!(L.mep.on&&L.tebal)||S.pasang||S.lembar!==null){GL.lapis('mepT',null);return}const seg=[];
   for(const e of G().el||[]){if(!e||!e.b||DIS(e.c)!=='mep'||e.sys==='titik')continue;const g=gayaEl(e);if(!g||(g.a??1)<.5)continue;const b=e.b,dx=b[3]-b[0],dy=b[4]-b[1],dz=b[5]-b[2],m=Math.max(dx,dy,dz);if(m<4)continue;const cx=(b[0]+b[3])/2,cy=(b[1]+b[4])/2,cz=(b[2]+b[5])/2;

@@ -53,6 +53,8 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Tekstur keramik: kanvas 4×4 ubin, nat minimal 3 px supaya tetap terlihat saat diperkecil, ukuran ubin dari tipe.
 - Label banyak harus diringkas: label yang bertumpuk jadi titik, yang terdekat ke kamera didahulukan.
 
+- Kolom dan balok dimodel berhimpit dengan muka dinding, jadi warnanya belang tembus dinding. Mode Arsitektur harus bersih: struktur didorong sedikit ke belakang dan yang memang kelihatan ikut warna dinding. Jangan dimatikan total, nanti ada lubang. Arsitektur + Struktur jadi pilihan terpisah. (Nabil, 23 Des 2026)
+- Denah dan ruang jangan dibaca dari kotak batas elemen. Dinding yang belum berkode digabung per material, jadi kotaknya seluas rumah. Baca dari irisan segitiga model (`web/src/ruang.js`), dan daftar ruang langsung ada begitu proyek pertama kali terbit.
 - Garis ukur 3D yang lewat dekat kamera melebar jadi corong dan menutup layar. Potong bagian garis yang kurang dari 80 cm dari mata.
 - Panel yang menutup separuh layar HP ditolak Nabil: 3D harus tetap kelihatan waktu diputar. Pakai satu baris tipis, buka kalau diketuk. (23 Des 2026)
 
@@ -64,6 +66,7 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Membaca pengaturan Worker atau isi KV akun pengguna bisa ditolak oleh pengaman; minta izin pengguna dulu kalau memang perlu.
 - Tanpa login `cf` di sandbox, deploy bisa lewat API: sesi unggah aset (manifest hash blake3 dari base64 isi + ekstensi, 32 huruf hex), unggah dengan JWT sesi, lalu PUT script multipart dengan `assets.jwt`. Binding D1 di metadata API pakai `database_id`. Cocokkan SHA-256 bundle dengan hasil `cf build` sebelum PUT.
 - Custom domain Worker dipasang lewat `PUT /accounts/<id>/workers/domains` (hostname, service, zone_id); DNS dan sertifikat dibuat otomatis. Matikan workers.dev dan preview URL supaya hanya dua alamat itu yang hidup.
+- Link lapangan membaca versi terakhir yang disahkan orang, bukan rilis terbaru (permintaan Nabil, 23 Des 2026). Disahkan per versi di web, tab Log, tidak pernah oleh AI. Selama belum ada yang disahkan, link itu cuma menampilkan pesan.
 - Harga bisa bocor ke link lapangan lewat kalimat bebas, bukan cuma lewat kolom angka: riwayat sync Andara memuat total RAB (ketahuan 23 Des 2026). Server sekarang menyaring semua teks kecuali `model-*.json`, karena isinya base64 dan bisa rusak kalau disaring. Cek 3D-nya kebuka setelah mengubah saringan. Tiap habis pasang, cari `Rp` di semua berkas yang bisa dibuka link lapangan.
 - Uji link klien di situs asli: isi data uji di D1 dan R2, buka, cabut, buka lagi, lalu hapus data ujinya.
 - MCP for SketchUp (Alexander Zinin, 0.5.0) terenkripsi dan bertanda tangan: tidak bisa digabung atau diubah. Yang bisa: `MCPforSketchUp::Core::Application.start` dipanggil plugin Serasa saat SketchUp mulai (`Serasa.mcp`). Token-nya di `Application Support/MCPforSketchUp/auth_token`: jangan dibaca.

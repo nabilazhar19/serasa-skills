@@ -4,6 +4,7 @@ import skema from "../migrations/0001_awal.sql?raw";
 import skema2 from "../migrations/0002_viewport.sql?raw";
 import skema3 from "../migrations/0003_peran.sql?raw";
 import skema4 from "../migrations/0004_bersama.sql?raw";
+import skema5 from "../migrations/0005_sah.sql?raw";
 import { type Elemen, beda } from "../src/beda.ts";
 import { tutupHarga } from "../src/bersama.ts";
 import worker, { buatSlug, buatToken } from "../src/index.ts";
@@ -69,7 +70,7 @@ const tanya = async (
 };
 
 beforeAll(async () => {
-	for (const q of [skema, skema2, skema3, skema4]
+	for (const q of [skema, skema2, skema3, skema4, skema5]
 		.join(";\n")
 		.replace(/--[^\n]*/g, "")
 		.split(";")
@@ -599,6 +600,20 @@ describe("link lapangan dan klien, tanpa login", () => {
 		expect(JSON.stringify(d)).not.toContain("pin_hash");
 	});
 
+	it("sebelum ada versi yang disahkan, link lapangan cuma berisi pesan", async () => {
+		const h = await (await minta(lap)).text();
+		expect(h).toContain("Belum ada versi yang disahkan");
+		const d = `${lap}/data`;
+		expect((await minta(`${d}/rumah-uji-lapangan/rab-rumah.json`)).status).toBe(404);
+		const p = ((await (await minta(`${d}/proyek.json`)).json()) as { proyek: any[] }).proyek[0];
+		expect(p).toMatchObject({ buka: false, cfg: {} });
+		const r = await sebagaiOrang(`${OS}/api/bersama/rumah-uji-lapangan/rilis/r-lap-1`, {
+			method: "POST",
+			body: JSON.stringify({ sah: true, nama: "Rani" }),
+		});
+		expect(r.status).toBe(200);
+	});
+
 	it("link lapangan membuka viewport tanpa login", async () => {
 		expect((await minta(lap)).status).toBe(302); // dialihkan supaya app.js dapat path relatif
 		const r = await minta(`${lap}/`);
@@ -938,22 +953,63 @@ describe("catatan, log, dan gambar bersama", () => {
 		});
 		let x = (await lpg("")).isi;
 		expect(x.perubahan).toEqual([]);
-		expect(x.belum_sah).toBe(1);
+		expect(x.belum_sah).toBeUndefined();
+		expect((await tim("")).isi).toMatchObject({ belum_sah: 1, sah: null });
 		expect((await lpg(`/perubahan/${u.id}/baca`, "POST", { nama: "Pak Budi" })).isi.baru).toBe(
 			false,
 		);
 		expect((await ai(`/perubahan/${u.id}`, "POST", { sah: true, nama: "AI" })).status).toBe(403);
 		expect((await lpg(`/perubahan/${u.id}`, "POST", { sah: true, nama: "x" })).status).toBe(403);
-		expect((await tim(`/perubahan/${u.id}`, "POST", { sah: true, nama: "Rani" })).status).toBe(200);
+		// perubahan model ikut versinya, dan versi cuma bisa disahkan orang
+		expect((await tim(`/perubahan/${u.id}`, "POST", { sah: true, nama: "Rani" })).status).toBe(409);
+		const sahkan = { sah: true, nama: "Rani" };
+		expect((await ai("/rilis/r-1000002", "POST", sahkan)).status).toBe(403);
+		expect((await lpg("/rilis/r-1000002", "POST", sahkan)).status).toBe(403);
+		expect((await tim("/rilis/r-1000001", "POST", sahkan)).status).toBe(409); // sudah ada yang lebih baru
+		expect((await tim("/rilis/r-1000009", "POST", sahkan)).status).toBe(404); // punya proyek lain
+		expect((await tim("/rilis/r-1000002", "POST", sahkan)).status).toBe(200);
 		await lpg(`/perubahan/${u.id}/baca`, "POST", { nama: "Pak Budi" });
 		await lpg(`/perubahan/${u.id}/baca`, "POST", { nama: "Pak Budi" });
 		x = (await lpg("")).isi;
 		expect(x.perubahan[0].dibaca).toHaveLength(1);
-		expect(x.belum_sah).toBe(0);
+		expect((await tim("")).isi).toMatchObject({ belum_sah: 0, sah: { pengesah: "Rani" } });
 		expect((await tim("")).isi.perubahan[0].dibaca[0].nama).toBe("Pak Budi");
 	});
 	it("terbit ulang tanpa perubahan tidak menambah log", async () => {
 		expect((await terbit("r-1000003", [kolom(30)])).isi.perubahan).toBe(0);
+	});
+	it("lapangan tetap di versi yang sah walau sudah beberapa kali terbit lagi", async () => {
+		const elemen = async (link: string, k = {}) => {
+			const r = await tanya(`${link}/data/rumah-bersama/elemen-rumah.json`, { headers: k });
+			return {
+				status: r.status,
+				etag: r.headers.get("etag"),
+				x: r.ok && ((await r.json()) as any)[0].b[0],
+			};
+		};
+		for (const [r, x] of [
+			["r-1000004", 40],
+			["r-1000005", 50],
+			["r-1000006", 60],
+		] as const)
+			await terbit(r, [kolom(x)]);
+		const a = await elemen(lap);
+		expect(a.x).toBe(30); // r-1000002 tidak ikut dibersihkan
+		expect((await elemen(lap, { "if-none-match": a.etag })).status).toBe(304);
+		let l = (await lpg("")).isi;
+		expect(l.rilis).toBe("r-1000002");
+		expect(l.perubahan.map((u: any) => u.rilis)).toEqual(["r-1000002", "r-1000001"]);
+		expect((await tim("")).isi).toMatchObject({ rilis: "r-1000006", belum_sah: 3 });
+
+		await tim("/rilis/r-1000006", "POST", { sah: true, nama: "Rani" });
+		expect((await elemen(lap, { "if-none-match": a.etag })).x).toBe(60);
+		expect((await lpg("")).isi.perubahan).toHaveLength(5);
+
+		await tim("/rilis/r-1000006", "POST", { sah: false, nama: "Rani" });
+		expect((await elemen(lap)).x).toBe(30);
+		l = (await tim("")).isi;
+		expect(l.belum_sah).toBe(3);
+		expect(l.perubahan.filter((u: any) => u.sah)).toHaveLength(2);
 	});
 	it("foto: isi diperiksa, foto kantor tidak terbuka di lapangan", async () => {
 		expect((await lpg("/foto", "POST", new TextEncoder().encode("<script>"))).status).toBe(415);

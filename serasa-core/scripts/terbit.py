@@ -69,7 +69,7 @@ def slug(s):
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", str(s).lower())).strip("-") or "proyek"
 
 
-def cfg_proyek(pj, ged, berkas, ukuran):
+def cfg_proyek(pj, ged, berkas, ukuran, ruang=None):
     """konfigurasi yang dibaca viewport: bangunan, as, level, berkas yang ada"""
     meta = pj.get("meta") or {}
     lv = [x for x in (pj.get("level") or []) if isinstance(x, dict)]
@@ -82,7 +82,7 @@ def cfg_proyek(pj, ged, berkas, ukuran):
             "stat": " · ".join(x for x in [f"Sync {sync}" if sync else "", f"rev {meta['rev']}" if meta.get("rev") else "",
                                            f"gerbang {meta['gerbang']}" if meta.get("gerbang") else ""] if x),
             "as": {ged: {"x": g.get("x") or [], "y": g.get("y") or []}} if g.get("x") or g.get("y") else {},
-            "ruang": {}, "iris": {}, "berkas": sorted(berkas), "ukuran": ukuran}
+            "ruang": {ged: ruang["nama"]} if (ruang or {}).get("nama") else {}, "iris": {}, "berkas": sorted(berkas), "ukuran": ukuran}
 
 
 def ringkas_proyek(pj, punya, modul_rab=None, papan=None):
@@ -215,11 +215,11 @@ def main():
         punya = {n for n in ("rab", "env", "struktur", "konstruksi") if any(b.startswith(n) for b in berkas)}
         if any(b.startswith("lembar") for b in berkas): punya.add("gambar")
         isi = {"nama": nama, "kode": kode, "label": o.label or f"sync {str(meta.get('sync') or '')[:10]}".strip(), "alasan": o.alasan,
-               "berkas": berkas, "cfg": cfg_proyek(pj, o.ged, berkas, ukuran), "ringkas": ringkas_proyek(pj, punya, baca_json(os.path.join(d, "rab.json")), baca_json(os.path.join(out, "tahapan.json")))}
+               "berkas": berkas, "cfg": cfg_proyek(pj, o.ged, berkas, ukuran, baca_json(os.path.join(d, "ruang.json"))), "ringkas": ringkas_proyek(pj, punya, baca_json(os.path.join(d, "rab.json")), baca_json(os.path.join(out, "tahapan.json")))}
         rilis = f"r-{int(time.time())}"
         print(f"{nama} ({proyek}) · {len(berkas)} berkas · rilis {rilis}")
         hasil = kirim(c, proyek, rilis, out, berkas, isi, o.coba)
-        if hasil.get("perubahan"): print(f"  {hasil['perubahan']} baris masuk log perubahan. Lapangan baru melihatnya sesudah disahkan di web")
+        if hasil.get("perubahan"): print(f"  {hasil['perubahan']} baris masuk log perubahan. Lapangan masih melihat versi sebelumnya sampai versi ini disahkan di web, tab Log")
         kartu = os.path.join(d, "kartu.jpg")
         if os.path.exists(kartu) and time.time() - os.path.getmtime(kartu) < 900 and not o.coba: kirim_gambar(c, proyek, rilis, kartu)
         if o.klien:

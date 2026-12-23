@@ -75,6 +75,7 @@ python3 scripts/tahapan.py "<proyek>/_serasa" --lulus 1.9 --oleh Rani --bukti "1
 - PA mau lanjut dulu: `--tunda 1.10 --oleh Rani --bukti "alasan"`. Tahap berikutnya terbuka, butirnya jadi utang yang harus beres sebelum tahap 5.
 - Sesudah checklist berubah, tawarkan `terbit`: dashboard di os.serasa.cloud membaca hasil terbit terakhir.
 - Tahap berikutnya tidak bisa lulus sebelum tahap sebelumnya lulus atau ditunda. Kalau PA minta hasil dari tahap yang lebih jauh, kerjakan dan sebut bahwa hasilnya belum sah serta butir yang kurang.
+- Nama ruang (butir 1.14): `node ~/serasa-skills/skills/serasa-os/scripts/ruang.cjs "<proyek>/_serasa"` membaca ruang tiap lantai dari dinding di model. Cocokkan ke denah, usulkan namanya ke PA, catat dengan `--nama "1:794,1651=Dapur"`, lalu `--sah <nama PA>` sesudah dia setuju. Nama yang tidak ada di denah ditanyakan, bukan dikarang.
 - Bahan yang sudah ada (DED, struktur, MEP, RAB lama) diaudit dan diintegrasikan ke 3D di tahapnya masing-masing.
 
 ## Tulangan
