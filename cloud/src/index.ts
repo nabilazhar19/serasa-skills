@@ -239,7 +239,8 @@ const bersihHarga = (berkas: string, teks: string): string => {
 		for (const g of Object.values((o.gedung ?? {}) as Record<string, unknown>))
 			buang(g, ["batas", "target", "rab", "per_m2"]);
 	}
-	return JSON.stringify(d, teksTanpaHarga);
+	// model 3D isinya geometri base64: menyaringnya bisa merusak model
+	return JSON.stringify(d, berkas.startsWith("model-") ? undefined : teksTanpaHarga);
 };
 
 // Ringkasan proyek memuat total RAB dan checklist perencanaan; untuk lapangan dan klien dua-duanya dibuang.

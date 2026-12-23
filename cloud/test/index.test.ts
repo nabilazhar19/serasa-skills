@@ -506,6 +506,8 @@ describe("link lapangan dan klien, tanpa login", () => {
 		analisa: [{ k: "A-DIN-01", komp: [["bata merah", "bh", 70, 1200]] }],
 		rekap: { grand: 600_000_000, tambahan: [{ nama: "PPN", nilai: 55_000_000 }] },
 	};
+	// geometri base64 yang kebetulan mirip tulisan harga
+	const MODEL = { m: [{ p: "AARp5000jt+Rp12/9jt==" }] };
 	let proyek = "";
 	let lap = "";
 	let kl = "";
@@ -542,12 +544,19 @@ describe("link lapangan dan klien, tanpa login", () => {
 				.status,
 		).toBe(200);
 		expect((await naik("gambar/ded-101.webp", "RIFF-uji")).status).toBe(200);
+		expect((await naik("model-rumah.json", MODEL)).status).toBe(200);
 		const tutup = await minta(`${KLIEN}/_terbit/uji-lap/viewport/r-lap-1/selesai`, {
 			method: "POST",
 			body: JSON.stringify({
 				nama: "Rumah Uji Lapangan",
 				kode: "9001",
-				berkas: ["rab-rumah.json", "proyek.json", "konstruksi.json", "gambar/ded-101.webp"],
+				berkas: [
+					"rab-rumah.json",
+					"proyek.json",
+					"konstruksi.json",
+					"model-rumah.json",
+					"gambar/ded-101.webp",
+				],
 				cfg: { ged: { rumah: "Rumah" } },
 				ringkas: {
 					rab: { total: 500_000_000 },
@@ -622,6 +631,9 @@ describe("link lapangan dan klien, tanpa login", () => {
 		expect(rab).not.toHaveProperty("total");
 		expect(JSON.stringify(rab)).not.toContain("185000");
 		expect(JSON.stringify(rab)).not.toContain("22292500");
+
+		// model 3D sampai utuh
+		expect(await (await minta(`${lap}/data/${slug}/model-rumah.json`)).json()).toEqual(MODEL);
 
 		// batas biaya klien di kartu proyek ikut dibuang
 		const prj = (await (await minta(`${lap}/data/${slug}/proyek.json`)).json()) as {
