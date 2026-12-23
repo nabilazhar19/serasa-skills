@@ -5,7 +5,7 @@ dan tabel tipe DED (_serasa/struktur_ded.json), atau _serasa/struktur_desain.jso
 Isi struktur.json (satuan cm untuk koordinat, sama dengan format rangka lama):
   jenis 'beton', L0, simpul [[x,y,z]], batang [{a,b,s,g,e}], tumpuan [[i,'jepit'|'sendi',x,y,pc]],
   penampang {kunci: {b,h,tipe,g,n}}, tipe (tulangan DED), bahan, pelat [{n,kat,t,lv,z,luas,bagi:[[batang,m2]]}],
-  panel [{n,lv,lx,ly}], dinding [[batang, tinggi_m, panjang_tertutup_m]], pondasi {kode:{tiang,ukuran,simpul}},
+  tiap pelat lantai juga punya petak [[y,x0,x1]] (bentuk aslinya, untuk diafragma gempa), panel [{n,lv,lx,ly}], dinding [[batang, tinggi_m, panjang_tertutup_m]], pondasi {kode:{tiang,ukuran,simpul}},
   lantai [[kode,z]], catatan [...]
 Pemakaian: python3 rangka_beton.py <folder _serasa>
 """
@@ -112,6 +112,9 @@ def susun(E, M, ded):
             if abs(c - b["c"]) > b["lebar"] / 2 + hk + 5: continue
             if not (b["s0"] - TOL_UJUNG - hk <= s <= b["s1"] + TOL_UJUNG + hk): continue
             if not (k["z0"] - TOL_Z <= b["z"] and b["z"] - b["tinggi"] <= k["z1"] + TOL_Z): continue
+            # balok di atas kepala kolom ini, tapi masih di badan kolom yang menumpuk di atasnya: sambungannya di kolom atas saja.
+            # Kalau dua-duanya disambung, balok lain di kepala kolom ikut terangkat dan jadi patah.
+            if b["z"] > k["z1"] + 12 and any(abs(k["x"] - o["x"]) < 10 and abs(k["y"] - o["y"]) < 10 and o is not k and o["z0"] - 2 <= b["z"] <= o["z1"] and abs(o["z0"] - k["z1"]) <= 25 for o in kol): continue
             p = baru(i, min(b["z"], max(k["z1"], b["z"])) if b["z"] <= k["z1"] else k["z1"], k["x"], k["y"], b["z"]); q = baru(a, s, k["x"], k["y"], b["z"]); satu(q, p); continue
             p = baru(i, b["z"], k["x"], k["y"], b["z"]); q = baru(a, s, k["x"], k["y"], b["z"]); satu(q, p)
     # balok - balok (bersilangan)
@@ -168,7 +171,9 @@ def susun(E, M, ded):
         pk = [i for i in a if st[i][0] < len(kol)]
         if pk:
             k = kol[st[pk[0]][0]]; zb = [st[i][4] for i in a if st[i][0] >= len(kol)]
-            z = max(zb) if zb else st[pk[0]][4]; p = [k["x"], k["y"], z]
+            # balok yang menumpang di atas balok lain (upstand) ikut tinggi kepala kolom, bukan sebaliknya
+            kep = max(st[i][1] for i in pk); dekat = [q for q in zb if q <= kep + 12]
+            z = max(dekat or zb) if zb else st[pk[0]][4]; p = [k["x"], k["y"], z]
         else:
             p = list(np.mean([st[i][2:5] for i in a], axis=0))
         p = [round(v, 1) for v in p]; ky = (round(p[0] / 4), round(p[1] / 4), round(p[2] / 4))
@@ -261,6 +266,13 @@ def susun(E, M, ded):
         luas = defaultdict(float)
         for k in j[~jauh]: luas[cal[k]] += (SEL / 100) ** 2
         return [[i, round(v, 3)] for i, v in sorted(luas.items())], P[jauh]
+    def petak(P):
+        """Bentuk pelat apa adanya, lubang void dan tangga ikut: [[y, x awal, x akhir]] pusat sel, cm. Dipakai untuk diafragma gempa."""
+        o = []
+        for y, x in sorted((round(float(b), 1), round(float(a), 1)) for a, b in P):
+            if o and o[-1][0] == y and abs(o[-1][2] + SEL - x) < 1: o[-1][2] = x
+            else: o.append([y, x, x])
+        return o
     pelat, panel = [], []
     lantai = sorted({round(e["b"][5]) for e in E if cocok("pelat", e.get("t"))})
     for e in E:
@@ -278,6 +290,7 @@ def susun(E, M, ded):
         bg, sisa = bagi(P, z, 40) if not tg else bagi(P, (e["b"][2] + z) / 2, (z - e["b"][2]) / 2 + 30)
         if len(sisa): cat.append(f"{e['k'] or t}: {len(sisa) * (SEL / 100) ** 2:.1f} m² tidak dekat balok mana pun, tidak dibebankan.")
         pelat.append(dict(n=f"{t} {e.get('lv')}", e=e["i"], kat=kat, t=tt, lv=e.get("lv"), z=z, luas=round(len(P) * (SEL / 100) ** 2, 2), bagi=bg))
+        if lt: pelat[-1]["petak"] = petak(P)
         # panel pelat: daerah sel yang dibatasi balok
         if lt:
             x0, y0 = e["b"][0], e["b"][1]; ix = np.round((P[:, 0] - x0 - SEL / 2) / SEL).astype(int); iy = np.round((P[:, 1] - y0 - SEL / 2) / SEL).astype(int)
@@ -396,7 +409,7 @@ def main(d):
             if tg and ded.get("sondir"): pel[e["i"]]["qc_atas"] = qc_atas(ded["sondir"], (mt - b[2]) / 100)
             ks = [kap_tiang(ded, (mt - p["b"][2]) / 100) for p in tg if (ded["pondasi"].get("tiang") or {}).get("D")]
             if ks and ks[0]: pel[e["i"]]["sondir"] = min(ks, key=lambda k: k["kap"]); pel[e["i"]]["kap"] = pel[e["i"]]["sondir"]["kap"]
-    out = dict(jenis="beton", sidik=sidik_struktur(E), pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], beban=ded.get("beban") or {}, tangga=baca_tangga(E, lambda n, t: re.match({**POLA_DED, **ded.get("pola", {})}[n], t or "")), tangga_desain=ded.get("tangga") or {}, sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
+    out = dict(jenis="beton", sidik=sidik_struktur(E), pondasi_el=pel, sumber=ded["sumber"], L0=L0, bahan=ded["bahan"], tipe=ded["tipe"], pelat_tipe=ded["pelat"], pondasi=dict(ded["pondasi"], jumlah=pc), lokasi=ded["lokasi"], beban=ded.get("beban") or {}, batas=ded.get("batas") or {}, tangga=baca_tangga(E, lambda n, t: re.match({**POLA_DED, **ded.get("pola", {})}[n], t or "")), tangga_desain=ded.get("tangga") or {}, sondir={k: v for k, v in (ded.get("sondir") or {}).items() if k != "titik"} or None,
                grup={"kolom": ["Kolom", "#3f6fae"], "balok": ["Balok", "#d9663f"], "sloof": ["Sloof", "#8a6fd1"]}, **R)
     json.dump(out, open(os.path.join(d, "struktur.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     nb = len(R["batang"]); print(f"struktur.json: {len(R['simpul'])} simpul, {nb} batang ({sum(m['g']=='kolom' for m in R['batang'])} kolom), {len(R['tumpuan'])} tumpuan, "

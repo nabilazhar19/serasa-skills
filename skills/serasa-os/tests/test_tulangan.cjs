@@ -23,6 +23,11 @@ const cetak=r=>{for(const[k,h]of Object.entries(r.elemen))console.log('      ',k
 {const S=gedung(),r=T.rancang(S);cetak(r);ok('gedung KDS D memakai rangka khusus',r.gempa.kds==='D'&&r.sistem==='khusus');ok('gedung lulus',r.lulus);
  ok('cek ulang mesin tab Struktur ≤ 100%',r.cek_ulang>0&&r.cek_ulang<=1.001,r.cek_ulang);ok('masukan tidak diubah',Object.keys(S.tipe).length===0&&S.penampang.K1.tipe===null);
  const b=r.elemen.B1.tipe,k=r.elemen.K1.tipe,As=a=>a[0]*D(a[1]);ok('momen positif tumpuan ≥ ½ negatif (18.6.3.2)',r.elemen.B1.Mn===undefined&&As(b.bawah[0])>=.49*As(b.atas[0]));ok('sengkang tumpuan balok ≤ d/4 dan 150',b.sk[1]<=Math.min(150,350/4));ok('rasio kolom 1–6%',r.elemen.K1.rho>=1&&r.elemen.K1.rho<=6);ok('sengkang kolom ≤ sisi/4',k.sk[1]<=350/4)}
+/* batas kapasitas: kolom 90% bawaan, bisa diubah per kelompok, tipe, atau penampang */
+{const S=gedung();ok('batas bawaan',T.batasUntuk(S,'K1','kolom')===.9&&T.batasUntuk(S,'B1','balok')===1);S.batas={kolom:.8,'SL-1':.9};ok('batas per proyek dan per tipe',T.batasUntuk(S,'K1','kolom')===.8&&T.batasUntuk(S,'SL-1:15x40','sloof')===.9&&T.batasUntuk(S,'SL-2:15x40','sloof')===1);
+ for(const b of[1,.75]){const S=gedung();S.batas={kolom:b,balok:b};const r=T.rancang(S),e=r.elemen;ok(`pemakaian tidak lewat batas ${b}`,r.lulus&&Object.values(e.K1.rasio).every(v=>v<=b+.001)&&Object.values(e.B1.rasio).every(v=>v<=b+.001)&&r.cek_ulang<=b*1.001,JSON.stringify([e.K1.rasio,e.B1.rasio,r.cek_ulang]))}}
+/* pelat ikut dihitung kalau bentuknya ada */
+{const S=gedung();ok('tanpa bentuk pelat disebut belum dihitung',T.rancang(S).belum_dihitung[0].startsWith('diafragma'));S.pelat.forEach((p,k)=>{p.z=(k+1)*320;p.petak=[];for(let y=5;y<800;y+=10)p.petak.push([y,5,795])});const r=T.rancang(S);ok('pelat jadi diafragma per lantai',r.diafragma.length===2&&r.diafragma.every(d=>d.cukup&&d.geser>0)&&!r.belum_dihitung.some(b=>b.startsWith('diafragma')),JSON.stringify(r.diafragma.map(d=>[d.z,d.luas,d.geser,d.kapasitas])))}
 /* beban makin berat tidak boleh menghasilkan tulangan makin sedikit */
 {const As=o=>{const b=T.rancang(gedung(o)).elemen.B1.tipe;return b?b.atas[0][0]*D(b.atas[0][1]):Infinity};ok('bentang lebih panjang, tulangan tidak berkurang',As({bx:5,by:5})>=As({bx:3.5,by:3.5}))}
 /* kolom 150 mm di KDS D: harus gagal dan disebut, bukan disembunyikan */

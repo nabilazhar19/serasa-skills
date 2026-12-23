@@ -46,3 +46,21 @@ ok('k ψ 11 dan 1',R.kGoyang(11,1),1.9,.02);ok('k jepit-jepit',R.kGoyang(1e-6,1e
  const E=23500e3,sg=(b,h,r)=>({E,G:E/2.4,A:b*h,Iy:r*b*h**3/12,Iz:r*h*b**3/12,J:.2*b*h*Math.min(b,h)**2,b,h}),PN={K:sg(.15,.45,.7),B:sg(.2,.4,.35)},M={simpul:X,batang:B,tumpuan:[0,1].flatMap(x=>[0,1].map(y=>[id(x,y,0),'jepit']))},L=i=>Math.hypot(...X[B[i].a].map((v,q)=>v-X[B[i].b][q])),G=P=>i=>({P,ujung:[[1,1],[1,1]],tengah:[1,1],lateral:true});
  const l=R.langsing(M,PN,L,25,G(170)),d=l.data.get(0)[1];ok('saringan merangkai dua tingkat',d.rantai.length,2);const f=l.faktor(0,1,0);ok('pembesaran diambil dari rangka penuh',f.d,1/(1-1/(.75*f.rangka)),1e-9);
  const b=R.langsing(M,PN,L,25,G(5000)).faktor(0,1,0);ok('beban di atas tekuk rangka tetap merah',b.d,99)}
+
+/* ---------- pelat sebagai diafragma ---------- */
+{/* lempeng 4 x 0,8 m dijepit di satu ujung, ditarik ke samping di ujung lain: lentur + geser (Timoshenko) */
+ const petak=[];for(let y=5;y<80;y+=10)petak.push([y,5,395]);const xy=[];for(let y=0;y<=.81;y+=.2){xy.push([0,y,3]);xy.push([4,y,3])}
+ const S={L0:0,bahan:{fc:25},pelat:[{z:300,t:.12,petak}]},M={simpul:[...xy,[2,.4,0],[2,.4,6]]},D=R.diafragma(S,M,1);ok('satu pelat, simpul di lantai lain tidak ikut',D.length*100+D[0].simpul.length,110);
+ const k=D[0].k,n=k.length,p=D[0].simpul.map(i=>M.simpul[i]),kali=u=>k.map(r=>r.reduce((s,v,j)=>s+v*u[j],0)),maks=a=>Math.max(...a.map(Math.abs));
+ const gerak=[[...Array(n)].map((_,i)=>i%2?0:1),[...Array(n)].map((_,i)=>i%2?1:0),[...Array(n)].map((_,i)=>i%2?p[i>>1][0]:-p[i>>1][1])];gerak.forEach((u,i)=>ok('gerak kaku tidak menimbulkan gaya '+i,1+maks(kali(u))/k[0][0],1,1e-5));
+ const E=4700*5*1000,t=.12,h=.8,L=4,I=t*h**3/12,G=E/2.4,F=100,teori=F*L**3/(3*E*I)+F*L/(5/6*G*t*h);
+ const bebas=[...Array(n).keys()].filter(i=>p[i>>1][0]>1),A=bebas.map(i=>bebas.map(j=>k[i][j])),b=bebas.map(i=>i%2?F/5:0);for(let i=0;i<A.length;i++)for(let r=i+1;r<A.length;r++){const c=A[r][i]/A[i][i];for(let j=i;j<A.length;j++)A[r][j]-=c*A[i][j];b[r]-=c*b[i]}const u=b.slice();for(let i=A.length-1;i>=0;i--){for(let j=i+1;j<A.length;j++)u[i]-=A[i][j]*u[j];u[i]/=A[i][i]}
+ ok('lendut lempeng sebidang (teori '+(teori*1000).toFixed(3)+' mm)',u[bebas.findIndex(i=>i%2)],teori,.08);
+ /* dua pelat terpisah celah tidak saling menahan */const M2={simpul:[[0,0,3],[1,0,3],[3,0,3],[4,0,3]]};ok('pelat yang terpisah jadi dua diafragma',R.diafragma({...S,pelat:[{z:300,t:.12,petak:petak.flatMap(([y])=>[[y,5,95],[y,305,395]])}]},M2).length,2)}
+{/* rangka 1 lantai 2 x 2 kolom, satu portal jauh lebih kaku: tanpa pelat bergerak sendiri, dengan pelat bergerak bersama; geser dasar tetap */
+ const petak=[];for(let y=5;y<400;y+=10)petak.push([y,5,395]);const mk=pk=>({jenis:'beton',L0:0,lantai:[300],bahan:{fc:25,fy:400,fys:240,selimut:{kolom:40,balok:40,pelat:20}},penampang:{K:{b:.2,h:.2,g:'kolom',n:'K'},KB:{b:.5,h:.5,g:'kolom',n:'KB'},B:{b:.2,h:.3,g:'balok',n:'B'}},
+  simpul:[[0,0,0],[400,0,0],[0,400,0],[400,400,0],[0,0,300],[400,0,300],[0,400,300],[400,400,300]],batang:[{a:0,b:4,s:'KB',g:'kolom'},{a:1,b:5,s:'KB',g:'kolom'},{a:2,b:6,s:'K',g:'kolom'},{a:3,b:7,s:'K',g:'kolom'},{a:4,b:5,s:'B',g:'balok'},{a:6,b:7,s:'B',g:'balok'},{a:4,b:6,s:'B',g:'balok'},{a:5,b:7,s:'B',g:'balok'}],
+  tumpuan:[0,1,2,3].map(i=>[i,'jepit']),pelat:[{n:'S',kat:'lantai',t:.12,z:300,luas:16,bagi:[[4,4],[5,4],[6,4],[7,4]],...(pk?{petak}:{})}]});
+ const a=R.hitungGedung(mk(0),{}),b=R.hitungGedung(mk(1),{}),V=H=>[0,1,2,3].reduce((s,i)=>s+H.reak(i,[0,0,0,1])[0],0),ux=(H,i)=>H.lendut(i,[0,0,0,1])[0],mz=H=>Math.max(...H.gab(6,{f:[0,0,0,1]}).map(q=>Math.abs(q.Mz)));
+ ok('geser dasar sama dengan dan tanpa pelat',V(b),V(a));ok('geser dasar = V',-V(b),b.B.V,1e-3);console.log('     beda gerak portal lemah/kaku: tanpa pelat',(ux(a,6)/ux(a,4)).toFixed(1),'dengan pelat',(ux(b,6)/ux(b,4)).toFixed(2));ok('pelat menahan portal lemah',1+Math.floor(ux(b,6)/ux(a,6)*2),1);ok('lentur menyamping balok hampir hilang',1+Math.floor(mz(b)/mz(a)*5),1);
+ const f={f:[1.2,1.6,0,0]};ok('momen tegak balok tidak diringankan pelat',b.gab(4,f)[4].My,a.gab(4,f)[4].My,1e-9)}

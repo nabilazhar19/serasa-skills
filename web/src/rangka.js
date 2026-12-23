@@ -13,6 +13,35 @@ const kLokal=(s,L)=>{const k=Array.from({length:12},()=>new Float64Array(12)),a=
  k[0][0]=k[6][6]=a;k[0][6]=k[6][0]=-a;k[3][3]=k[9][9]=t;k[3][9]=k[9][3]=-t;f(s.Iz,1,5,1);f(s.Iy,2,4,-1);return k};
 /* lepas momen ujung: bit 1 = ujung awal, bit 2 = ujung akhir (kondensasi statis) */
 const lepas=(k,f,l)=>{const D=[];if(l&1)D.push(4,5);if(l&2)D.push(10,11);for(const d of D){const p=k[d][d];if(Math.abs(p)<1e-12)continue;const row=Float64Array.from(k[d]),fd=f.map(v=>v[d]);for(let i=0;i<12;i++){const c=k[i][d]/p;if(!c)continue;for(let j=0;j<12;j++)k[i][j]-=c*row[j];f.forEach((v,q)=>v[i]-=c*fd[q])}for(let i=0;i<12;i++)k[i][d]=k[d][i]=0;f.forEach(v=>v[d]=0)}};
+/* ---------- pelat sebagai diafragma (membran sebidang, setengah kaku) ----------
+   Bentuk pelat dari model apa adanya: lubang void dan tangga ikut, bagian yang terpisah tidak saling menahan.
+   Membran elemen persegi 20 cm dengan kekakuan retak, dipadatkan ke simpul rangka yang menempel di pelat.
+   Yang ditahan cuma geser mendatar (x, y). Beban tegak dan putaran tetap dipikul balok dan kolom sepenuhnya. */
+const RETAK_PELAT=.25,SEL_D=.2;
+const diafragma=(S,M,retak=RETAK_PELAT)=>{const L0=S.L0||0,P=(S.pelat||[]).filter(p=>p.petak&&p.petak.length),out=[],tingkat=[];
+ for(const p of P){const z=(p.z-L0)/100,g=tingkat.find(q=>Math.abs(q.z-z)<.15);if(g)g.p.push(p);else tingkat.push({z,p:[p]})}
+ const E=4700*Math.sqrt(S.bahan.fc)*1000*retak,nu=.2,kons=1e8;
+ /* kekakuan elemen persegi tegangan bidang, sisi sama, tebal 1, E = 1; simpul berlawanan jarum jam */
+ const kE=(()=>{const k=[1/2-nu/6,1/8+nu/8,-1/4-nu/12,-1/8+3*nu/8,-1/4+nu/12,-1/8-nu/8,nu/6,1/8-3*nu/8],c=1/(1-nu*nu),I=[[0,1,2,3,4,5,6,7],[1,0,7,6,5,4,3,2],[2,7,0,5,6,3,4,1],[3,6,5,0,7,2,1,4],[4,5,6,7,0,1,2,3],[5,4,3,2,1,0,7,6],[6,3,4,1,2,7,0,5],[7,2,1,4,3,6,5,0]];return I.map(r=>r.map(i=>c*k[i]))})();
+ for(const g of tingkat){const t=Math.min(...g.p.map(p=>p.t)),R=g.p.flatMap(p=>p.petak.map(([y,a,b])=>[y/100,a/100-.05,b/100+.05]));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[y,a,b]of R){x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,y-.05);y1=Math.max(y1,y+.05)}
+  const nx=Math.ceil((x1-x0)/SEL_D-1e-6),ny=Math.ceil((y1-y0)/SEL_D-1e-6),isi=new Float64Array(nx*ny);for(const[y,a,b]of R)for(let x=a+.05;x<b;x+=.1)isi[Math.min(ny-1,Math.floor((y-y0)/SEL_D))*nx+Math.min(nx-1,Math.floor((x-x0)/SEL_D+1e-9))]+=.25;
+  /* bagian yang tersambung lewat sisi sel */
+  const bag=new Int32Array(nx*ny);let nb=0;for(let s=0;s<nx*ny;s++){if(isi[s]<.5||bag[s])continue;nb++;const st=[s];bag[s]=nb;while(st.length){const c=st.pop(),x=c%nx;for(const q of[x?c-1:-1,x<nx-1?c+1:-1,c-nx,c+nx])if(q>=0&&q<nx*ny&&isi[q]>=.5&&!bag[q]){bag[q]=nb;st.push(q)}}}
+  for(let b=1;b<=nb;b++){const no=new Map(),sudut=(x,y)=>y*(nx+1)+x,sel=[];for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(bag[y*nx+x]===b)sel.push([x,y]);const T=new Set();for(const[x,y]of sel)for(const q of[sudut(x,y),sudut(x+1,y),sudut(x+1,y+1),sudut(x,y+1)])T.add(q);
+   /* nomor simpul mengikuti sisi pendek supaya pitanya sempit */
+   const lebar=nx<ny,U=[...T].sort((p,q)=>{const px=p%(nx+1),py=Math.floor(p/(nx+1)),qx=q%(nx+1),qy=Math.floor(q/(nx+1));return lebar?py-qy||px-qx:px-qx||py-qy});U.forEach((q,i)=>no.set(q,i));
+   const tp=[];M.simpul.forEach((p,i)=>{if(Math.abs(p[2]-g.z)>.15)return;let d=.3,n=-1;const cx=Math.round((p[0]-x0)/SEL_D),cy=Math.round((p[1]-y0)/SEL_D);for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++){if(x<0||y<0||x>nx||y>ny)continue;const q=no.get(sudut(x,y));if(q===undefined)continue;const j=Math.hypot(x0+x*SEL_D-p[0],y0+y*SEL_D-p[1]);if(j<d){d=j;n=q}}if(n>=0)tp.push([i,n])});
+   if(tp.length<2)continue;
+   const N=U.length*2,el=sel.map(([x,y])=>[sudut(x,y),sudut(x+1,y),sudut(x+1,y+1),sudut(x,y+1)].map(q=>no.get(q)));let w=0;for(const e of el)w=Math.max(w,Math.max(...e)-Math.min(...e));w=(w+1)*2;const K=new Float64Array(N*w);
+   for(const e of el)for(let i=0;i<8;i++)for(let j=0;j<8;j++){const a=e[i>>1]*2+(i&1),c=e[j>>1]*2+(j&1);if(c<=a)K[a*w+a-c]+=E*t*kE[i][j]}
+   for(const[,n]of tp)for(let q=0;q<2;q++)K[(n*2+q)*w]+=kons;
+   for(let i=0;i<N;i++){const lo=Math.max(0,i-w+1);for(let j=lo;j<=i;j++){let s=K[i*w+i-j];for(let p=Math.max(lo,j-w+1);p<j;p++)s-=K[i*w+i-p]*K[j*w+j-p];if(i===j)K[i*w]=Math.sqrt(s);else K[i*w+i-j]=s/K[j*w]}}
+   /* S = kons I - kons^2 K^-1 di titik temu, jadi tidak perlu mengubah matriks rangkanya */
+   const m=tp.length*2,k=Array.from({length:m},()=>new Float64Array(m)),X=[];for(let c=0;c<m;c++){const x=new Float64Array(N);x[tp[c>>1][1]*2+(c&1)]=1;for(let i=0;i<N;i++){let s=x[i];for(let p=Math.max(0,i-w+1);p<i;p++)s-=K[i*w+i-p]*x[p];x[i]=s/K[i*w]}for(let i=N-1;i>=0;i--){let s=x[i];for(let p=i+1;p<Math.min(N,i+w);p++)s-=K[p*w+p-i]*x[p];x[i]=s/K[i*w]}X.push(x);for(let r=0;r<m;r++)k[r][c]=(r===c?kons:0)-kons*kons*x[tp[r>>1][1]*2+(r&1)]}
+   /* geser sebidang tiap elemen (kN/m) dari perpindahan titik temu u: [ux,uy] per simpul */
+   const geser=u=>{const d=new Float64Array(N);for(let c=0;c<m;c++)if(u[c]){const x=X[c],f=kons*u[c];for(let i=0;i<N;i++)d[i]+=f*x[i]}const G=E/(2*(1+nu))*t;return el.map((e,i)=>{const v=q=>d[e[q]*2+1],h=q=>d[e[q]*2];return{x:x0+(sel[i][0]+.5)*SEL_D,y:y0+(sel[i][1]+.5)*SEL_D,v:G*((h(3)+h(2)-h(0)-h(1))+(v(1)+v(2)-v(0)-v(3)))/(2*SEL_D)}})};
+   out.push({z:g.z,t,luas:sel.length*SEL_D*SEL_D,simpul:tp.map(q=>q[0]),k,geser})}}
+ return out};
 /* model: {simpul:[[x,y,z] m], batang:[{a,b,s,l}], tumpuan:[[i,'jepit'|'sendi']]}
    kasus: [{q:[[batang,[qx,qy,qz] global kN/m]], p:[[simpul,[Fx,Fy,Fz]]]}] */
 const selesai=(M,PN,kasus)=>{const n=M.simpul.length,U=M.simpul.map((p,i)=>i).sort((a,b)=>M.simpul[a][1]-M.simpul[b][1]||M.simpul[a][0]-M.simpul[b][0]||a-b),pos=new Int32Array(n);U.forEach((v,i)=>pos[v]=i);
@@ -26,13 +55,22 @@ const selesai=(M,PN,kasus)=>{const n=M.simpul.length,U=M.simpul.map((p,i)=>i).so
  const beban=F.map(f=>Float64Array.from(f)),jepit=new Uint8Array(N);for(const[i,t]of M.tumpuan)for(let q=0;q<(t==='sendi'?3:6);q++)jepit[pos[i]*6+q]=1;
  for(let i=0;i<N;i++)if(i%6>2)K[i*w]+=1e-5;const K0=Float64Array.from(K);for(let i=0;i<N;i++){if(jepit[i]){for(let j=0;j<w;j++){K[i*w+j]=0;if(i+j<N)K[(i+j)*w+j]=0}K[i*w]=1;F.forEach(f=>f[i]=0)}else if(K[i*w]<1e-9)K[i*w]=1}
  for(let i=0;i<N;i++){const lo=Math.max(0,i-w+1);for(let j=lo;j<=i;j++){let s=K[i*w+(i-j)];const l2=Math.max(lo,j-w+1);for(let p=l2;p<j;p++)s-=K[i*w+(i-p)]*K[j*w+(j-p)];if(i===j){if(s<=0)throw Error('rangka tidak stabil di simpul '+U[(i/6)|0]+' arah '+i%6);K[i*w]=Math.sqrt(s)}else K[i*w+(i-j)]=s/K[j*w]}}
- const X=F.map(f=>{const x=Float64Array.from(f);for(let i=0;i<N;i++){let s=x[i];for(let p=Math.max(0,i-w+1);p<i;p++)s-=K[i*w+(i-p)]*x[p];x[i]=s/K[i*w]}for(let i=N-1;i>=0;i--){let s=x[i];for(let p=i+1;p<Math.min(N,i+w);p++)s-=K[p*w+(p-i)]*x[p];x[i]=s/K[i*w]}return x});
- return{w:w/6,pos,
+ const maju=(f,dari=0)=>{const x=Float64Array.from(f);for(let i=dari;i<N;i++){const o=i*w+i;let s=x[i];for(let p=Math.max(dari,i-w+1);p<i;p++)s-=K[o-p]*x[p];x[i]=s/K[i*w]}return x},
+  mundur=f=>{const x=Float64Array.from(f);for(let i=N-1;i>=0;i--){const o=i*w+i,v=x[i]/=K[i*w];for(let p=Math.max(0,i-w+1);p<i;p++)x[p]-=K[o-p]*v}return x};
+ const Y=F.map(f=>maju(f)),X0=Y.map(mundur);
+ /* pelat ditambahkan lewat rumus Woodbury: matriks rangka tetap sempit, dan hasil tanpa pelat ikut tersedia */
+ const X=(()=>{const dia=M.diafragma||[];if(!dia.length)return X0;const s=dia.flatMap(d=>d.simpul.flatMap(i=>[pos[i]*6,pos[i]*6+1])),m=s.length,nx=X0.length,V=s.map(a=>{const f=new Float64Array(N);f[a]=1;return maju(f,a)}),C=Array.from({length:m},()=>new Float64Array(m)),A=Array.from({length:m},(_,i)=>{const r=new Float64Array(m+nx);r[i]=1;return r});
+  for(let i=0;i<m;i++)for(let j=0;j<=i;j++){const a=V[i],b=V[j];let v=0;for(let q=Math.max(s[i],s[j]);q<N;q++)v+=a[q]*b[q];C[i][j]=C[j][i]=v}
+  let o=0;for(const d of dia){const n=d.k.length;for(let i=0;i<n;i++){const r=A[o+i];for(let p=0;p<n;p++){const v=d.k[i][p],c=C[o+p];for(let j=0;j<m;j++)r[j]+=v*c[j];for(let j=0;j<nx;j++)r[m+j]+=v*X0[j][s[o+p]]}}o+=n}
+  for(let i=0;i<m;i++){let b=i;for(let r=i+1;r<m;r++)if(Math.abs(A[r][i])>Math.abs(A[b][i]))b=r;[A[i],A[b]]=[A[b],A[i]];const p=A[i];for(let r=i+1;r<m;r++){const q=A[r],c=q[i]/p[i];if(c)for(let j=i;j<m+nx;j++)q[j]-=c*p[j]}}
+  for(let i=m-1;i>=0;i--)for(let c=0;c<nx;c++){let v=A[i][m+c];for(let j=i+1;j<m;j++)v-=A[i][j]*A[j][m+c];A[i][m+c]=v/A[i][i]}
+  return Y.map((y,c)=>{const g=Float64Array.from(y);for(let j=0;j<m;j++){const v=A[j][m+c],z=V[j];for(let i=s[j];i<N;i++)g[i]-=v*z[i]}return mundur(g)})})();
+ const hasil=X=>({w:w/6,pos,
   u:(c,i)=>X[c].subarray(pos[i]*6,pos[i]*6+6),
   reaksi:(c,i)=>{const r=new Float64Array(6);for(let q=0;q<6;q++){const a=pos[i]*6+q;let s=0;for(let j=Math.max(0,a-w+1);j<Math.min(N,a+w);j++)s+=(j<=a?K0[a*w+(a-j)]:K0[j*w+(j-a)])*X[c][j];r[q]=s-beban[c][a]}return r},
   /* gaya ujung lokal lalu nilai di ns titik: N tarik +, V, M */
   gaya:(c,im,ns=9)=>{const e=el[im],x=X[c],d=new Float64Array(12);for(let i=0;i<12;i++){const b=((i/3)|0)*3;for(let j=b;j<b+3;j++)d[i]+=e.T(i,j)*x[e.dof[j]]}const f=Float64Array.from(e.f[c]);for(let i=0;i<12;i++)for(let j=0;j<12;j++)f[i]+=e.k[i][j]*d[j];
-   let q=[0,0,0];for(const[j,g]of kasus[c].q)if(j===im)q=q.map((v,r)=>v+e.R[r][0]*g[0]+e.R[r][1]*g[1]+e.R[r][2]*g[2]);const o=[];for(let i=0;i<ns;i++){const t=e.L*i/(ns-1);o.push({x:t,N:-f[0]-q[0]*t,Vy:-f[1]-q[1]*t,Vz:-f[2]-q[2]*t,T:-f[3],My:-f[4]-f[2]*t-q[2]*t*t/2,Mz:-f[5]+f[1]*t+q[1]*t*t/2})}return o},L:im=>el[im].L,R:im=>el[im].R}};
+   let q=[0,0,0];for(const[j,g]of kasus[c].q)if(j===im)q=q.map((v,r)=>v+e.R[r][0]*g[0]+e.R[r][1]*g[1]+e.R[r][2]*g[2]);const o=[];for(let i=0;i<ns;i++){const t=e.L*i/(ns-1);o.push({x:t,N:-f[0]-q[0]*t,Vy:-f[1]-q[1]*t,Vz:-f[2]-q[2]*t,T:-f[3],My:-f[4]-f[2]*t-q[2]*t*t/2,Mz:-f[5]+f[1]*t+q[1]*t*t/2})}return o},L:im=>el[im].L,R:im=>el[im].R});return{...hasil(X),tanpaPelat:hasil(X0)}};
 /* ---------- beban ---------- */
 const BAWAAN={Lr:0,v:32,ss:.968,situs:'SD',Rs:3,Ie:1,asbes:.11,rangka:.03,hebel:6.5,acian:.1,qa:100,arah:'x'};
 const KOMBO=[['1,4D',{D:1.4}],['1,2D + 1,6Lr + 0,5W',{D:1.2,L:1.6,W:.5}],['1,2D + 1,0W + 0,5Lr',{D:1.2,W:1,L:.5}],['0,9D + 1,0W',{D:.9,W:1}],['1,2D + 1,0E',{D:1.2,E:1}],['0,9D − 1,0E',{D:.9,E:-1}]];
@@ -77,7 +115,9 @@ const FV={SB:[.8,.8,.8,.8,.8,.8],SC:[1.5,1.5,1.5,1.5,1.5,1.4],SD:[2.4,2.2,2,1.9,
 const CD={3:2.5,5:4.5,8:5.5},SISTEM={3:'rangka pemikul momen biasa',5:'rangka pemikul momen menengah',8:'rangka pemikul momen khusus'};
 const kds=(sds,sd1)=>{const a=sds<.167?'A':sds<.33?'B':sds<.5?'C':'D',b=sd1<.067?'A':sd1<.133?'B':sd1<.2?'C':'D';return a>b?a:b};
 const penampangG=(S)=>{const B=PNL(S.bahan.fc),o={};for(const[k,p]of Object.entries(S.penampang)){const r=p.g==='kolom'?.7:.35,b=p.b,h=p.h;o[k]={...B,A:b*h,Iy:r*b*h**3/12,Iz:r*h*b**3/12,J:.2*b*h*Math.min(b,h)**2,b,h,w:24*b*h,beton:1,n:p.n,tipe:p.tipe,g:p.g,r}}return o};
-const hitungGedung=(S,P)=>{P={...BAWAAN_G,...P};const M=keMeter(S),PN=penampangG(S),n=M.simpul.length,L0=0,c={D:{q:[],p:[]},L:{q:[],p:[]},W:{q:[],p:[]},E:{q:[],p:[]}},rin={},tb=(k,v)=>rin[k]=(rin[k]||0)+v,massa=new Float64Array(n),Lb=i=>{const m=M.batang[i],a=M.simpul[m.a],b=M.simpul[m.b];return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])},qD=new Float64Array(M.batang.length),qL=new Float64Array(M.batang.length);
+/* kasus 0 dan 1 (mati, hidup): lentur tegak balok diambil dari rangka tanpa pelat, supaya pelat tidak dianggap meringankan balok */
+const tanpaBantuan=(M,B)=>{if(!(M.diafragma||[]).length)return B;const A=B.tanpaPelat;return{...B,gaya:(c,i,n)=>{const b=B.gaya(c,i,n);if(c>1||M.batang[i].g==='kolom')return b;return A.gaya(c,i,n).map((q,j)=>({...q,Mz:b[j].Mz,Vy:b[j].Vy}))}}};
+const hitungGedung=(S,P)=>{P={...BAWAAN_G,...P};const M=keMeter(S),PN=penampangG(S),n=M.simpul.length;if(P.retakPelat!==0)M.diafragma=diafragma(S,M,P.retakPelat);const L0=0,c={D:{q:[],p:[]},L:{q:[],p:[]},W:{q:[],p:[]},E:{q:[],p:[]}},rin={},tb=(k,v)=>rin[k]=(rin[k]||0)+v,massa=new Float64Array(n),Lb=i=>{const m=M.batang[i],a=M.simpul[m.a],b=M.simpul[m.b];return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])},qD=new Float64Array(M.batang.length),qL=new Float64Array(M.batang.length);
  const tambahQ=(arr,kas,i,w,nama)=>{arr[i]+=w;const L=Lb(i),m=M.batang[i];tb(nama,w*L);if(kas==='D'){massa[m.a]+=w*L/2;massa[m.b]+=w*L/2}};
  M.batang.forEach((m,i)=>tambahQ(qD,'D',i,PN[m.s].w,m.g==='kolom'?'Berat kolom':m.g==='sloof'?'Berat sloof':'Berat balok'));
  const Lk={lantai:P.L1,dak:P.Ldak,kanopi:P.Lkanopi,tangga:P.Ltangga},Sk={lantai:P.sidl,dak:P.sidlDak,kanopi:.5,tangga:P.sidl},NM={lantai:'Pelat lantai 2',dak:'Pelat dak',kanopi:'Kanopi beton',tangga:'Tangga'};
@@ -91,7 +131,10 @@ const hitungGedung=(S,P)=>{P={...BAWAAN_G,...P};const M=keMeter(S),PN=penampangG
  /* angin: tekanan dinding datang + belakang, dibagi rata ke simpul tiap lantai */
  const Kz=2.01*(Math.max(hn,4.6)/366)**(2/7),q=.613*Kz*.85*P.v**2/1000,p=q*.85*(.8+.5),X=M.simpul.map(p=>p[0]),Y=M.simpul.map(p=>p[1]),lebar=P.arah==='x'?Math.max(...Y)-Math.min(...Y):Math.max(...X)-Math.min(...X);
  const LV=[...new Set([...(S.lantai||[]).map(z=>(z-S.L0)/100),hn])].filter(z=>z>z0).sort((a,b)=>a-b);let Wv=0;LV.forEach((z,j)=>{const ht=((LV[j+1]??z)-z)/2+(z-(LV[j-1]??0))/2,F=p*lebar*ht,id=zs.map((v,i)=>Math.abs(v-z)<.4?i:-1).filter(i=>i>=0);Wv+=F;id.forEach(i=>c.W.p.push([i,P.arah==='x'?[F/id.length,0,0]:[0,F/id.length,0]]))});
- const nama=['D','L','W','E'],ks=nama.map(x=>c[x]),R=selesai(M,PN,ks),ns=9,G=M.batang.map((_,i)=>ks.map((_,cc)=>R.gaya(cc,i,ns))),d1=1.2+.2*sds,d2=.9-.2*sds,r=P.rho;
+ const nama=['D','L','W','E'],ks=nama.map(x=>c[x]),
+  /* Pelat menahan gerak mendatar di semua kasus. Tapi untuk beban tegak, lentur dan geser sumbu kuat balok tetap diambil dari rangka tanpa pelat,
+     supaya balok tidak diringankan aksi busur lewat pelat. Dari hitungan berpelat cuma dipakai lentur menyamping balok (dipikul pelat) dan gaya kolom */
+  R=tanpaBantuan(M,selesai(M,PN,ks)),ns=9,G=M.batang.map((_,i)=>ks.map((_,cc)=>R.gaya(cc,i,ns))),d1=1.2+.2*sds,d2=.9-.2*sds,r=P.rho;
  const kom=[['1,4D',[1.4,0,0,0]],['1,2D + 1,6L',[1.2,1.6,0,0]],['1,2D + 1,0L + 1,0W',[1.2,1,1,0]],['0,9D + 1,0W',[.9,0,1,0]],[`${fx2(d1)}D + 1,0L + ${fx2(r)}E`,[d1,1,0,r]],[`${fx2(d1)}D + 1,0L − ${fx2(r)}E`,[d1,1,0,-r]],[`${fx2(d2)}D + ${fx2(r)}E`,[d2,0,0,r]],[`${fx2(d2)}D − ${fx2(r)}E`,[d2,0,0,-r]]].map(([n,f])=>({n,f})),layan={n:'D + L (layan)',f:[1,1,0,0]};
  const gab=(i,kk)=>{const f=(typeof kk==='object'?kk:kom[kk]).f,o=[];for(let q2=0;q2<ns;q2++){const rr={x:G[i][0][q2].x};for(const j of['N','Vy','Vz','T','My','Mz'])rr[j]=f.reduce((s,v,cc)=>s+v*G[i][cc][q2][j],0);o.push(rr)}return o};
  const reak=(i,f)=>{const rr=new Float64Array(6);f.forEach((v,cc)=>{if(v){const x=R.reaksi(cc,i);for(let q2=0;q2<6;q2++)rr[q2]+=v*x[q2]}});return rr};
@@ -169,7 +212,8 @@ const cekGedung=(S,H)=>{const bh=S.bahan,out=[],Lg=langsing(H.M,H.PN,i=>H.R.L(i)
   for(let k=0;k<H.kom.length;k++)for(const g of H.gab(i,k)){let r,j,dl,z=zona(g.x,L),sp=z===1?t.sk[2]:t.sk[1];
    if(m.g==='kolom'){const Pu=-g.N,pj=Hh>=B,ly=lapisKolom(t,B,Hh,bh,pj),lz=lapisKolom(t,Hh,B,bh,!pj),ky=kapKolomG(B,Hh,ly,bh,Pu),kz=kapKolomG(Hh,B,lz,bh,Pu);let mr;if(Pu>=ky.Pmax)mr=Pu/ky.Pmax;else if(Pu<=ky.Pt)mr=Pu/ky.Pt;else{const q=momenLangsing(Lg,i,k,g.My,g.Mz);dl=q.d;mr=Math.max(...q.M.map(([y,z])=>(ky.phiMn>0?y/ky.phiMn:9)+(kz.phiMn>0?z/kz.phiMn:9)))}
     const d=Hh-bh.selimut.kolom-t.sk[0]-t.d/2,d2=B-bh.selimut.kolom-t.sk[0]-t.d/2,vr=Math.max(Math.abs(g.Vz)/geserBeton(B,d,t.sk[0],sp,fyS,bh.fc,Pu,B*Hh),Math.abs(g.Vy)/geserBeton(Hh,d2,t.sk[0],sp,fyS,bh.fc,Pu,B*Hh));r=Math.max(mr,vr);j=mr>=vr?'P-M':'geser';/* pembesaran momen maksimum 1,4 (6.2.6) */if(dl/1.4>Math.max(1,r)){r=dl/1.4;j='langsing'}}
-   else{const ats=t.atas[z],bwh=t.bawah[z],As=(g.My>=0?ats:bwh),dd=As[1],d=Hh-bh.selimut.balok-t.sk[0]-dd/2-(As[2]===2?(dd+25)/2:0),Ast=As[0]*luasD(dd),a=Ast*bh.fy/(.85*bh.fc*B),phiMn=.9*Ast*bh.fy*(d-a/2)/1e6,Asz=2*luasD(Math.min(ats[1],bwh[1])),dz=B-bh.selimut.balok-t.sk[0]-dd/2,az=Asz*bh.fy/(.85*bh.fc*Hh),phiMz=.9*Asz*bh.fy*(dz-az/2)/1e6,mr=Math.abs(g.My)/phiMn+Math.abs(g.Mz)/phiMz,vr=Math.abs(g.Vz)/geserBeton(B,d,t.sk[0],sp,fyS,bh.fc,0,B*Hh);r=Math.max(mr,vr);j=mr>=vr?'lentur':'geser'}
+   else{const ats=t.atas[z],bwh=t.bawah[z],As=(g.My>=0?ats:bwh),dd=As[1],d=Hh-bh.selimut.balok-t.sk[0]-dd/2-(As[2]===2?(dd+25)/2:0),Ast=As[0]*luasD(dd),a=Ast*bh.fy/(.85*bh.fc*B),phiMn=.9*Ast*bh.fy*(d-a/2)/1e6,Asz=2*luasD(Math.min(ats[1],bwh[1])),dz=B-bh.selimut.balok-t.sk[0]-dd/2,az=Asz*bh.fy/(.85*bh.fc*Hh),phiMz=.9*Asz*bh.fy*(dz-az/2)/1e6,mr=Math.abs(g.My)/phiMn+Math.abs(g.Mz)/phiMz,vr=Math.abs(g.Vz)/geserBeton(B,d,t.sk[0],sp,fyS,bh.fc,0,B*Hh);/* tarik sepanjang balok (pengumpul gaya pelat) memakai tulangan atas dan bawah bersama lentur; tekan kecil menambah kuat, jadi diabaikan */
+    const Aa=ats[0]*luasD(ats[1])+bwh[0]*luasD(bwh[1]),tr=Math.max(0,g.N)/(.9*Aa*bh.fy/1e3);r=Math.max(mr+tr,vr);j=mr+tr>=vr?'lentur':'geser'}
    if(!best||r>best.r)best={r,j,k,g,dl}}
   out.push({i,...best})});return out};
 /* lendutan tengah bentang balok, beban layan D + L, relatif terhadap garis kedua ujungnya */
@@ -182,5 +226,5 @@ const pondasiGedung=(S,H)=>{const g=new Map();for(const t of H.M.tumpuan){const 
  return[...g.values()].map(o=>{const pe=(S.pondasi_el||{})[o.k]||{},pc=(S.pondasi||{})[o.tipe]||{},n=pe.tiang||pc.tiang||1,lay=o.simpul.reduce((s,i)=>s+H.reak(i,H.layan.f)[2],0),ult=o.simpul.reduce((s,i)=>s+H.reak(i,[1.2,1.6,0,0])[2],0),gem=Math.max(...H.kom.map(k=>o.simpul.reduce((s,i)=>s+H.reak(i,k.f)[2],0))),bc=pe.berat||0;return{...o,n,bc,lay,ult,gem,perTiang:(lay+bc)/n,perTiangU:(ult+1.2*bc)/n,kap:pe.kap||0,son:pe.sondir||null}})};
 /* simpangan antar lantai akibat gempa, SNI 1726 7.8.6 dan 7.12.1 (batas 0,020 hsx) */
 const simpangan=(S,H)=>{const zs=H.M.simpul.map(p=>p[2]),f=[0,0,0,1],ax=H.P.arah==='x'?0:1,o=[];let prev=0,zp=0;for(const z of H.LV){const id=zs.map((v,i)=>Math.abs(v-z)<.4?i:-1).filter(i=>i>=0);if(!id.length)continue;const u=Math.max(...id.map(i=>Math.abs(H.lendut(i,f)[ax])));const de=(u-prev)*H.B.gm.Cd/H.P.Ie,h=z-zp;o.push({z,h,u:u*1000,d:de*1000,batas:.02*h*1000});prev=u;zp=z}return o};
-return{selesai,penampang,hitung,cek,tanah,kapBalok,kapKolom,lrAtap,gempa,BAWAAN,KOMBO,BAWAAN_G,hitungGedung,cekGedung,cekPelat,pondasiGedung,simpangan,lendutBalok,kapKolomG,pmLapis,langsing,tekukRangka,momenLangsing,kGoyang}})();
+return{tanpaBantuan,selesai,penampang,hitung,cek,tanah,kapBalok,kapKolom,lrAtap,gempa,BAWAAN,KOMBO,BAWAAN_G,hitungGedung,cekGedung,cekPelat,pondasiGedung,simpangan,lendutBalok,kapKolomG,pmLapis,diafragma,langsing,tekukRangka,momenLangsing,kGoyang}})();
 if(typeof module!=='undefined')module.exports=Rangka;

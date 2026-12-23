@@ -24,6 +24,7 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 
 ## Desain dan hitungan
 - Struktur disusun dan dihitung AI sepenuhnya, termasuk kebutuhan tulangan, karena DED-nya juga dibuat AI. Tabel tulangan dari DED lama jadi pembanding. Tahap ini tidak menunggu persetujuan orang; pemeriksaan bisa menyusul. Syaratnya hitungan valid, masuk akal, dan aman: beban, asumsi, acuan SNI, dan hasil tiap elemen tersimpan supaya bisa diperiksa. Elemen yang masih lewat kapasitas atau melanggar syarat SNI dilaporkan apa adanya dan tahapnya belum lulus. (22 Des 2026)
+- Batas pemakaian kapasitas: balok sampai 100%, kolom maksimal 90%, sloof lama yang diperkuat maksimal 90% kalau bisa. Kolom gagalnya mendadak, balok ada tandanya dulu. Ini nilai bawaan; per proyek diubah lewat `batas` di `struktur_desain.json` atau `struktur_ded.json`, misalnya `{"kolom": 0.9, "SL-TB1": 0.9}` (kelompok, kode tipe, atau penampang). (Nabil, 23 Des 2026)
 - Penanggung jawab (arsitek, struktur, RAB, gambar, lapangan) beda tiap proyek. Tanyakan saat proyek dibuka, jangan ditebak atau disalin dari proyek lain.
 - Tanggung jawab struktur ada di penanggung jawab yang namanya di kop. Jangan menulis catatan "perlu dicek ahli struktur".
 - Target biaya klien adalah batas desain. Jangan mengusulkan kenaikan yang sudah ditolak klien. Contoh: Rumah Pegawai Cisarua di bawah Rp100 juta, tulangan sengaja di bawah minimum dan tercatat sebagai pengecualian proyek.

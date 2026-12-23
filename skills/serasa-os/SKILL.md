@@ -91,7 +91,8 @@ node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --
 - Hasil `_serasa/tulangan.json` memuat beban, sistem rangka, tulangan tiap tipe, rasio, kombinasi yang menentukan, dan pasal yang gagal. `--pakai` mengisi tulangan itu ke `struktur.json`.
 - Yang gagal: perbesar ukurannya di model (skrip memberi ukuran coba), sync, lalu hitung ulang dari `rangka_beton.py`, karena gaya ikut berubah. Jangan menghapus temuan supaya lulus.
 - Pondasi dan tangga ikut dihitung: pile cap, tiang bor, telapak, dan pelat tangga lurus. Tiang dimodel dengan kode `BP`, posisinya dibaca dari model. Data yang kurang (jenis pondasi, daya dukung tanah `pondasi.qa` dalam kPa, bentuk tangga) muncul sebagai "Tanya PA" dan menahan butir 2.7.
-- Belum dihitung skrip: diafragma dan dinding pengisi. Hitung terpisah dan simpan (butir 2.9).
+- Pelat ikut dihitung sebagai pengikat gempa dari bentuk aslinya. Kalau `struktur.json` belum punya `petak`, jalankan ulang `rangka_beton.py`. Syarat gambar kerjanya dicetak `tulangan.cjs` dan wajib masuk gambar.
+- Belum dihitung skrip: dinding pengisi. Hitung terpisah dan simpan (butir 2.9).
 - Status tiap rumus terhadap sumbernya ada di `references/rujukan-struktur.md`. Yang berstatus belum tidak boleh disebut "sudah sesuai SNI".
 - Uji: `node skills/serasa-os/tests/test_tulangan.cjs`, `python3 skills/serasa-os/tests/test_web.py`, dan `python3 skills/serasa-os/tests/test_tahapan.py`.
 

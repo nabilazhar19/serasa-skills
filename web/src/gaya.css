@@ -284,7 +284,7 @@ body.kunci{overflow:hidden}
 #utTanda.sudut i{border-radius:0;border-color:#d6006c;background:#d6006c}#utTanda.sudut b{background:#d6006c}#utTanda.tepi i,#utTanda.tengah i{border-radius:0;transform:rotate(45deg);border-color:#c25500}#utTanda.tengah i{background:#c25500}#utTanda.tepi b,#utTanda.tengah b{background:#c25500}
 #angka{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}#ut #angkaK{min-height:20px;font-size:13px}
 #utTuas{position:absolute;left:14px;bottom:calc(74px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 1px 6px rgba(0,0,0,.18);touch-action:none;display:grid;place-items:center}#utTuas i{width:28px;height:28px;border-radius:50%;background:var(--ink);display:block}
-.petak{display:flex;gap:14px}.petak>svg{width:160px;max-height:260px;flex:none;touch-action:manipulation;cursor:pointer}.petak>div{flex:1;display:flex;flex-direction:column;gap:6px}.petak .tbu{min-height:40px;justify-content:flex-start}.petak text{fill:#1d1d1f}
+.petak{display:flex;gap:14px}.petak>svg{overflow:visible;width:160px;max-height:260px;flex:none;touch-action:manipulation;cursor:pointer}.petak>div{flex:1;display:flex;flex-direction:column;gap:6px}.petak .tbu{min-height:40px;justify-content:flex-start}.petak text{fill:#1d1d1f}
 #utBing{position:absolute;left:16px;right:16px;aspect-ratio:16/10;top:92px;border:2px solid #fff;border-radius:16px;box-shadow:0 0 0 2000px rgba(20,24,28,.5);pointer-events:none!important}
 #ut.thumb{overflow:hidden}
 #utPanel,#utBaw,#utSisi,#utTuas{transition:opacity .14s}

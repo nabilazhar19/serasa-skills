@@ -22,6 +22,7 @@ Status: **cocok** = angkanya sama dengan sumber luar yang disebut (bukan teks SN
 | Kelangsingan kolom: abaikan kalau k·lu/r ≤ 22, kekakuan 0,7 dan 0,35 Ig, Pc, pembesaran goyang per tingkat, pembesaran sepanjang batang, batas 1,4 | 6.2.5, 6.2.6, 6.6.4 | cocok | [L] |
 | Panjang tekuk k rangka bergoyang | persamaan nomogram R6.2.5 | uji | angkanya cocok dengan contoh [L] (ψ 11 dan 1,0, k 1,9) |
 | Tekuk rangka penuh, pemeriksaan kedua kolom langsing (EI 0,4 dan 0,35 Ig, puntir balok 1%, cadangan 0,75) | analisis stabilitas, padanan 6.6.4 | uji | cocok dengan rumus Euler dan dengan hitungan terpisah di Python untuk model Andara |
+| Pelat sebagai pengikat gempa | lempeng sebidang, kekakuan retak 0,25; geser 0,75·0,17√fc·t tanpa besi pelat | belum | lendutan lempeng diuji ke teori balok, beda 3% |
 | Pelat | tebal min 8.3.1.2, momen koefisien, tulangan min 0,0020 / 0,0018 | belum | |
 | Pile cap: tinggi efektif min 300, reaksi tiang di potongan kritis, geser satu arah, pons √fc·bo·d | 13.4.2.1, 13.4.2.5, 22.5.5.1, 22.6.5.2(a) | cocok | [P] |
 | Pile cap: tulangan min 0,0018·420/fy, 0,0014; jarak maks 3h, 450 | 7.6.1.1, 7.7.2.3 | cocok | [P] |
@@ -38,6 +39,7 @@ Sumber: [L] [StructurePoint, slender columns sway frame ACI 318-14](https://stru
 
 ## Penyederhanaan yang perlu diketahui
 - Kelangsingan: hitungan per kolom merangkai kolom sampai bertemu balok searah, jadi cenderung terlalu berat dan cuma dipakai sebagai saringan. Yang lewat 1,4 diperiksa dengan tekuk rangka penuh. Pelat, dinding bata, dan puntir balok tidak diandalkan menahan di keduanya.
+- Pelat: kekakuan retak 0,25 adalah pilihan, bukan angka pasal. Hasil Andara dicoba di 0,15 sampai 0,5; elemen yang berubah banyak ada di dekat upstand. Geser pelat dibaca di persentil 95 luasnya, jadi puncak di titik temu balok tidak ikut.
 - Cap satu tiang tidak menahan momen: kaki kolomnya dihitung sendi, momennya masuk ke sloof. Hasilnya bisa beda dari hitungan jepit sebelumnya.
 - Pons pile cap belum memasukkan momen kolom tak seimbang sebagai tegangan tambahan; momennya masuk lewat reaksi tiang. Hal yang sama berlaku untuk telapak lewat tekanan tanah maksimum yang dianggap rata.
 - Gaya lateral ditahan tiang sepenuhnya, tanpa bantuan tanah di samping cap dan sloof.
