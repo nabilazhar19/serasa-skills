@@ -27,6 +27,8 @@ const cetak=r=>{for(const[k,h]of Object.entries(r.elemen))console.log('      ',k
 {const As=o=>{const b=T.rancang(gedung(o)).elemen.B1.tipe;return b?b.atas[0][0]*D(b.atas[0][1]):Infinity};ok('bentang lebih panjang, tulangan tidak berkurang',As({bx:5,by:5})>=As({bx:3.5,by:3.5}))}
 /* kolom 150 mm di KDS D: harus gagal dan disebut, bukan disembunyikan */
 {const r=T.rancang(gedung({kb:.15,kh:.3}));ok('kolom 150 mm ditolak di KDS D',!r.lulus&&r.elemen.K1.gagal.some(g=>g[0]==='18.7.2.1'),JSON.stringify(r.elemen.K1.gagal));ok('ukuran usulan minimal 300 mm',r.elemen.K1.usul&&Math.min(...r.elemen.K1.usul)>=300,r.elemen.K1.usul)}
+/* kolom tinggi dan tipis: gagal karena langsing disebut dengan arah dan tingginya */
+{const r=T.rancang(gedung({kb:.15,kh:.45,h:5.4}));ok('kolom 15/45 tinggi 5,4 m disebut terlalu langsing',r.elemen.K1.gagal.some(g=>g[0]==='6.2.6'),JSON.stringify(r.elemen.K1.gagal));ok('kolom normal tidak kena',!T.rancang(gedung()).elemen.K1.gagal.some(g=>g[0]==='6.2.6'))}
 /* gempa rendah: sistem biasa, bukan dipaksa khusus */
 {const r=T.rancang(gedung({ss:.1,s1:.04}));ok('KDS A/B memakai rangka biasa',r.sistem==='biasa'&&'AB'.includes(r.gempa.kds),r.gempa.kds)}
 /* pelat tipis dan tiang lemah */

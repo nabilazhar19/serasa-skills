@@ -18,7 +18,9 @@ Status: **cocok** = angkanya sama dengan sumber luar yang disebut (bukan teks SN
 | Sengkang balok menengah | d/4, 8db, 24ds, 300 | cocok | [U] |
 | Momen positif tumpuan min 1/2 (khusus), 1/3 (menengah) | 18.6.3.2, 18.4.2.2 | belum | |
 | Lentur dan aksial-lentur | blok tegangan persegi, φ 0,65-0,9 | uji | |
-| Geser, puntir, kelangsingan, tulangan minimum balok | 22.5, 22.7, 6.6.4, 9.6.1.2 | belum | |
+| Geser, puntir, tulangan minimum balok | 22.5, 22.7, 9.6.1.2 | belum | |
+| Kelangsingan kolom: abaikan kalau k·lu/r ≤ 22, kekakuan 0,7 dan 0,35 Ig, Pc, pembesaran goyang per tingkat, pembesaran sepanjang batang, batas 1,4 | 6.2.5, 6.2.6, 6.6.4 | cocok | [L] |
+| Panjang tekuk k rangka bergoyang | persamaan nomogram R6.2.5 | uji | angkanya cocok dengan contoh [L] (ψ 11 dan 1,0, k 1,9) |
 | Pelat | tebal min 8.3.1.2, momen koefisien, tulangan min 0,0020 / 0,0018 | belum | |
 | Pile cap: tinggi efektif min 300, reaksi tiang di potongan kritis, geser satu arah, pons √fc·bo·d | 13.4.2.1, 13.4.2.5, 22.5.5.1, 22.6.5.2(a) | cocok | [P] |
 | Pile cap: tulangan min 0,0018·420/fy, 0,0014; jarak maks 3h, 450 | 7.6.1.1, 7.7.2.3 | cocok | [P] |
@@ -31,9 +33,10 @@ Status: **cocok** = angkanya sama dengan sumber luar yang disebut (bukan teks SN
 | Tangga | satu arah wL²/8, tebal min L/20·(0,4+fy/700) | belum | |
 | Gempa | R, Cd, faktor kuat lebih 3, koefisien situs, batas simpangan | belum | |
 
-Sumber: [T] [Tekla, transverse reinforcement columns seismic ACI 318](https://help.trimble.com/doc/tekla-structural-designer/2025/ref_transversereinforcementcolumnsseismicaci318) · [S] [STRUCTURE magazine, confinement of special moment frame columns](https://www.structuremag.org/article/confinement-of-special-reinforced-concrete-moment-frame-columns/) · [N] [NIST GCR 16-917-40](https://nvlpubs.nist.gov/nistpubs/gcr/2016/NIST.GCR.16-917-40.pdf) · [U] [tinjauan pustaka UM Surabaya, mengutip SNI 2847 pasal 18.4.2](https://repository.um-surabaya.ac.id/id/eprint/15837/3/Bab%20II_Rery%20Aprillio%20Feizal%20Berliansyah_20181333042.pdf) · [P] [StructurePoint, pile cap ACI 318-14](https://structurepoint.org:443/publication/pdf/Pile-Supported-Foundation-(Pile-Cap)-Analysis-Design-ACI318-14.pdf) · [C] [California Building Code 1810.3.9.4.2](https://gocodebook.com/us/california/california-building-code/concrete/seismic-design-and-reinforcement)
+Sumber: [L] [StructurePoint, slender columns sway frame ACI 318-14](https://structurepoint.org/pdfs/Slender-Concrete-Columns-Sway-Frame-Moment-Magnification-ACI318-14-PCA.htm) · [T] [Tekla, transverse reinforcement columns seismic ACI 318](https://help.trimble.com/doc/tekla-structural-designer/2025/ref_transversereinforcementcolumnsseismicaci318) · [S] [STRUCTURE magazine, confinement of special moment frame columns](https://www.structuremag.org/article/confinement-of-special-reinforced-concrete-moment-frame-columns/) · [N] [NIST GCR 16-917-40](https://nvlpubs.nist.gov/nistpubs/gcr/2016/NIST.GCR.16-917-40.pdf) · [U] [tinjauan pustaka UM Surabaya, mengutip SNI 2847 pasal 18.4.2](https://repository.um-surabaya.ac.id/id/eprint/15837/3/Bab%20II_Rery%20Aprillio%20Feizal%20Berliansyah_20181333042.pdf) · [P] [StructurePoint, pile cap ACI 318-14](https://structurepoint.org:443/publication/pdf/Pile-Supported-Foundation-(Pile-Cap)-Analysis-Design-ACI318-14.pdf) · [C] [California Building Code 1810.3.9.4.2](https://gocodebook.com/us/california/california-building-code/concrete/seismic-design-and-reinforcement)
 
 ## Penyederhanaan yang perlu diketahui
+- Kelangsingan: pelat tidak dianggap menahan putaran kolom, jadi kolom tanpa balok di satu arah dihitung menerus sampai bertemu balok. Dinding bata juga tidak dianggap menahan. Hasilnya cenderung lebih hati-hati daripada kenyataan.
 - Cap satu tiang tidak menahan momen: kaki kolomnya dihitung sendi, momennya masuk ke sloof. Hasilnya bisa beda dari hitungan jepit sebelumnya.
 - Pons pile cap belum memasukkan momen kolom tak seimbang sebagai tegangan tambahan; momennya masuk lewat reaksi tiang. Hal yang sama berlaku untuk telapak lewat tekanan tanah maksimum yang dianggap rata.
 - Gaya lateral ditahan tiang sepenuhnya, tanpa bantuan tanah di samping cap dan sloof.

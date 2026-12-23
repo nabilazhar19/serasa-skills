@@ -30,7 +30,7 @@ Tiga lapisan disiplin, masing-masing punya tombol nyala-mati, geser opacity 10â€
 
 ## MEP
 - Pipa ditebalkan: silinder sepanjang sumbu tiap ruas dengan warna sistem, digambar di atas lapisan lain yang transparan, supaya jalur terbaca dari jauh.
-- Warna sistem: air bersih `#2a8cf0`, air panas `#e5484d`, air bekas `#8e9aa6`, air kotor `#8a5a2b`, air hujan `#2fb7a6`, vent `#6aa84f`, luapan `#58b0c9`, kabel stopkontak `#f08c00`, kabel lampu `#e0a800`, titik listrik `#d9480f`.
+- Warna sistem: air bersih `#2a8cf0`, air panas `#e5484d`, air bekas `#8e9aa6`, air kotor `#8a5a2b`, air hujan `#2fb7a6`, vent `#6aa84f`, luapan `#58b0c9`, kabel stopkontak `#f08c00`, kabel lampu `#e0a800`, kabel tanpa rincian (`kabel`) `#e8b500`, titik listrik `#d9480f`.
 
 ### Standar memodel MEP di SketchUp
 | Sistem | Tag | `serasa.sys` |
@@ -44,6 +44,7 @@ Tiga lapisan disiplin, masing-masing punya tombol nyala-mati, geser opacity 10â€
 | Luapan | `MEP-LP` | `luapan` |
 | Kabel stopkontak | `MEP-LS` | `kabel-stop` |
 | Kabel lampu | `MEP-LL` | `kabel-lampu` |
+| Kabel, belum dibedakan | | `kabel` |
 | Titik listrik (lampu, saklar, stopkontak, MCB) | `MEP-LT` | `titik` |
 
 - Satu ruas lurus = satu grup, dengan atribut `serasa`: `kode` (`AB-01`), `sys`, `D` (diameter luar, cm), `bahan` (`PVC AW`), `L` (m, diisi sync), `tegak` (true/false).

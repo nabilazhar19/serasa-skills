@@ -25,3 +25,14 @@ H=R.selesai({simpul:[[0,0,0],[2,1,3],[4,0,0],[2,5,0]],batang:[{a:0,b:1,s:'T',l:3
  // kolom K1 tanpa aksial, lentur sumbu kuat: hasil harus di antara balok tulangan tunggal dan ganda
  const pm=R.kapKolomG(150,300,[[56.5,2*Math.PI*169/4],[150,2*Math.PI*169/4],[243.5,2*Math.PI*169/4]],S.bahan,0);console.log('kolom K1 φMn P=0',pm.phiMn.toFixed(2),'φPmax',pm.Pmax.toFixed(0));
  const C=R.cekGedung(S,H);ok('cek gedung semua batang',C.length,3);ok('pelat panel',R.cekPelat(S,H).length,1)}
+// kelangsingan: k nomogram, contoh StructurePoint ACI 318-14 (ψ 11 dan 1,0 → k 1,9), jepit-jepit 1, jepit-bebas 2
+ok('k ψ 11 dan 1',R.kGoyang(11,1),1.9,.02);ok('k jepit-jepit',R.kGoyang(1e-6,1e-6),1,1e-3);ok('k jepit-bebas',R.kGoyang(1e-6,1e6),2,1e-3);
+// kolom 15/45 dua ruas (2,7 + 2,7 m), balok 15/30 cuma searah x: arah tipis harus dihitung 5,4 m menerus, arah tebal per lantai
+{const PN={K:{b:.15,h:.45,Iy:.7*.15*.45**3/12,Iz:.7*.45*.15**3/12},B:{b:.15,h:.3,Iy:.35*.15*.3**3/12}},X=[[0,0,0],[0,0,2.7],[0,0,5.4],[4,0,0],[4,0,2.7],[4,0,5.4]],M={simpul:X,batang:[[0,1,'K','kolom'],[1,2,'K','kolom'],[3,4,'K','kolom'],[4,5,'K','kolom'],[1,4,'B','balok'],[2,5,'B','balok']].map(([a,b,s,g])=>({a,b,s,g})),tumpuan:[[0,'jepit'],[3,'jepit']]};
+ const L=i=>{const m=M.batang[i],a=X[m.a],b=X[m.b];return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])},P=200,G=()=>({P,ujung:[[1,1],[1,1]],tengah:[1,1],lateral:true}),l=R.langsing(M,PN,L,25,G),[x,y]=l.data.get(0);
+ ok('lu arah tebal',x.lu,2.4);ok('lu arah tipis menerus',y.lu,5.4);ok('arah tipis tanpa penahan',+y.bebas,1);
+ // Pc = π²·0,4·Ec·Ig/(k·lu)², dihitung terpisah; dua kolom kembar jadi ΣP/ΣPc = P/Pc
+ const Pc=Math.PI**2*.4*4700*Math.sqrt(25)*1e3*.45*.15**3/12/(y.k*5.4)**2;ok('Pc arah tipis',y.Pc(y.k,0),Pc);
+ const l2=R.langsing(M,PN,L,25,()=>({...G(),P:20})),Pn=Math.PI**2*.4*23500e3*.45*.15**3/12/1.6/5.4**2;ok('pembesaran arah tipis',l2.faktor(0,1,0).d,1/(1-20/(.75*Pc))/(1-20/(.75*Pn)),1e-6);
+ ok('beban di atas Pc = tertekuk',l.faktor(0,1,0).d,99);
+ const g=R.langsing(M,{...PN,K:{b:.6,h:.6,Iy:.7*.6**4/12,Iz:.7*.6**4/12},B:{...PN.B,Iy:.02}},L,25,G);ok('kolom gemuk dengan balok kaku tidak dibesarkan',g.faktor(0,0,0).d,1)}

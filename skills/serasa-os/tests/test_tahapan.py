@@ -71,6 +71,19 @@ class Alur(unittest.TestCase):
     def test_bentrok_tanpa_mep_atau_terpotong(s):
         for c, kata in ((dict(diperiksa=dict(STR=4, ARS=1), pasangan=3, dicek=3), "MEP"), (dict(diperiksa=dict(STR=4, ARS=1, MEP=8), pasangan=900, dicek=400), "400 dari 900"), (None, "plugin terbaru")):
             s.model(str_=True, mep=True, bentrok_cakupan=c); r, k = T.a_bentrok(T.Data(s.d)); s.assertFalse(r); s.assertIn(kata, k)
+    # --- salah baca yang ketahuan di data Andara, 23 Des 2026
+    def mep(s, *E): s.w("model_elements.json", dict(elements=[el(f"M-{i}", e.pop("tipe", "PB"), "MEP", **e) for i, e in enumerate(E)])); return T.Data(s.d)
+    def test_kabel_umum_dianggap_ada(s):
+        pipa = [dict(sys=x) for x in SIS if not x.startswith("kabel-")]
+        r, k = T.a_sistem(s.mep(*pipa, dict(sys="kabel"))); s.assertTrue(r, k)
+        r, k = T.a_sistem(s.mep(*pipa)); s.assertFalse(r); s.assertIn("kabel", k.lower())
+    def test_alat_bukan_pipa(s):
+        alat = [dict(sys="air-bersih", tipe="TO1"), dict(sys="air-kotor", tipe="BK1"), dict(sys="air-bersih", nama="Filter air")]
+        r, k = T.a_diameter(s.mep(dict(sys="air-bersih", D=20), *[dict(x) for x in alat])); s.assertTrue(r, k); s.assertIn("3 alat", k)
+        r, k = T.a_diameter(s.mep(dict(sys="air-bersih", D=20), dict(sys="air-kotor"), *[dict(x) for x in alat])); s.assertFalse(r); s.assertIn("1 dari 2", k); s.assertIn("M-1", k)
+    def test_rab_dari_rab_json(s):
+        s.assertIsNone(T.a_rab(T.Data(s.d))[0]); s.w("rab.json", dict(total=1e9, baris=[dict(t=1)] * 3, tunggu=[dict()] * 2)); r, k = T.a_rab(T.Data(s.d)); s.assertIs(r, False); s.assertIn("2 belum ada harga", k)
+        s.w("rab.json", dict(total=1e9, baris=[dict(t=1)] * 3, tunggu=[])); s.assertTrue(T.a_rab(T.Data(s.d))[0])
     def test_env_opsional(s):
         s.model(); s.j("--mulai", "denah,skp"); o = s.isi(1, kecuali=("1.13",)); s.assertIn("Tahap 2", o); s.assertIn("Opsional, tawarkan sekali: [1.13]", o); s.assertTrue(T.nilai(s.d)[2][0]["lulus"]); n = T.papan_ringkas(T.papan(s.d))["per"][0]; s.assertEqual(n[0], n[1])
         s.j("--tidak-perlu", "1.13", "--oleh", "AI", "--bukti", "x", ok=False); s.j("--tunda", "1.13", "--oleh", "Rani", "--bukti", "x", ok=False); s.assertNotIn("Opsional", s.j("--tidak-perlu", "1.13", "--oleh", "Rani", "--bukti", "nggak dipakai"))

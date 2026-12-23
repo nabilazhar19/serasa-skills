@@ -3,7 +3,7 @@
 const DIS=c=>['pondasi','sloof','kolom','ring','latei','tiang','balok','rangka','plat','dak','tangga','urugan','bore'].includes(c)?'str':['plumbing','listrik','mep','ac','hydrant'].includes(c)?'mep':'ars';
 const LAPN={str:'Struktur',ars:'Arsitektur',mep:'MEP'};
 /* Sistem MEP: nama dan warna standar. Kunci = atribut sys di elemen (tag MEP-AB, MEP-AK, ... di SketchUp). */
-const SYS={'air-bersih':['Air bersih','#2a8cf0'],'air-panas':['Air panas','#e5484d'],'air-bekas':['Air bekas','#8e9aa6'],'air-kotor':['Air kotor','#8a5a2b'],'air-hujan':['Air hujan','#2fb7a6'],vent:['Vent','#6aa84f'],luapan:['Luapan','#58b0c9'],'kabel-stop':['Kabel stopkontak','#f08c00'],'kabel-lampu':['Kabel lampu','#e0a800'],titik:['Titik listrik','#d9480f']};
+const SYS={'air-bersih':['Air bersih','#2a8cf0'],'air-panas':['Air panas','#e5484d'],'air-bekas':['Air bekas','#8e9aa6'],'air-kotor':['Air kotor','#8a5a2b'],'air-hujan':['Air hujan','#2fb7a6'],vent:['Vent','#6aa84f'],luapan:['Luapan','#58b0c9'],'kabel-stop':['Kabel stopkontak','#f08c00'],'kabel-lampu':['Kabel lampu','#e0a800'],kabel:['Kabel listrik','#e8b500'],titik:['Titik listrik','#d9480f']};
 /* Tekstur dari tipe. Di v0 dibaca dari kolom tekstur di Katalog Tipe (pola, ukuran, nat, warna). */
 const TX=e=>{const n=(e.n||'')+' '+(e.t||'');if(!/keramik|granit|homogen|\bKR\d|\bAT\d/i.test(n))return null;const m=n.match(/(\d{2,3})\s*[x×]\s*(\d{2,3})/i),k=(e.t||'').match(/KR(\d{2,3})/i);let w=60,h=60;if(m){w=+m[1];h=+m[2]}else if(k)w=h=+k[1];const sub=/subway/i.test(n);if(sub&&w<h)[w,h]=[h,w];const lt=/^F-/.test(e.t||'')||e.c==='lantai';return{k:[w,h,sub?1:0,lt?1:0].join('_'),w,h,nat:3,pola:sub?'subway':'grid',warna:lt?'#e8e4dc':'#f6f5f1',natW:lt?'#a9a296':'#c9c3b9'}};
 const Lap={S:null,

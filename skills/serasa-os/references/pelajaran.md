@@ -26,6 +26,15 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Posisi objek di dalam grup bersarang sempat salah terbaca, sehingga satu pipa yang menembus kolom lolos dari cek bentrok. Hitung posisi dengan transformasi semua induknya.
 - `clash_check` di plugin bawaannya cuma memeriksa `STR|ARS`. Isi `"clash_disiplin": "STR|ARS|MEP"` di bagian `qa` pada `serasa.json` supaya MEP ikut. Cek irisannya berhenti di 400 pasangan pertama (`qa.clash_maks`), jadi hasil 0 di model besar belum tentu bersih. Laporan QA sekarang menulis `bentrok_cakupan`: disiplin yang diperiksa, elemen yang bukan solid, dan jumlah pasangan yang sempat dicek.
 
+## Struktur
+- Kolom tipis bisa gagal karena melengkung walaupun hitungan tekan dan lentur biasanya lolos. Andara (23 Des 2026): rencana versi 2 dihitung tanpa kelangsingan, padahal K4-L000-F4 (15/45, tinggi 5,4 m) tidak punya balok yang menahan arah tipisnya. Sekarang tab Struktur dan `tulangan.cjs` memakai hitungan yang sama (`Rangka.langsing`).
+- Panjang tekuk dibaca per arah dari balok yang benar-benar menahan arah itu, bukan dari tinggi satu lantai.
+- Hasil struktur yang dihitung sebelum 23 Des 2026 harus dihitung ulang sebelum dipakai.
+
+## Checklist tahap
+- Pengecekan otomatis harus dicoba di proyek sungguhan. Di Andara tiga butir salah baca: kabel memakai sys `kabel`, tangki dan bak kontrol dikira pipa, dan RAB tersimpan di `rab.json`.
+- Kalau butir otomatis bilang "belum ada" padahal orang tahu barangnya ada, periksa cara bacanya dulu sebelum minta PA mengisi ulang.
+
 ## RAB
 - Elemen tanpa kode tidak ikut dihitung, jadi RAB kelihatan lebih murah (uji: sepertiga tanpa kode, RAB turun 20%). Sync sekarang berhenti dengan `AWAS`.
 - Baris RAB yang diketik manual tidak ikut berubah saat model berubah. Sync menyebut barisnya.

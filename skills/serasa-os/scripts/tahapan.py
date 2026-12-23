@@ -113,7 +113,7 @@ def disiplin(e):
 class Data:
     def __init__(s, d):
         s.p = rd(d, "project.json") or {}; me = rd(d, "model_elements.json") or {}; s.E = me.get("elements") or s.p.get("elemen") or []
-        s.qa = s.p.get("qa") or {}; s.st = rd(d, "struktur.json"); s.tl = rd(d, "tulangan.json"); s.ve = rd(d, "viewport/elemen.json") or []
+        s.qa = s.p.get("qa") or {}; s.rab = rd(d, "rab.json") or {}; s.st = rd(d, "struktur.json"); s.tl = rd(d, "tulangan.json"); s.ve = rd(d, "viewport/elemen.json") or []
         s.dasar = rd(d, "struktur_ded.json") or rd(d, "struktur_desain.json")
         s.per = {k: [e for e in s.E if disiplin(e) == k] for k in ("ARS", "STR", "MEP")}
         f = lambda e: [e.get("kode"), e.get("tipe"), [round(v) for v in e.get("bbox") or []], round(e.get("vol") or 0, 3), e.get("sys"), e.get("D")]
@@ -173,14 +173,23 @@ def a_bawah(D):
 def a_sistem(D):
     m = D.per["MEP"]
     if not m: return None, "belum ada elemen MEP"
-    k = [n for s, n in SISTEM.items() if not any(str(e.get("sys")) == s for e in m)]
+    ada = {str(e.get("sys")) for e in m}; umum = "kabel" in ada   # sys "kabel" = kabel yang belum dibedakan stopkontak atau lampu
+    k = [n for s, n in SISTEM.items() if s not in ada and not (umum and s.startswith("kabel-"))]
     return not k, "belum ada: " + ", ".join(k) if k else "lengkap"
 
 
+# alat yang ikut sistem air tapi bukan ruas pipa: dikenali dari kode tipe atau namanya, bukan ditebak dari bentuk
+ALAT_KODE, ALAT_NAMA = re.compile(r"^(BK|ST|TO|PJ|SR|SU)-?\d", re.I), re.compile(r"tangki|toren|tandon|septi[ck]|bak[ _-]?kontrol|filter|pompa|\bpump|resapan|biopori|roof ?drain|floor ?drain|water ?heater|grease ?trap", re.I)
+
+
+def alat(e): return not e.get("D") and bool(ALAT_KODE.match(str(e.get("tipe") or "")) or any(ALAT_NAMA.search(str(e.get(k) or "")) for k in ("tipe", "nama", "kode", "tag")))
+
+
 def a_diameter(D):
-    p = [e for e in D.per["MEP"] if str(e.get("sys") or "").startswith(("air", "vent", "luapan"))]
+    p = [e for e in D.per["MEP"] if str(e.get("sys") or "").startswith(("air", "vent", "luapan")) and e.get("sys") != "titik-air"]; a = [e for e in p if alat(e)]; p = [e for e in p if not alat(e)]
     if not p: return None, "belum ada pipa"
-    n = sum(not e.get("D") for e in p); return not n, f"{n} dari {len(p)} ruas tanpa diameter"
+    k = [str(e.get("kode") or e.get("nama") or "tanpa kode") for e in p if not e.get("D")]
+    return not k, f"{len(k)} dari {len(p)} ruas tanpa diameter" + (": " + ", ".join(k[:8]) if k else "") + (f"; {len(a)} alat bukan pipa, tidak dihitung" if a else "")
 
 
 def a_bentrok(D):
@@ -200,7 +209,11 @@ def a_katalog(D):
 
 def a_rab(D):
     r = D.p.get("rab") or {}
-    if not r.get("total"): return None, "RAB belum ada"
+    if not r.get("total"):                      # RAB yang disusun lewat Sheet tersimpan di rab.json, bukan di project.json
+        if not D.rab.get("total"): return None, "RAB belum ada"
+        b, t = D.rab.get("baris") or [], len(D.rab.get("tunggu") or []); a = sum(bool(x.get("asumsi")) or x.get("st") == "taksir" for x in b)
+        if not b: return False, "rab.json tidak punya baris"
+        return not t and not a, f"{len(b)} baris di rab.json, {t} belum ada harga, {a} volume taksiran. Cakupan per tipe belum bisa dicek dari rab.json"
     i = [x for b in r.get("bab") or [] for x in b.get("items") or []]; a, k = sum(bool(x.get("asumsi")) for x in i), D.p.get("tipe_tanpa_rab") or []
     return not a and not k, f"{a} baris asumsi, {len(k)} tipe tanpa baris RAB"
 
