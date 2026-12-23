@@ -3,12 +3,17 @@
  *
  * klien.serasa.cloud/<slug>-<token>          halaman klien (analisis lingkungan) satu proyek
  * klien.serasa.cloud/<slug>-<token>/data/... berkas rilis env proyek itu, dibaca dari R2
+ * klien.serasa.cloud/_terbit/...              kiriman rilis dari komputer kantor (token terbit)
+ * klien.serasa.cloud/_kerja/<proyek>/...      AI membaca catatan dan menandai sudah dikerjakan (token terbit)
  * os.serasa.cloud/api/...                    API tim (wajib lolos Cloudflare Access)
  * os.serasa.cloud/...                        aplikasi tim (aset statis), juga wajib lolos Access
  *
  * Link klien: token acak 16 huruf/angka. Token salah, dicabut, atau kedaluwarsa dijawab sama persis
  * (404 "Link tidak aktif"), supaya tidak membocorkan proyek mana yang ada.
  */
+
+import { type Elemen, beda } from "./beda.ts";
+import { layaniBersama } from "./bersama.ts";
 
 type Identitas = { akun: string; jenis: "orang" | "mesin" };
 
@@ -359,9 +364,29 @@ const layaniKlien = async (
 		dalam.pathname = "/api/terbit/" + bagian.slice(1).join("/");
 		return layaniApi(req, env, mesin, dalam);
 	}
+	// Catatan dan log untuk AI. Cuma data bersama: link, token, dan rilis tidak bisa disentuh dari sini.
+	if (bagian[0] === "_kerja") {
+		const mesin = await periksaToken(req, env);
+		if (!mesin) return json({ galat: "token terbit tidak cocok" }, 403);
+		if (bagian.length === 1) {
+			const r = await env.DB.prepare(
+				`SELECT p.slug id, p.kode, p.nama, (SELECT count(*) FROM catatan c WHERE c.proyek_id = p.id AND c.status = 'baru') catatan_baru,
+				 (SELECT count(*) FROM catatan c WHERE c.proyek_id = p.id AND c.status = 'masuk') catatan_lapangan FROM proyek p ORDER BY p.nama`,
+			).all();
+			return json(r.results);
+		}
+		return layaniBersama(
+			req,
+			env,
+			{ jenis: "mesin", akun: mesin.akun },
+			bagian[1],
+			bagian.slice(2),
+		);
+	}
 	// PIN dikirim lewat POST dari halaman PIN; selain itu host ini cuma melayani baca.
 	const kirimPin = req.method === "POST" && bagian.length === 2 && bagian[1] === "_pin";
-	if (!kirimPin && req.method !== "GET" && req.method !== "HEAD")
+	const kirimBersama = req.method === "POST" && bagian[1] === "api" && bagian[2] === "bersama";
+	if (!kirimPin && !kirimBersama && req.method !== "GET" && req.method !== "HEAD")
 		return new Response("Metode tidak didukung", { status: 405, headers: AMAN_KLIEN });
 	if (bagian.length === 0)
 		return halaman(
@@ -417,7 +442,8 @@ const layaniKlien = async (
 			.run();
 		return halamanPin(t, n >= 10 ? "kunci" : "salah");
 	}
-	if (!lolos) return halamanPin(t, "");
+	if (!lolos)
+		return bagian[1] === "api" ? json({ galat: "PIN belum diisi" }, 401) : halamanPin(t, "");
 
 	// Peran klien: halaman analisis lingkungan seperti semula, dari rilis modul env.
 	if (peran === "klien") {
@@ -452,6 +478,17 @@ const layaniKlien = async (
 		if (!url.pathname.endsWith("/")) return Response.redirect(`${url.origin}${awal}/`, 302);
 		return halamanViewport(env, url);
 	}
+	if (bagian[1] === "api") {
+		if (bagian[2] !== "bersama" || bagian[3] !== t.slug)
+			return json({ galat: "tidak ditemukan" }, 404);
+		return layaniBersama(
+			req,
+			env,
+			{ jenis: "lapangan", akun: `link:${t.token.slice(0, 6)}`, tautan: t.token },
+			t.proyek_id,
+			bagian.slice(4),
+		);
+	}
 	if (bagian[1] !== "data") return tidakAktif();
 	const sisa = bagian.slice(2);
 	if (sisa.length === 1 && sisa[0] === "proyek.json")
@@ -472,9 +509,63 @@ const ambilJson = async <T>(req: Request): Promise<T | null> => {
 	}
 };
 
+// Isi log perubahan dari beda dua rilis. Gagal di sini tidak membatalkan terbitan: modelnya sudah tampil.
+const catatPerubahan = async (
+	env: Env,
+	proyek: string,
+	dulu: string | null,
+	kini: string,
+	berkas: string[],
+	akun: string,
+	alasan?: string,
+): Promise<number | null> => {
+	try {
+		const baca = async (rilis: string, nama: string): Promise<Elemen[] | null> => {
+			const o = await env.BERKAS.get(`proyek/${proyek}/rilis/${rilis}/${nama}`);
+			const d = o ? await o.json<unknown>() : null;
+			return Array.isArray(d) ? (d as Elemen[]) : null;
+		};
+		let n = 0;
+		for (const nama of berkas) {
+			const g = /^elemen-([A-Za-z0-9_-]+)\.json$/.exec(nama)?.[1];
+			if (!g) continue;
+			const baru = await baca(kini, nama);
+			if (!baru) continue;
+			const U = beda(dulu ? await baca(dulu, nama) : null, baru);
+			if (!U.length) continue;
+			await env.DB.batch(
+				U.map((u) =>
+					env.DB.prepare(
+						"INSERT INTO perubahan (proyek_id, rilis, gedung, jenis, tahap, judul, alasan, elemen, titik, wajib, oleh) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+					).bind(
+						proyek,
+						kini,
+						g,
+						u.jenis,
+						u.tahap,
+						u.judul,
+						(typeof alasan === "string" ? alasan.trim().slice(0, 500) : "") || null,
+						JSON.stringify(u.elemen),
+						u.titik ? JSON.stringify(u.titik) : null,
+						u.wajib ? 1 : 0,
+						akun,
+					),
+				),
+			);
+			n += U.length;
+		}
+		return n;
+	} catch (e) {
+		console.error("log perubahan gagal", proyek, kini, e instanceof Error ? e.message : String(e));
+		return null;
+	}
+};
+
 const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Promise<Response> => {
 	const b = url.pathname.split("/").filter(Boolean).slice(1); // tanpa "api"
 	const m = req.method;
+
+	if (b[0] === "bersama" && b.length >= 2) return layaniBersama(req, env, siapa, b[1], b.slice(2));
 
 	if (m === "GET" && b[0] === "saya") return json({ akun: siapa.akun, jenis: siapa.jenis });
 
@@ -618,6 +709,7 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 				nama?: string;
 				kode?: string;
 				label?: string;
+				alasan?: string;
 				berkas?: string[];
 				cfg?: unknown;
 				ringkas?: unknown;
@@ -636,6 +728,7 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 				else ukuran += h.size;
 			}
 			if (kurang.length) return json({ galat: "berkas belum terunggah", kurang }, 409);
+			const sebelum = modul === "viewport" ? await rilisAktif(env, proyek, modul) : null;
 			await env.DB.batch([
 				env.DB.prepare(
 					"INSERT INTO proyek (id, kode, nama, slug) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET nama = excluded.nama, kode = COALESCE(excluded.kode, proyek.kode), diubah = datetime('now')",
@@ -663,6 +756,18 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 					siapa.akun,
 				),
 			]);
+			const perubahan =
+				modul === "viewport"
+					? await catatPerubahan(
+							env,
+							proyek,
+							sebelum?.id ?? null,
+							rilis,
+							isi.berkas,
+							siapa.akun,
+							isi.alasan,
+						)
+					: 0;
 			// simpan hanya RILIS_DISIMPAN rilis terakhir per proyek+modul; yang lebih lama dihapus dari R2
 			const lama = await env.DB.prepare(
 				"SELECT id FROM rilis WHERE proyek_id = ? AND modul = ? AND dihapus = 0 ORDER BY dibuat DESC, rowid DESC LIMIT -1 OFFSET ?",
@@ -688,7 +793,7 @@ const layaniApi = async (req: Request, env: Env, siapa: Identitas, url: URL): Pr
 				berkas: isi.berkas.length,
 				dibersihkan: lama.results.length,
 			});
-			return json({ ok: true, rilis, ukuran, dibersihkan: lama.results.length });
+			return json({ ok: true, rilis, ukuran, perubahan, dibersihkan: lama.results.length });
 		}
 	}
 	return json({ galat: "tidak ditemukan" }, 404);
@@ -703,6 +808,7 @@ const daftarProyek = async (
 ): Promise<Response> => {
 	const r = await env.DB.prepare(
 		`SELECT p.id, p.kode, p.nama, p.slug, p.cfg, p.ringkas, p.dibuat, p.diubah,
+		        COALESCE(p.foto_pilihan, p.foto_otomatis) foto,
 		        (SELECT group_concat(modul) FROM rilis WHERE proyek_id = p.id AND aktif = 1 AND dihapus = 0) modul
 		 FROM proyek p ${opsi.slug ? "WHERE p.slug = ?1" : ""} ORDER BY p.nama`,
 	)
@@ -716,6 +822,7 @@ const daftarProyek = async (
 			ringkas: string | null;
 			dibuat: string;
 			diubah: string | null;
+			foto: string | null;
 			modul: string | null;
 		}>();
 	const tanpa = opsi.peran === "lapangan" || opsi.peran === "klien";
@@ -743,6 +850,8 @@ const daftarProyek = async (
 			kode: p.kode,
 			diubah: (p.diubah ?? p.dibuat).slice(0, 10),
 			buka: mod.includes("viewport"),
+			// nama berkasnya ikut di alamat supaya gambar baru langsung kelihatan, bukan yang tersimpan di browser
+			...(p.foto ? { foto: `api/bersama/${p.slug}/gambar?v=${p.foto.slice(6, 14)}` } : {}),
 			cfg: urai(p.cfg),
 			siap: {
 				...(tanpa ? {} : { rab: KOSONG }),

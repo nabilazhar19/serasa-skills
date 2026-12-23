@@ -3,6 +3,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import skema from "../migrations/0001_awal.sql?raw";
 import skema2 from "../migrations/0002_viewport.sql?raw";
 import skema3 from "../migrations/0003_peran.sql?raw";
+import skema4 from "../migrations/0004_bersama.sql?raw";
+import { type Elemen, beda } from "../src/beda.ts";
+import { tutupHarga } from "../src/bersama.ts";
 import worker, { buatSlug, buatToken } from "../src/index.ts";
 
 const AUD = "aud-uji-serasa";
@@ -66,7 +69,7 @@ const tanya = async (
 };
 
 beforeAll(async () => {
-	for (const q of [skema, skema2, skema3]
+	for (const q of [skema, skema2, skema3, skema4]
 		.join(";\n")
 		.replace(/--[^\n]*/g, "")
 		.split(";")
@@ -705,5 +708,279 @@ describe("link lapangan dan klien, tanpa login", () => {
 			).toBe(200);
 		expect((await minta(`${lap}/`)).status).toBe(404);
 		expect((await minta(kl)).status).toBe(404);
+	});
+});
+
+describe("beda dua rilis jadi log perubahan", () => {
+	const kolom = (k: string, x: number, t = "K-3535"): Elemen => ({
+		k,
+		n: k,
+		t,
+		c: "kolom",
+		b: [x, 0, 0, x + 35, 35, 300],
+	});
+	it("rilis pertama jadi satu baris, bukan ratusan", () => {
+		const u = beda(null, [kolom("K-1", 0), kolom("K-2", 400)]);
+		expect(u).toHaveLength(1);
+		expect(u[0]).toMatchObject({ jenis: "awal", wajib: false });
+	});
+	it("digeser, diganti, ditambah, dan dihapus terpisah; yang sama tidak tercatat", () => {
+		const u = beda(
+			[kolom("K-1", 0), kolom("K-2", 400), kolom("K-3", 800), kolom("K-4", 1200)],
+			[kolom("K-1", 0), kolom("K-2", 430), kolom("K-3", 800, "K-4040"), kolom("K-5", 1600)],
+		);
+		const o = Object.fromEntries(u.map((x) => [x.jenis, x]));
+		expect(Object.keys(o).sort()).toEqual(["ganti", "geser", "hapus", "tambah"]);
+		expect(o.geser.elemen).toEqual([{ k: "K-2", n: "K-2", kini: "geser 30 cm" }]);
+		expect(o.ganti.elemen[0]).toMatchObject({ dulu: "K-3535, 35 × 35 × 300 cm" });
+		expect(o.geser).toMatchObject({ tahap: 2, wajib: true, judul: "1 kolom digeser" });
+		expect(o.geser.titik).toEqual([448, 18, 150]);
+	});
+	it("ganti kode saja, geser di bawah setengah cm, dan urutan elemen bukan perubahan", () => {
+		expect(
+			beda([kolom("K-1", 0), kolom("K-2", 400)], [kolom("KX", 400), kolom("K-1", 0.4)]),
+		).toEqual([]);
+	});
+	it("kode ganda tetap berpasangan", () => {
+		expect(
+			beda([kolom("K-1", 0), kolom("K-1", 400)], [kolom("K-1", 400), kolom("K-1", 0)]),
+		).toEqual([]);
+	});
+});
+
+describe("catatan, log, dan gambar bersama", () => {
+	const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+	let orang = "";
+	let token = "";
+	let lap = "";
+	let lapLain = "";
+	const api = async (
+		alamat: string,
+		cara: string,
+		badan?: unknown,
+		kepala: Record<string, string> = {},
+	): Promise<{ status: number; isi: any }> => {
+		const r = await tanya(alamat, {
+			method: cara,
+			headers: kepala,
+			body:
+				badan === undefined
+					? undefined
+					: badan instanceof Uint8Array
+						? badan
+						: JSON.stringify(badan),
+		});
+		const t = await r.text();
+		let isi: unknown = t;
+		try {
+			isi = JSON.parse(t);
+		} catch {
+			/* gambar */
+		}
+		return { status: r.status, isi };
+	};
+	const tim = (jalan: string, cara = "GET", badan?: unknown, k = {}) =>
+		api(`${OS}/api/bersama/rumah-bersama${jalan}`, cara, badan, {
+			"cf-access-jwt-assertion": orang,
+			...k,
+		});
+	const ai = (jalan: string, cara = "GET", badan?: unknown) =>
+		api(`${KLIEN}/_kerja/rumah-bersama${jalan}`, cara, badan, { authorization: `Bearer ${token}` });
+	const lpg = (jalan: string, cara = "GET", badan?: unknown, link = lap) =>
+		api(`${link}/api/bersama/rumah-bersama${jalan}`, cara, badan);
+	const terbit = async (rilis: string, E: unknown[], alasan?: string) => {
+		const a = `${KLIEN}/_terbit/rb01/viewport/${rilis}`;
+		const h = { authorization: `Bearer ${token}` };
+		await api(`${a}/elemen-rumah.json`, "PUT", E, h);
+		return api(
+			`${a}/selesai`,
+			"POST",
+			{ nama: "Rumah Bersama", berkas: ["elemen-rumah.json"], alasan },
+			h,
+		);
+	};
+	const kolom = (x: number) => ({
+		k: "K-1",
+		n: "Kolom 1",
+		t: "K",
+		c: "kolom",
+		b: [x, 0, 0, x + 35, 35, 300],
+	});
+
+	beforeAll(async () => {
+		orang = await jwt({ email: "tim@serasa.id" });
+		const j = { "cf-access-jwt-assertion": orang };
+		token = (await api(`${OS}/api/token`, "POST", { nama: "kerja" }, j)).isi.token;
+		expect((await terbit("r-1000001", [kolom(0)])).isi.perubahan).toBe(1);
+		await api(`${KLIEN}/_terbit/rl02/viewport/r-1000009/elemen-rumah.json`, "PUT", [kolom(0)], {
+			authorization: `Bearer ${token}`,
+		});
+		await api(
+			`${KLIEN}/_terbit/rl02/viewport/r-1000009/selesai`,
+			"POST",
+			{ nama: "Rumah Lain", berkas: ["elemen-rumah.json"] },
+			{ authorization: `Bearer ${token}` },
+		);
+		const link = async (p: string) =>
+			(await api(`${OS}/api/proyek/${p}/tautan`, "POST", { peran: "lapangan" }, j)).isi.url;
+		lap = await link("rb01");
+		lapLain = await link("rl02");
+	});
+
+	it("tanpa login atau token ditolak", async () => {
+		expect((await api(`${OS}/api/bersama/rumah-bersama`, "GET")).status).toBe(403);
+		expect((await api(`${KLIEN}/_kerja/rumah-bersama`, "GET")).status).toBe(403);
+	});
+	it("catatan kantor: AI menandai dikerjakan, orang yang menutup", async () => {
+		const { isi } = await tim("/catatan", "POST", {
+			isi: "Geser pintu 10 cm",
+			penulis: "Rani",
+			elemen: "P-01",
+			titik: [10, 20.04, 30],
+		});
+		expect((await ai("")).isi.catatan[0]).toMatchObject({
+			elemen: "P-01",
+			titik: [10, 20, 30],
+			status: "baru",
+		});
+		expect((await ai(`/catatan/${isi.id}`, "POST", { status: "tutup", hasil: "x" })).status).toBe(
+			403,
+		);
+		expect((await ai(`/catatan/${isi.id}`, "POST", { status: "ai" })).status).toBe(400);
+		expect(
+			(await ai(`/catatan/${isi.id}`, "POST", { status: "ai", hasil: "Digeser 10 cm" })).status,
+		).toBe(200);
+		expect(
+			(await tim(`/catatan/${isi.id}`, "POST", { status: "tutup", nama: "Rani" })).status,
+		).toBe(200);
+		expect((await tim("")).isi.catatan[0]).toMatchObject({
+			status: "tutup",
+			penutup: "Rani",
+			hasil: "Digeser 10 cm",
+		});
+		expect((await ai(`/catatan/${isi.id}`, "POST", { status: "ai", hasil: "lagi" })).status).toBe(
+			409,
+		);
+	});
+	it("catatan lapangan disaring PA dulu sebelum bisa dikerjakan AI", async () => {
+		const { isi, status } = await lpg("/catatan", "POST", {
+			isi: "Kolom mentok pipa",
+			penulis: "Pak Budi",
+		});
+		expect(status).toBe(201);
+		expect((await ai(`/catatan/${isi.id}`, "POST", { status: "ai", hasil: "x" })).status).toBe(409);
+		expect(
+			(await lpg(`/catatan/${isi.id}`, "POST", { status: "tutup", nama: "Pak Budi" })).status,
+		).toBe(403);
+		await tim(`/catatan/${isi.id}`, "POST", { status: "baru", nama: "Rani" });
+		expect(
+			(
+				await ai(`/catatan/${isi.id}`, "POST", {
+					status: "ai",
+					hasil: "Pipa dipindah, tambah Rp 1.500.000",
+				})
+			).status,
+		).toBe(200);
+		const x = (await lpg("")).isi;
+		expect(x.catatan).toHaveLength(1);
+		expect(x.catatan[0].hasil).toBe("Pipa dipindah, tambah (harga tidak ditampilkan)");
+		expect(x.gambar).toBeUndefined();
+	});
+	it("link proyek lain tidak bisa baca atau tulis", async () => {
+		expect((await lpg("", "GET", undefined, lapLain)).status).toBe(404);
+		expect((await lpg("/catatan", "POST", { isi: "a", penulis: "b" }, lapLain)).status).toBe(404);
+	});
+	it("terbitan baru mengisi log; lapangan baru melihatnya sesudah disahkan orang", async () => {
+		expect((await terbit("r-1000002", [kolom(30)], "Minta klien")).isi.perubahan).toBe(1);
+		const u = (await tim("")).isi.perubahan[0];
+		expect(u).toMatchObject({
+			judul: "1 kolom digeser",
+			alasan: "Minta klien",
+			wajib: true,
+			sah: false,
+		});
+		let x = (await lpg("")).isi;
+		expect(x.perubahan).toEqual([]);
+		expect(x.belum_sah).toBe(1);
+		expect((await lpg(`/perubahan/${u.id}/baca`, "POST", { nama: "Pak Budi" })).isi.baru).toBe(
+			false,
+		);
+		expect((await ai(`/perubahan/${u.id}`, "POST", { sah: true, nama: "AI" })).status).toBe(403);
+		expect((await lpg(`/perubahan/${u.id}`, "POST", { sah: true, nama: "x" })).status).toBe(403);
+		expect((await tim(`/perubahan/${u.id}`, "POST", { sah: true, nama: "Rani" })).status).toBe(200);
+		await lpg(`/perubahan/${u.id}/baca`, "POST", { nama: "Pak Budi" });
+		await lpg(`/perubahan/${u.id}/baca`, "POST", { nama: "Pak Budi" });
+		x = (await lpg("")).isi;
+		expect(x.perubahan[0].dibaca).toHaveLength(1);
+		expect(x.belum_sah).toBe(0);
+		expect((await tim("")).isi.perubahan[0].dibaca[0].nama).toBe("Pak Budi");
+	});
+	it("terbit ulang tanpa perubahan tidak menambah log", async () => {
+		expect((await terbit("r-1000003", [kolom(30)])).isi.perubahan).toBe(0);
+	});
+	it("foto: isi diperiksa, foto kantor tidak terbuka di lapangan", async () => {
+		expect((await lpg("/foto", "POST", new TextEncoder().encode("<script>"))).status).toBe(415);
+		const f = (await lpg("/foto", "POST", JPG)).isi.foto;
+		expect((await lpg(`/foto/${f}`)).status).toBe(404); // belum dipasang ke catatan
+		await lpg("/catatan", "POST", { isi: "ini fotonya", penulis: "Pak Budi", foto: f });
+		expect((await lpg(`/foto/${f}`)).status).toBe(200);
+		const k = (await tim("/foto", "POST", JPG)).isi.foto;
+		await tim("/catatan", "POST", { isi: "kantor", penulis: "Rani", foto: k });
+		expect((await tim(`/foto/${k}`)).status).toBe(200);
+		expect((await lpg(`/foto/${k}`)).status).toBe(404);
+		expect(
+			(await tim("/catatan", "POST", { isi: "x", penulis: "Rani", foto: "../rahasia.jpg" })).status,
+		).toBe(400);
+	});
+	it("gambar kartu: pilihan orang tidak ditimpa otomatis, dan bisa dikembalikan", async () => {
+		const B = (n: number) => new Uint8Array([...JPG, n]);
+		const baca = async () => {
+			const r = await tanya(`${OS}/api/bersama/rumah-bersama/gambar`, { jwt: orang });
+			return new Uint8Array(await r.arrayBuffer()).at(-1);
+		};
+		expect((await tim("/gambar")).status).toBe(404);
+		await ai("/gambar?otomatis=1&rilis=r-1000003", "PUT", B(1));
+		expect(await baca()).toBe(1);
+		await tim("/gambar", "PUT", B(2));
+		await ai("/gambar?otomatis=1&rilis=r-1000004", "PUT", B(3));
+		expect(await baca()).toBe(2);
+		await tim("/gambar", "DELETE");
+		expect(await baca()).toBe(3);
+		expect((await tim("")).isi.gambar).toEqual({
+			pilihan: false,
+			otomatis: true,
+			rilis: "r-1000004",
+		});
+		expect((await lpg("/gambar", "POST", B(9))).status).toBe(403);
+		const d = await (await tanya(`${OS}/data/proyek.json`, { jwt: orang })).json<any>();
+		expect(d.proyek.find((p: any) => p.id === "rumah-bersama").foto).toMatch(
+			/^api\/bersama\/rumah-bersama\/gambar/,
+		);
+	});
+	it("permintaan dari halaman lain ditolak", async () => {
+		const r = await tim(
+			"/catatan",
+			"POST",
+			{ isi: "a", penulis: "b" },
+			{ origin: "https://jahat.example" },
+		);
+		expect(r.status).toBe(403);
+	});
+	it("link ber-PIN: data bersama juga terkunci", async () => {
+		const u = (
+			await api(
+				`${OS}/api/proyek/rb01/tautan`,
+				"POST",
+				{ peran: "lapangan", pin: "1234" },
+				{ "cf-access-jwt-assertion": orang },
+			)
+		).isi.url;
+		expect((await lpg("", "GET", undefined, u)).status).toBe(401);
+		expect((await lpg("/catatan", "POST", { isi: "a", penulis: "b" }, u)).status).toBe(401);
+	});
+	it("angka uang ditutup, ukuran bangunan tidak", () => {
+		expect(tutupHarga("naik Rp2,5 juta, balok 25/40 bentang 3,5 m")).toBe(
+			"naik (harga tidak ditampilkan), balok 25/40 bentang 3,5 m",
+		);
 	});
 });
