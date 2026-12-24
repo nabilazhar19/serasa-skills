@@ -1,0 +1,110 @@
+# Checklist 7 tahap perencanaan
+
+File ini dicetak dari `scripts/tahapan.py --dokumen`. Ubah isinya di skrip, bukan di sini.
+
+- Dinilai **skrip**: dari data proyek, tidak bisa ditandai tangan. **AI**: dikerjakan AI, wajib ada bukti. **PA**: keputusan orang, ditanyakan satu per satu.
+- Tahap berikutnya belum bisa ditandai lulus selama tahap sebelumnya belum lulus atau ditunda. Kalau pengguna minta hasil dari tahap yang lebih jauh, kerjakan, tapi sebut bahwa hasilnya belum sah dan butir mana yang kurang.
+- Boleh lanjut dulu: PA bisa menunda butir tahap 1-4 atas namanya dengan alasan (`--tunda`). Tahap berikutnya terbuka, tapi butirnya tetap tampil sebagai utang dan semuanya harus beres sebelum tahap 5, karena gambar kerja dipakai membangun.
+- Analisis lingkungan opsional: ditawarkan sekali sesudah arsitektur dikunci, tidak menahan tahap, dan boleh dilewati. Modelnya arsitektur saja. Perubahan struktur atau MEP tidak membuka lagi butirnya, perubahan arsitektur iya.
+- Model berubah: butir yang memakai disiplin itu minta dicek ulang.
+- Struktur tidak menunggu persetujuan orang; yang menentukan lulus adalah hitungannya. Butir 2.5 dan 2.7 cuma bisa dikecualikan atas nama orang yang memutuskan, dan pengecualiannya terus ditampilkan.
+
+## 1. Validasi denah dan 3D arsitektur
+
+Masukan: SKP arsitektur dan denah. Hasil: model ARS berkode, beda denah dan 3D nol, analisis lingkungan kalau dipakai.
+
+| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
+|---|---|---|---|
+| 1.1 Data dasar proyek | PA | lokasi, fungsi, jumlah lantai, penanggung jawab, dan target biaya tercatat di kartu | Lokasinya di mana, berapa lantai, dan siapa penanggung jawab tiap bagiannya? |
+| 1.2 Model 3D dibuat dari bahan yang ada (kalau belum ada skp) | AI | semua lantai di denah atau brief sudah jadi model berkode | Bangun model sederhana berkode dari denah. Ukuran yang tidak tertulis ditanyakan, jangan diukur dari gambar. |
+| 1.3 Denah per lantai diambil dari 3D (kalau belum ada denah) | AI | tiap lantai punya denah dari model dan PA mengenali semua ruangnya | Potong model per lantai jadi denah, tunjukkan ke PA. |
+| 1.4 DWG dibaca per layer (kalau ada dwg) | AI | layer dinding, kusen, dan as sudah dipetakan; skala dicek ke satu ukuran tertulis | Petakan layer DWG dan cek skalanya. |
+| 1.5 DED lama dibandingkan dengan 3D (kalau ada ded) | AI | tiap beda DED dan 3D tercatat beserta mana yang dipakai | Audit DED per lembar terhadap model. DED jadi pembanding, bukan sumber. |
+| 1.6 Bagian yang sudah dibangun dicatat (kalau ada bangun) | AI | elemen yang sudah jadi diberi fase eksisting dan ukurannya dikunci | Tanya bagian mana yang sudah jadi di lapangan, lalu tandai di model. |
+| 1.7 Elemen lama, bongkar, dan baru dipisah (kalau ada renovasi) | AI | semua elemen punya atribut fase | Beri fase eksisting, bongkar, atau baru ke tiap elemen. |
+| 1.8 Semua elemen berkode | skrip | 0 elemen tanpa kode dan 0 kode ganda di QA | Jalankan `kode`, `sync`, lalu `cek`. |
+| 1.9 Denah dan 3D cocok | AI | ruang, ukuran, bukaan, dan tangga di denah sama dengan model; beda = 0 atau sudah diputuskan | Bandingkan denah dan model per ruang, tanyakan tiap beda. |
+| 1.14 Nama ruang | AI | semua ruang yang kebaca dari model punya nama; nama ikut denah, yang tidak ada di denah pakai usulan AI | Isi nama ruang dari denah, lalu beri nama usulan buat sisanya tanpa bertanya. Sebutkan ke PA nama mana yang usulan. |
+| 1.10 As, level, tangga, dan tinggi bebas | AI | as dan level dikunci; injakan tangga nyaman (2R+T 60-65 cm, tanjakan maks 18 cm); tinggi bebas minimal 2,0 m | Cek as, level, dan tangga di model. |
+| 1.11 Tebal dinding dan kolom rata | AI | tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol | Hitung susunan lapisan dinding per lantai dari lebar kolom. |
+| 1.12 Arsitektur dikunci | PA | PA menyatakan denah dan 3D ini yang dipakai | Denah dan 3D ini sudah final buat lanjut ke struktur? |
+| 1.13 Analisis lingkungan (opsional) | AI | matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja tanpa tag struktur dan MEP, tidak ada ruang yang bocor, dan ruang yang panas, gelap, atau pengap sudah ditunjukkan ke PA | Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. Tunjukkan temuannya ke PA; kalau desain berubah, butir arsitektur dicek ulang. |
+
+## 2. Struktur
+
+Masukan: model ARS yang sudah lulus, mutu bahan, lokasi, data tanah. Hasil: model STR, struktur.json, tulangan.json.
+
+| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
+|---|---|---|---|
+| 2.1 Struktur lama diaudit (kalau ada struktur) | AI | tiap beda antara struktur lama, model, dan hitungan baru tercatat | Baca tabel tipe dan denah struktur lama ke struktur_ded.json, bandingkan dengan hitungan. |
+| 2.10 Kondisi lapangan ditanyakan (kalau ada bangun) | AI | letak tiang terhadap kolom, ukuran, dan bagian yang sudah dicor di lapangan sudah dijawab orang yang tahu; beda dengan gambar dan model tercatat, dan hitungan memakai yang di lapangan | Tanya sebelum menghitung: tiangnya tepat di bawah kolom atau bergeser, bagian mana yang sudah dicor, dan ada foto atau gambar as-built? |
+| 2.2 Data hitungan lengkap | skrip | mutu beton, mutu besi, selimut, Ss, S1, dan kelas tanah terisi | Mutu beton dan besinya berapa, dan ada laporan tanah atau sondir? |
+| 2.3 Rangka lengkap di model | skrip | pondasi, sloof, kolom, balok, dan pelat ada di model | Susun kolom di titik yang tertutup dinding, balok mengikuti bentang, sampai pondasi. |
+| 2.4 Rangka tersambung | skrip | struktur.json cocok dengan model sekarang dan tidak ada elemen lepas | Jalankan rangka_beton.py, sambungkan elemen yang lepas. |
+| 2.5 Kekuatan dan tulangan | skrip | tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus | Jalankan tulangan.cjs. Yang gagal diperbesar atau diberi balok/kolom tambahan, lalu ulangi. |
+| 2.6 Rangka atap | AI | rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas | Modelkan rangka atap dan tumpuannya. |
+| 2.7 Pondasi dan tangga | skrip | tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan | Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang. |
+| 2.8 Struktur cocok dengan arsitektur | AI | tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas | Cek struktur terhadap bukaan dan ruang di 3D. |
+| 2.9 Bagian yang belum dihitung otomatis | AI | yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan | Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya. |
+| 2.11 Hasil lolos dua hitungan terpisah | AI | elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui | Hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu. |
+
+## 3. MEP
+
+Masukan: model ARS dan STR yang sudah lulus, titik yang diinginkan arsitek. Hasil: model MEP dengan sistem dan diameter.
+
+| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
+|---|---|---|---|
+| 3.1 Titik dan kebutuhan | PA | posisi sanitair, lampu, saklar, stopkontak, AC, pompa, toren, dan shaft disetujui | Titik lampu, stopkontak, AC, dan sanitairnya sudah sesuai mau lu? Shaft-nya di mana? |
+| 3.2 MEP lama diaudit (kalau ada mep) | AI | tiap beda antara MEP lama, kebutuhan, dan model tercatat | Bandingkan titik dan ukuran di gambar lama dengan kebutuhan bangunan. |
+| 3.3 Semua sistem ada | skrip | air bersih, air bekas, air kotor, air hujan, vent, kabel stopkontak, kabel lampu, dan titik listrik ada di model | Modelkan sistem yang belum ada. |
+| 3.4 Diameter terisi | skrip | semua ruas pipa punya diameter | Isi atribut D di tiap ruas pipa. |
+| 3.5 Ukuran sesuai kebutuhan | AI | diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat | Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model. |
+| 3.6 Jalur sesuai aturan | AI | lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter | Periksa tiap jalur di model, ambil screenshot sebelum bilang beres. |
+| 3.7 Jalur tersambung | AI | tiap titik tersambung sampai sumber atau pembuangannya | Telusuri tiap titik sampai ujung sistemnya. |
+| 3.8 MEP diterima | PA | PA sudah melihat jalurnya di 3D | Jalur MEP di 3D ini sudah oke? |
+
+## 4. Cek bentrok semua disiplin
+
+Masukan: model ARS, STR, dan MEP yang sudah lulus. Hasil: daftar bentrok nol.
+
+| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
+|---|---|---|---|
+| 4.1 Bentrok nol | skrip | QA memeriksa STR, ARS, dan MEP, semua pasangan sempat dicek, dan tidak ada bentrok tersisa | Isi clash_disiplin "STR|ARS|MEP" di serasa.json, jalankan `cek`, bereskan temuannya. |
+| 4.2 Tembusan diperiksa | AI | tiap pipa yang menembus balok atau pelat punya posisi dan selongsong yang aman | Daftar tembusan pipa di balok dan pelat, cek satu per satu. |
+| 4.3 Elemen yang tidak bisa dicek otomatis | AI | elemen bukan solid dan baris MEP berupa garis sudah dicek lewat potongan | Lihat bentrok_cakupan.tidak_solid di laporan QA, cek lewat potongan 3D. |
+| 4.4 Hasil gabungan diterima | PA | PA sudah melihat model gabungan | Model gabungan arsitektur, struktur, dan MEP ini sudah oke buat dijadikan gambar? |
+
+## 5. Gambar kerja dan detail
+
+Masukan: model gabungan yang sudah lulus. Hasil: PDF gambar kerja.
+
+| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
+|---|---|---|---|
+| 5.1 Lembar arsitektur | AI | denah, tampak, potongan, pola lantai, plafon, kusen, dan kamar mandi lengkap | Susun lembar arsitektur dari model. Lembar yang belum didukung skrip dikerjakan di LayOut. |
+| 5.2 Lembar struktur | AI | denah tiap level, pondasi, dan detail penulangan sama dengan tulangan.json | Susun lembar struktur, cocokkan tiap tipe dengan tulangan.json. |
+| 5.3 Lembar MEP | AI | denah air, buangan, dan listrik per lantai sama dengan model | Susun lembar MEP dari model. |
+| 5.4 Detail khusus | PA | detail yang butuh keputusan arsitek (fasad, kanopi, sambungan) sudah masuk model dan gambar | Ada detail khusus yang mau lu kembangin sendiri, misalnya fasad atau kanopi? |
+| 5.5 QA gambar | AI | semua kode di gambar ada di legenda, garis penunjuk tidak bersilang, jadwal kusen sama dengan jumlah bukaan | Periksa PDF per lembar. |
+| 5.6 Gambar diterima | PA | PA sudah memeriksa PDF | Gambar kerjanya sudah oke? |
+
+## 6. Finalisasi model, spek, dan tampilan
+
+Masukan: gambar kerja yang sudah diterima. Hasil: model terkunci dan spek lengkap.
+
+| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
+|---|---|---|---|
+| 6.1 Semua tipe punya spek | skrip | tidak ada tipe di model yang belum ada di katalog | Lengkapi katalog tipe yang disebut `tanya.py bolong`. |
+| 6.2 Model, gambar, dan spek cocok | AI | jumlah bukaan, tipe, dan spek sama di model dan gambar | Jalankan `selisih` antara model dan gambar. |
+| 6.3 Tampilan viewport | AI | warna, label, dan lapisan benar; tampilan lapangan tanpa harga | Terbitkan, buka tiap tampilan, cek hasilnya. |
+| 6.4 Desain teknis dikunci | PA | PA menyatakan model dan spek terkunci | Model dan spek ini dikunci buat dihitung RAB-nya? |
+
+## 7. RAB final
+
+Masukan: model dan spek yang sudah dikunci. Hasil: RAB AHS lengkap.
+
+| Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
+|---|---|---|---|
+| 7.1 RAB lama diaudit (kalau ada rab) | AI | beda uraian dan volume terhadap model tercatat; RAB lama cuma pembanding | Bandingkan RAB lama dengan volume model. |
+| 7.2 RAB lengkap | skrip | RAB ada, semua tipe punya baris, dan tidak ada baris asumsi | Jalankan `rab`, lengkapi baris yang asumsi atau belum ada. |
+| 7.3 Volume cocok dengan model | AI | selisih volume utama dan besi maks 2% atau alasannya tercatat | Cocokkan volume RAB dan besi dengan model. |
+| 7.4 RAB diterima | PA | PA sudah memeriksa; fee desain tidak dicampur | RAB finalnya sudah oke? |

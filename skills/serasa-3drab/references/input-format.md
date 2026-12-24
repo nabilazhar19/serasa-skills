@@ -17,22 +17,23 @@ Urutan `bab` dan nama `uraian` mengikuti tab template `urutan pekerjaan`.
     "aci":    {"ekspos": "<AD2>", "putih": "<AD1>", "terracotta": "<AD1>"},
     "finish": {"interior": {"ekspos": "<W6>", "putih": "<W1>", "terracotta": "<W76>"},
                "exterior": {"ekspos": "<W6>", "putih": "<W2>", "terracotta": "<W76>"}}},
-  "openings": [{"code": "P1", "jenis": "Pintu", "ruang": "Teras > Toko 1", "lantai": "Lantai 1 (+0,50)",
+  "openings": [{"code": "BKL-KSN-P01", "jenis": "Pintu", "ruang": "Teras > Toko 1", "lantai": "Lantai 1 (+0,50)",
                 "w": 1.04, "h": 2.0, "type": "swing|slide|fix|louvre", "panels": 1,
                 "spec": "Pintu kaca swing 1 daun, ukuran bukaan 104 x 200 cm. Kusen ..., kaca ..., hardware ..."}],
-  "audit": [   // semua harga analisa: pekerjaan non-AHS + analisa tiap kode kusen ("group": "kusen")
-    {"code": "OPK", "name": "Plester aci openingan kusen ...", "sat": "m1", "note": "...",
+  "audit": [   // analisa proyek + analisa tiap kode kusen ("group": "kusen")
+    {"code": "BKL-DIND-OPK", "name": "Plester aci openingan kusen ...", "sat": "m1", "note": "...",
      "components": [{"name": "Plester 5 mm lebar 15 cm", "sat": "m2", "koef": 0.15, "price": "AHS:<uraian AHS>", "src": "AHS PD2"},
                     {"name": "Upah tali air", "sat": "m1", "koef": 1, "price": 18000}]},
-    {"code": "P1", "group": "kusen", "name": "Pintu kaca swing 1 daun 104 x 200", "sat": "unit", "components": [...]}],
+    {"code": "BKL-PREP-BRS", "name": "Pembersihan lokasi rutin", "sat": "m2", "components": [...]},
+    {"code": "BKL-KSN-P01", "group": "kusen", "name": "Pintu kaca swing 1 daun 104 x 200", "sat": "unit", "components": [...]}],
   "bab": [{"no": "I", "title": "Pekerjaan Persiapan", "rows": [
       {"type": "ahs", "uraian": "Listrik kerja", "ruang": "...", "lantai": "All Floor", "spec": "<uraian AHS persis>", "vol": 4},
-      {"type": "audit", "uraian": "Pembersihan lokasi rutin", "ruang": "...", "lantai": "All Floor", "code": "AUD-01", "vol": 4},
+      {"type": "audit", "uraian": "Pembersihan lokasi rutin", "ruang": "...", "lantai": "All Floor", "code": "BKL-PREP-BRS", "vol": 4},
       {"type": "pending", "uraian": "Kolom - Bekisting", "ruang": "Ruko 2 unit", "lantai": "All Floor", "reason": "menunggu data struktur (belum ada di SKP)"},
       {"type": "sub", "title": "Plumbing (estimasi)"},
       {"type": "wall_plaster", "uraian": "Plester dinding"}, {"type": "wall_aci", "uraian": "Acian dinding"},
       {"type": "wall_finish", "uraian": "Pengecatan dinding", "only": ["putih", "terracotta"]},   // per ruang; only = filter tipe
-      {"type": "openingan", "code": "OPK", "uraian": "Openingan kusen / perapihan bukaan pintu dan jendela"},                                     // m1 keliling bukaan per lantai
+      {"type": "openingan", "code": "BKL-DIND-OPK", "uraian": "Openingan kusen / perapihan bukaan pintu dan jendela"},                                     // m1 keliling bukaan per lantai
       {"type": "openings"}]}]                                                   // satu baris per bukaan
 }
 ```
@@ -40,7 +41,7 @@ Aturan:
 - `uraian` = nama pekerjaan dari tab `urutan pekerjaan`; baris berurutan dengan uraian sama otomatis dikosongkan (hanya baris pertama grup).
 - `pending` = pekerjaan relevan yang datanya belum ada (struktur dst.) → baris kuning tanpa volume/harga, tercatat di Audit D.
 - Tipe `ahs` wajib memakai uraian yang ada di tab AHS; kalau tidak ada → buat item `audit` (jangan memaksakan item AHS yang tidak sesuai).
-- Kode tipe kusen sama untuk unit identik (P1 dipakai dua kali), satu baris per bukaan.
+- Semua analisa baru mengikuti [kode analisa proyek](analisa.md#kode-analisa-proyek). Isi `code` secara eksplisit untuk analisa proyek, kusen dan openingan. Gunakan kode tipe yang sama untuk bukaan identik, dengan satu baris per bukaan.
 - Openingan kusen: swing/slide = 2×tinggi + lebar, fix/louvre = 2×(lebar + tinggi); dikelompokkan per lantai dasar (teks sebelum " (").
 - Volume angka (titik desimal di JSON).
 
@@ -66,3 +67,24 @@ Builder mendukung field berikut (opsional demi kompatibilitas input lama):
 - Flag hanya memberi warna H #FFD966 dan catatan di Audit E, tidak menghapus angka/harga. Flag tidak otomatis mendeteksi estimasi: agen harus mengklasifikasikan sumber. Catatan pilihan bahan saja memakai `audit_notes`, tidak menandai volume terukur.
 - Jangan gunakan nama teknis/internal ID dalam `room`, `ruang`, `note`, `spec` atau teks Audit. Simpan jejak teknis di register lokal terpisah.
 - Isi kosong dan pilihan bahan live milik pengguna tidak boleh dipulihkan dari JSON lama saat melanjutkan. Snapshot live dan patch adalah acuan; input builder untuk rebuild harus direkonsiliasi dulu.
+
+## Kode tipe Serasa (v2.7, serasa-core)
+
+v2.8: kolom `dim` + `bbs` ringkas di tab Tipe, kolom `baris` (elemen|ruang) di tab Komponen, atribut `lokasi`.
+
+Bila model memakai atribut `serasa` (kode, tipe, level, disiplin, ruang) dan ada Katalog Tipe Serasa, volume diambil dari
+kode tipe, bukan diketik:
+
+```jsonc
+"serasa": {"elements": "<02 Export>/model_elements.json", "katalog": "<02 Export>/katalog.json"},   // ditulis Serasa.sync
+"bab": [{"no": "III", "title": "Pekerjaan Struktur", "rows": [
+  {"type": "tipe", "komp": "K-1515/beton", "uraian": "Kolom - Beton", "ruang": "Kolom 15/15 dinding rumah", "where": {"ruang": "Rumah"}},
+  {"type": "tipe_bab"}]}]                      // semua komponen katalog yang bab-nya = bab ini
+```
+- `komp` = `<tipe>/<slug>` dari tab Komponen katalog; Spec = uraian AHS komponen (dropdown) atau kode analisa (Audit A otomatis
+  dari tab Analisa katalog). Volume = Σ ukur komponen × koef untuk semua elemen tipe itu yang cocok `where`
+  (nilai persis, daftar, atau `re:<regex>`; kunci: ruang, level, disiplin, kode).
+- `src` baris berisi daftar kode elemen (panel Sumber viewport). `vol` di baris = koreksi manual.
+- Ukur `kg` memakai BBS dari kolom `tulangan` tipe (`4P8 S6-200`), jadi besi RAB = BBS.
+- Elemen bukan solid: volume dari kotak batas dan H ditandai estimasi.
+- Rincian ukur dan rumus: `serasa-core/README.md` di repo, kode di `scripts/tipe_qty.py`.

@@ -1,4 +1,25 @@
-# AGENTS.md — serasa-3drab (berlaku untuk Codex, Claude, dan agen lain)
+# AGENTS.md — repo serasa-skills
+
+Berlaku untuk semua agen (Claude, Codex, ChatGPT). Mulai dari `skills/serasa-os/SKILL.md`, lalu baca
+`skills/serasa-os/references/aturan.md` (aturan tetap Nabil) dan `pelajaran.md` (hal yang pernah salah) sebelum bekerja.
+Pengetahuan proyek ada di file, bukan di memori akun AI mana pun: kartu dan data proyek di `_serasa/` (Drive Serasa),
+aturan dan aset di repo ini. Apa pun yang baru dipelajari dan berlaku umum ditulis ke `pelajaran.md` atau `aturan.md`
+(aturan hanya atas keputusan Nabil), supaya agen berikutnya tahu.
+
+Folder lain di repo:
+- `serasa-core/` satu-satunya plugin SketchUp (sync, kode tipe, QA; memuat RAB, Env, Archviz, dan menyalakan MCP) dan katalog tipe
+- `web/` sumber viewport Serasa OS (halaman depan dan lima mode)
+- `cloud/` Worker serasa.cloud: os.serasa.cloud untuk tim, klien.serasa.cloud untuk link klien. Pasang hanya dengan izin, ikuti `cloud/PANDUAN.md`
+
+Setiap skill punya `SKILL.md` dan `AGENTS.md` sendiri di `skills/<nama>/`. Baca yang sesuai tugas:
+- Membuka, menilai, atau melanjutkan proyek → `skills/serasa-os/` (baca ini dulu kalau tugasnya menyentuh lebih dari satu modul)
+- Gambar kerja LayOut, template, dan detail bakunya → `skills/serasa-gambar/`
+- RAB dari SketchUp → `skills/serasa-3drab/`
+- Analisis lingkungan bangunan dari SketchUp → `skills/serasa-env/` (aturan ringkas: `skills/serasa-env/AGENTS.md`)
+- Skematik struktur → `skills/serasa-strfast/`
+- Render scene SketchUp di Google Flow → `skills/serasa-renderflow/`
+
+## serasa-3drab (berlaku untuk Codex, Claude, dan agen lain)
 
 Skill ini membuat RAB Serasa dari SketchUp + denah ke Google Sheets dengan Viewport RAB lokal. Baca `SKILL.md` dulu.
 

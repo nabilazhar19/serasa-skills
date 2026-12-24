@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build_rab.py v3 - Serasa RAB builder untuk Template RAB format baru (Nov 2026).
+build_rab.py v3.1 - Serasa RAB builder untuk Template RAB format baru (Nov 2026).
 
 Format template (tab "Serasa Template"):
   A Bab | B Uraian (judul singkat, hanya di baris pertama grup) | C Ruang | D Lantai | E Kode Specs | F Spec |
@@ -20,6 +20,11 @@ Pemakaian:
   python3 build_rab.py input.json --push --creds key.json --spreadsheet ID --prepare template
   python3 build_rab.py input.json --push --creds key.json --spreadsheet ID --prepare clone:"<tab RAB lain>"
   python3 build_rab.py input.json --push --creds key.json --spreadsheet ID --prepare patch   # revisi: hanya baris berubah
+Kode tipe Serasa (v3.1): input boleh punya "serasa": {"elements": "<project.json>", "katalog": "<katalog.json>"} dan baris
+  {"type":"tipe","komp":"K15/beton","uraian":..,"ruang":..,"where":{"ruang":"Rumah"}} -> volume = jumlah ukur komponen semua
+  elemen bertipe itu (lihat tipe_qty.py), atau {"type":"tipe_bab"} -> semua komponen katalog untuk bab ini.
+  (opsional "tipe": [..] = pakai komponen untuk tipe lain, "ukur": rumus proyek menimpa katalog,
+   "kurang": [{"tipe":..,"ukur":..,"where":..}] = potongan dari elemen tipe lain, mis. muka kolom di bidang dinding)
 --ahs (mode offline): JSON [{"u":uraian,"s":satuan,"h":harga,"c":kode}] atau CSV ekspor tab AHS. Mode push membaca AHS live.
 Locale Indonesia: argumen ';' dan desimal ','.
 """
@@ -72,6 +77,13 @@ class Builder:
         self.bab_rows, self.sub_rows, self.subtotals = [], [], []
         self.errors, self.used = [], {}
         self._s = None
+        self.tipe = None
+        if spec.get("serasa") or any(r.get("type") in ("tipe", "tipe_bab") for b in spec.get("bab", []) for r in b.get("rows", [])):
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import tipe_qty                                   # kode tipe Serasa (Katalog Tipe + elemen model)
+            self.tipe = tipe_qty.open_data(spec)
+            have = {a["code"] for a in spec.get("audit", [])}
+            spec.setdefault("audit", []).extend(tipe_qty.analisa_items(self.tipe.k, have))
         self.audit = {a["code"]: a for a in spec.get("audit", [])}
         self.audit_used = {}
         self.pend = []
@@ -183,6 +195,58 @@ class Builder:
             self.mark_estimated(o)
             self._last_ur = None
 
+    # -- kode tipe Serasa (Katalog Tipe): volume = jumlah ukur komponen semua elemen bertipe itu
+    def tipe_row(self, it, ur=None):
+        import tipe_qty
+        T = self.tipe
+        c = T.komponen(it.get("komp"), it.get("tipe"))
+        kind, ref = tipe_qty.spec_ref(c)
+        if kind == "ahs" and not ref and c.get("kode_ahs"):     # katalog tanpa uraian -> cari uraian dari kode AHS
+            ref = next((u for u, a in self.ahs.by.items() if str(a.get("c", "")).strip() == str(c["kode_ahs"]).strip()), None)
+            if not ref: raise KeyError(f"kode AHS '{c['kode_ahs']}' ({c['id']}) tidak ada di tab AHS")
+        if it.get("ukur"): c = dict(c, ukur=it["ukur"])          # rumus proyek menimpa rumus katalog (mis. bekisting 2 muka)
+        vol, kodes, est = T.qty(c, it.get("where"), it.get("tipe"))
+        kurang = []
+        for d in it.get("kurang", []):                       # potongan dari elemen tipe lain (muka beton di bidang dinding, tumpangan)
+            v2, k2, _ = T.qty(dict(c, ukur=d["ukur"], koef=d.get("koef", 1.0)), d.get("where"), d["tipe"])
+            vol -= v2; kurang.append(f"- {tipe_qty.fmt(v2)} ({d['tipe'] if isinstance(d['tipe'], str) else '/'.join(d['tipe'])} {d['ukur']}, {len(k2)} elemen)")
+        manual = "vol" in it
+        if manual: vol = it["vol"]
+        n = len(kodes)
+        if not n and not manual:
+            self.errors.append(f"PERINGATAN: komponen '{c['id']}' tidak punya elemen di model (where={it.get('where')})")
+        lst = ", ".join(str(k) for k in kodes[:8]) + (f" +{n - 8}" if n > 8 else "")
+        self._src = {"kind": "manual" if manual else "tipe", "detail": f"{c['tipe']} · {c.get('ukur') or 'unit'} × {tipe_qty.fmt(c['koef'])} · {n} elemen: {lst}" + (" " + " ".join(kurang) if kurang else ""),
+                     "calc": f"= {tipe_qty.fmt(float(vol))} {c.get('sat', '')}", "kode": kodes}
+        ur = ur if ur is not None else it.get("uraian") or c.get("pekerjaan", "")
+        ruang = it.get("ruang") or c.get("ruang") or (self.tipe.k["tipe"].get(c["tipe"], {}).get("nama") or c["tipe"])
+        lantai = it.get("lantai") or c.get("lantai") or "Lantai 1"
+        vol = round(float(vol), it.get("round", 2))
+        if kind == "audit": self.audit_row(ur, ruang, lantai, ref, vol)
+        else: self.ahs_row(ur, ruang, lantai, ref, vol)
+        if est and not manual:
+            self.rows[-1]["estimated"] = True
+            self.rows[-1]["quantity_note"] = "Sebagian elemen bukan solid; volume dari kotak batas. Rapikan solid di SKP."
+
+    def tipe_bab(self, no, it):
+        """semua komponen katalog yang bab-nya = bab ini, satu baris per komponen (urut kolom 'urut').
+        Kolom komponen `baris` = elemen | ruang: satu baris per elemen / per lokasi (atribut lokasi, ruang, atau nama)."""
+        cs = [c for c in self.tipe.k["komponen"] if str(c.get("bab", "")).strip() == str(it.get("bab", no))
+              and any(e.get("tipe") == c["tipe"] for e in self.tipe.el)]
+        import tipe_qty
+        for c in sorted(cs, key=lambda c: (tipe_qty_num(c.get("urut")), c.get("pekerjaan", ""), c["tipe"])):
+            mode = str(c.get("baris") or it.get("baris") or "").strip().lower()
+            if mode in ("elemen", "ruang"):                  # kusen dll.: satu baris per elemen / per ruang, ruang = lokasi elemen
+                els = [e for e in self.tipe.el if e.get("tipe") == c["tipe"] and tipe_qty._match(e, it.get("where"))]
+                groups = {}
+                for e in sorted(els, key=lambda e: str(e.get("kode"))):
+                    lok = e.get("lokasi") or e.get("ruang") or e.get("nama") or e.get("kode")
+                    groups.setdefault(e.get("kode") if mode == "elemen" else lok, (lok, []))[1].append(e.get("kode"))
+                for lok, kodes in groups.values():
+                    self.tipe_row({"komp": c["id"], "where": dict(it.get("where") or {}, kode=kodes), "ruang": lok})
+            else:
+                self.tipe_row({"komp": c["id"], "where": it.get("where")})
+
     def build(self):
         for bi, b in enumerate(self.spec["bab"]):
             self._loc = None; self.bab(b["no"], b["title"])
@@ -198,6 +262,9 @@ class Builder:
                 elif t == "openingan": self.openingan(it.get("code", "OPK"), it.get("uraian", "Openingan Kusen"))
                 elif t == "pending": self.pending(it["uraian"], it.get("ruang", ""), it.get("lantai", ""), it.get("reason", "menunggu data (belum ada di SKP)"))
                 elif t == "openings": self.openings()
+                elif t in ("tipe", "tipe_bab"):
+                    try: self.tipe_row(it) if t == "tipe" else self.tipe_bab(b["no"], it)
+                    except (KeyError, ValueError, ZeroDivisionError) as ex: self.errors.append(f"bab {b['no']} baris {ri + 1}: {ex}")
                 else: raise ValueError("row type tidak dikenal: " + t)
                 self.mark_estimated(it, first)
         self._loc = None; self.close()
@@ -205,6 +272,11 @@ class Builder:
         for d in sorted(set(self.used) & self.ahs.dups):
             self.errors.append(f"PERINGATAN: uraian AHS ganda (VLOOKUP ambil yang pertama): {d}")
         return self
+
+
+def tipe_qty_num(v):
+    try: return float(v)
+    except (TypeError, ValueError): return 9999.0
 
 
 # ---------------------------------------------------------------- tab Audit
@@ -510,6 +582,7 @@ def main():
     ap.add_argument("--sheet-id", type=int, default=0); ap.add_argument("--audit-sheet-id", type=int, default=1)
     a = ap.parse_args()
     spec = json.load(open(a.input, encoding="utf-8"))
+    spec.setdefault("_base_dir", os.path.dirname(os.path.abspath(a.input)))
     if a.push:
         if not (a.creds and a.spreadsheet): sys.exit("--push butuh --creds dan --spreadsheet")
         if a.prepare == "patch": return patch(a, spec)

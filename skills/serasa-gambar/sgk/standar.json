@@ -1,0 +1,10 @@
+{
+ "versi": "2.0",
+ "catatan": "Aturan bahan dan gaya untuk lembar LayOut. Pola kode tipe dicek dari atas ke bawah, yang pertama cocok dipakai.",
+ "bahan": [["UR-(PS|SR)", "pasir"], ["UR-AS", "aanstamping"], ["UR", "tanah"], ["F-NAT", ""], ["F-(KR|GR|VN|HT)", "keramik"], ["F-", "plur"], ["(KD|KL)-", "keramik"], ["PD-(BK|BT)", "batukali"], ["PD-AS", "aanstamping"], ["PD", "beton"], ["W-(BM|BT)", "bata"], ["W-(GRC|GYP|PT)", "keramik"], ["W", "hebel"], ["TC1?-STEK", ""], ["(TC|BC|RA|BJ|HL|WF|CNP)", "logam"], ["R-FOIL", ""], ["R-", "atap"], ["PF", "keramik"], ["ST-KRK", "kerikil"]],
+ "bahan_kelas": {"dinding": "hebel", "kolom": "beton", "sloof": "beton", "ring": "beton", "latei": "beton", "balok": "beton", "plat": "beton", "tangga": "beton", "meja": "beton", "pondasi": "batukali", "lantai": "plur", "keramik": "keramik", "urugan": "tanah", "kusen": "kusen", "plafon": "keramik", "rangka": "logam", "tiang": "logam", "atap": "atap"},
+ "urut": ["tanah", "pasir", "aanstamping", "batukali", "plur", "kerikil", "hebel", "bata", "keramik", "kayu", "beton", "logam", "kusen", "atap"],
+ "gaya": {"tanah": ["tipis", true], "pasir": ["sedang", true], "aanstamping": ["sedang", true], "batukali": ["potong", true], "plur": ["sedang", true], "kerikil": ["tipis", true], "bata": ["sedang", true], "keramik": ["sedang", false], "kayu": ["sedang", true], "beton": ["sedang", false], "logam": ["tipis", false], "kusen": ["sedang", false], "atap": ["tipis", false]},
+ "plester": {"hebel": 1.25, "bata": 1.5},
+ "lebar": {"I": 0.318, "J": 0.573, "L": 0.637, "M": 0.954, "W": 1.081, "O": 0.891, "G": 0.891, "Q": 0.891, "C": 0.827, "D": 0.827, "H": 0.827, "N": 0.827, "R": 0.827, "U": 0.827, "F": 0.698, "T": 0.698, "Z": 0.698, "+": 0.669, "=": 0.669, "-": 0.381, "%": 1.018, "0": 0.637, "1": 0.637, "2": 0.637, "3": 0.637, "4": 0.637, "5": 0.637, "6": 0.637, "7": 0.637, "8": 0.637, "9": 0.637, " ": 0.328, ".": 0.328, ",": 0.328, ":": 0.328, ";": 0.328, "/": 0.328, "'": 0.328, "|": 0.328, "(": 0.328, ")": 0.328, "A": 0.764, "B": 0.764, "E": 0.764, "K": 0.764, "P": 0.764, "S": 0.764, "V": 0.764, "X": 0.764, "Y": 0.764}
+}
