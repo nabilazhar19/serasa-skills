@@ -1075,7 +1075,7 @@ const Ut=(()=>{
  /* ---------- lantai: dari pelat dan lantai yang ada dinding di atasnya ---------- */
  const simpanLt=new Map();
  const lantai=()=>{const k=S.p+'/'+S.g,E=G().el;if(!E)return[];if(!simpanLt.has(k))simpanLt.set(k,Ruang.lantai(E,L0()));return simpanLt.get(k)};
- /* ruang dibaca langsung dari dinding di model, jadi langsung ada begitu proyek terbit. Namanya dari cfg proyek (sudah dikonfirmasi PA) atau dari Env; sisanya nama sementara. */
+ /* ruang dibaca langsung dari dinding di model, jadi langsung ada begitu proyek terbit. Namanya dari cfg proyek (dari denah atau usulan AI) atau dari Env; sisanya nama sementara. */
  const simpanRg=new Map();let segi=null;
  const denahLt=l=>{const k=S.p+'/'+S.g+'/'+l;if(simpanRg.has(k))return simpanRg.get(k);if(!GL.siap()||!GL.kini())return{denah:[],ruang:[],nama:[],di:()=>0};const m=GL.kini();if(!segi||segi.m!==m)segi={m,t:GL.segitiga()};
   const E=G().el,L=Ruang.bacaLantai(segi.t,E,lantai()[l]),e=G().env,c=(PP().ruang||{})[S.g]||[],P=c.length?c:(e&&e.ruang||[]).map(r=>[r.n,r.c[0],r.c[1],lantai().findIndex(z=>Math.abs((r.z||0)-z)<140)]);L.nama=Ruang.beriNama(L,l,E,P);simpanRg.set(k,L);if(simpanRg.size%lantai().length===0)segi=null;return L};

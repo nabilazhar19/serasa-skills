@@ -106,7 +106,7 @@ class Alur(unittest.TestCase):
 
 
 class NamaRuang(unittest.TestCase):
-    """ruang.cjs: nama dicatat, ditolak kalau salah tulis, dan hanya PA yang mengesahkan."""
+    """ruang.cjs: nama dari denah dan nama usulan AI dicatat terpisah, dan yang salah tulis ditolak."""
     def setUp(s):
         s.d = tempfile.mkdtemp(); s.addCleanup(shutil.rmtree, s.d); os.makedirs(os.path.join(s.d, "viewport"))
         b = base64.b64encode(struct.pack("<9h", 0, 0, 0, 500, 0, 0, 0, 500, 0) + struct.pack("<3H", 0, 1, 2)).decode()
@@ -114,10 +114,10 @@ class NamaRuang(unittest.TestCase):
         if not shutil.which("node"): s.skipTest("node tidak ada")
     def r(s, *a): return subprocess.run(["node", SK("ruang.cjs"), s.d, *a], capture_output=True, text=True)
     def isi(s): return json.load(open(os.path.join(s.d, "ruang.json"), encoding="utf-8"))
-    def test_catat_dan_sahkan(s):
-        s.assertEqual(s.r("--nama", "1:100,200=Dapur").returncode, 0); s.assertEqual(s.isi(), {"nama": [["Dapur", 100, 200, 0]], "sah": None})
-        s.assertEqual(s.r("--sah", "AI").returncode, 2); s.assertEqual(s.r("--sah", "Rani").returncode, 0); s.assertEqual(s.isi()["sah"]["oleh"], "Rani")
-        s.r("--nama", "1:300,200=Teras"); s.assertIsNone(s.isi()["sah"])   # nama berubah, konfirmasi diulang
+    def test_nama_denah_dan_usulan(s):
+        s.assertEqual(s.r("--nama", "1:100,200=Dapur").returncode, 0); s.assertEqual(s.isi(), {"nama": [["Dapur", 100, 200, 0]]})
+        r = s.r("--usulan", "1:300,200=Teras"); s.assertEqual(s.isi()["nama"][1], ["Teras", 300, 200, 0, "usulan"]); s.assertIn("Teras (usulan AI)", r.stdout); s.assertNotIn("Dapur (usulan AI)", r.stdout)
+        s.r("--nama", "1:300,200=Teras"); s.assertEqual(s.isi()["nama"][1], ["Teras", 300, 200, 0])   # ternyata ada di denah
     def test_salah_tulis_ditolak(s):
         for x in ("Dapur", "9:1,1=Dapur", "0:1,1=Dapur"): s.assertEqual(s.r("--nama", x).returncode, 2, x)
         s.assertFalse(os.path.exists(os.path.join(s.d, "ruang.json")))
