@@ -37,6 +37,7 @@ Masukan: model ARS yang sudah lulus, mutu bahan, lokasi, data tanah. Hasil: mode
 | Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
 |---|---|---|---|
 | 2.1 Struktur lama diaudit (kalau ada struktur) | AI | tiap beda antara struktur lama, model, dan hitungan baru tercatat | Baca tabel tipe dan denah struktur lama ke struktur_ded.json, bandingkan dengan hitungan. |
+| 2.10 Kondisi lapangan ditanyakan (kalau ada bangun) | AI | letak tiang terhadap kolom, ukuran, dan bagian yang sudah dicor di lapangan sudah dijawab orang yang tahu; beda dengan gambar dan model tercatat, dan hitungan memakai yang di lapangan | Tanya sebelum menghitung: tiangnya tepat di bawah kolom atau bergeser, bagian mana yang sudah dicor, dan ada foto atau gambar as-built? |
 | 2.2 Data hitungan lengkap | skrip | mutu beton, mutu besi, selimut, Ss, S1, dan kelas tanah terisi | Mutu beton dan besinya berapa, dan ada laporan tanah atau sondir? |
 | 2.3 Rangka lengkap di model | skrip | pondasi, sloof, kolom, balok, dan pelat ada di model | Susun kolom di titik yang tertutup dinding, balok mengikuti bentang, sampai pondasi. |
 | 2.4 Rangka tersambung | skrip | struktur.json cocok dengan model sekarang dan tidak ada elemen lepas | Jalankan rangka_beton.py, sambungkan elemen yang lepas. |
@@ -45,6 +46,7 @@ Masukan: model ARS yang sudah lulus, mutu bahan, lokasi, data tanah. Hasil: mode
 | 2.7 Pondasi dan tangga | skrip | tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan | Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang. |
 | 2.8 Struktur cocok dengan arsitektur | AI | tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas | Cek struktur terhadap bukaan dan ruang di 3D. |
 | 2.9 Bagian yang belum dihitung otomatis | AI | yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan | Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya. |
+| 2.11 Hasil lolos dua hitungan terpisah | AI | elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui | Hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu. |
 
 ## 3. MEP
 

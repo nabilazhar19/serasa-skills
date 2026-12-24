@@ -9,7 +9,7 @@ Untuk orang (arsitek, drafter, site manager) dan untuk agen yang menjelaskan ke 
 | 1. Repo | folder `~/serasa-skills` (Mac) di cabang `serasa-os` | `AGENTS.md` ada di dalamnya |
 | 2. Plugin SketchUp | minta Claude "pasang Serasa di SketchUp" (menjalankan `Serasa.install` dari repo) | menu Extensions > Serasa > Status menampilkan Serasa, RAB, Env, MCP, Python |
 | 3. MCP for SketchUp | pasang sekali dari Extension Warehouse, isi token di aplikasi Claude | menyala sendiri tiap SketchUp dibuka (dinyalakan plugin Serasa) |
-| 4. Skill | skill `serasa-os` tersimpan di akun Claude | muncul di daftar skill |
+| 4. Skill | skill `serasa-os` tersimpan di akun Claude. Isinya cuma penunjuk ke repo, jadi aturan terbaru selalu dibaca dari cabang `serasa-os` | muncul di daftar skill |
 
 Di folder Plugins SketchUp cuma ada satu file Serasa: `serasa_core.rb`, dan di SketchUp cuma ada satu menu: **Extensions > Serasa**. Dia memuat RAB, Env, Archviz, dan perbaikan Curic dari folder bersama; menu lama mereka tidak didaftarkan lagi. Plugin Serasa lama dipindah otomatis ke `SerasaRAB/plugin_lama/`.
 
@@ -45,10 +45,10 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 
 ## Dari awal sampai akhir
 
-1. **Buka.** Buat Project Claude untuk proyek itu, buka SKP-nya, ketik `mulai <proyek>`. Jawab pertanyaan penanggung jawab dan target biaya.
+1. **Buka.** Buat Project Claude untuk proyek itu, pasang repo `nabilazhar19/serasa-skills`, dan tulis di instruksi Project: "Repo nabilazhar19/serasa-skills, selalu dari cabang serasa-os, bukan master. Baca skills/serasa-os/SKILL.md di cabang itu sebelum kerja." Buka SKP-nya, lalu ketik `mulai <proyek>`. Jawab pertanyaan penanggung jawab dan target biaya.
 2. **Kode.** `kode`, lalu `sync`. Sejak ini model, RAB, dan gambar memakai kode elemen yang sama.
 3. **Putaran kerja.** Ubah model di SketchUp, `sync`, `terbit`, lalu lihat hasilnya di os.serasa.cloud. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi.
-4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur (analisis lingkungan boleh menyusul atau dilewati), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Mau lanjut dulu? Bilang butir mana yang ditunda dan alasannya. Posisi yang sama tampil di os.serasa.cloud setelah `terbit`: layar proyek menampilkan 3D dengan satu baris posisi tahap; ketuk barisnya buat lihat butir yang belum lulus, ketuk butirnya buat lihat elemennya. Daftar ruang di Lihat dalam langsung terisi dari model; namanya diusulkan AI dari denah dan dikonfirmasi PA di tahap 1.
+4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur (analisis lingkungan boleh menyusul atau dilewati), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Mau lanjut dulu? Bilang butir mana yang ditunda dan alasannya. Posisi yang sama tampil di os.serasa.cloud setelah `terbit`: layar proyek menampilkan 3D dengan satu baris posisi tahap; ketuk barisnya buat lihat butir yang belum lulus, ketuk butirnya buat lihat elemennya. Daftar ruang di Lihat dalam langsung terisi dari model; namanya ikut denah, dan yang tidak ada di denah memakai usulan AI.
 5. **Sebelum dibangun.** `selisih`, putuskan tiap baris, terapkan, `cek`, `rilis`.
 6. **Konstruksi.** Site manager membuka link konstruksi di HP: urutan kerja, perubahan yang wajib dibaca, lihat dalam dan ukur, catatan bertitik plus foto. Catatannya masuk ke PA dulu. Yang tampil di sana selalu versi terakhir yang disahkan PA di tab Log; hasil `terbit` yang lebih baru belum kelihatan. Revisi diberi nomor R-001 dst.
 7. **Serah terima.** Rilis terakhir dikunci, link klien dicabut atau dibiarkan sesuai keputusan.
@@ -64,10 +64,10 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 | RAB (serasa-3drab 2.9), Env (serasa-env 1.0) | jalan |
 | Checklist 7 tahap (`tahapan.py`) dan hitungan tulangan (`tulangan.cjs`) | jalan di data uji sejak 22 Des; belum dipakai di proyek sungguhan. Kolom, balok, sloof, pelat, pondasi, tangga lurus, dan pelat sebagai pengikat gempa sudah; dinding pengisi belum. Rumus yang belum dicocokkan ditandai di `rujukan-struktur.md` |
 | Struktur (serasa-strfast), Gambar (serasa-gambar 2.0) | jalan untuk rumah sederhana; lembar pola lantai, kamar mandi, kusen, MEP, BBS belum |
-| Layar 3D baru di os.serasa.cloud (7 tahap, catatan bertitik, log perubahan, lihat dalam, ukur, lapisan, gambar kartu) | dibuat 23 Des, teruji di data contoh; belum dipasang ke situs |
+| Layar 3D baru di os.serasa.cloud (7 tahap, catatan bertitik, log perubahan, lihat dalam, ukur, lapisan, gambar kartu) | terpasang di situs sejak 24 Des; halaman tim belum dicek AI karena di balik login |
 | Viewport lima mode di os.serasa.cloud | jalan sejak 21 Des. Datanya dari `terbit`; dua rilis terakhir disimpan |
 | Viewport lokal (localhost 8765 dan 8766) | tidak dipakai lagi dan tidak ada di menu. Server lokalnya masih dipakai di balik layar untuk hitung RAB (push Sheet) dan menyiapkan analisis Env |
-| Link klien Env di klien.serasa.cloud | isinya dari `env_web.py` dan `Serasa.terbit(klien: true)`; teruji di data contoh, belum dipasang ke situs |
+| Link klien Env di klien.serasa.cloud | isinya dari `env_web.py` dan `Serasa.terbit(klien: true)`; terpasang, tapi belum ada proyek yang mengirim hasil Env |
 
 ## Kalau ada yang tidak beres
 

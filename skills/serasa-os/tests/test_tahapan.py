@@ -102,6 +102,12 @@ class Alur(unittest.TestCase):
     def test_qa_basi(s):
         s.model(); s.j("--mulai", "denah,skp"); p = json.load(open(os.path.join(s.d, "project.json"))); s.model(geser=30); q = json.load(open(os.path.join(s.d, "project.json"))); q["qa"] = p["qa"]; s.w("project.json", q); s.assertIn("model berubah sejak QA", s.j())
     def test_kartu_menyebut_tahap(s): s.model(); s.j("--mulai", "denah,skp"); o = PY(SK("kartu.py"), s.d); s.assertIn("Tahap: 1 Validasi", o.stdout, o.stderr)
+    def test_butir_dari_pelajaran_andara(s):
+        """kondisi lapangan cuma ditanyakan kalau sudah dibangun; dua hitungan terpisah berlaku buat semua proyek"""
+        for bahan, lapangan in (("denah,skp", False), ("denah,skp,ded,struktur,bangun", True)):
+            with tempfile.TemporaryDirectory() as d:
+                json.dump({}, open(os.path.join(d, "project.json"), "w")); subprocess.run([sys.executable, SK("tahapan.py"), d, "--mulai", bahan], capture_output=True, text=True)
+                b = [x["id"] for t in T.papan(d)["tahap"] for x in t["butir"]]; s.assertEqual("2.10" in b, lapangan, bahan); s.assertIn("2.11", b)
     def test_dokumen_sama_dengan_skrip(s): s.assertEqual(open(os.path.join(OS_, "references", "tahapan.md"), encoding="utf-8").read(), T.dokumen(), "jalankan: tahapan.py --dokumen > references/tahapan.md")
 
 

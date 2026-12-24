@@ -7,6 +7,10 @@ description: Jalankan proyek Serasa dari satu tempat, dari brief sampai serah te
 
 Skill ini pintu masuk semua proyek. Dia tidak menghitung sendiri: dia membaca kartu proyek, menentukan langkah berikutnya, memanggil skill modul, lalu mengembalikan hasilnya ke data proyek yang sama.
 
+## Versi yang dipakai
+
+Sumber resminya cabang `serasa-os` di repo `nabilazhar19/serasa-skills` (di komputer pengguna: `~/serasa-skills`). Tiap awal sesi, ambil cabang itu dulu, lalu baca SKILL.md, `references/`, dan `scripts/` dari sana. Salinan skill di akun Claude dan cabang `master` bisa ketinggalan; kalau beda, repo cabang `serasa-os` yang dipakai. Repo tidak terjangkau: bilang ke pengguna, jangan diam-diam memakai salinan lama.
+
 ## Baca dulu
 | File | Kapan |
 |---|---|
@@ -90,6 +94,7 @@ node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --
 - DED sudah ada: `struktur_ded.json` tetap dipakai, tulangannya jadi pembanding di laporan.
 - Hasil `_serasa/tulangan.json` memuat beban, sistem rangka, tulangan tiap tipe, rasio, kombinasi yang menentukan, dan pasal yang gagal. `--pakai` mengisi tulangan itu ke `struktur.json`.
 - Yang gagal: perbesar ukurannya di model (skrip memberi ukuran coba), sync, lalu hitung ulang dari `rangka_beton.py`, karena gaya ikut berubah. Jangan menghapus temuan supaya lulus.
+- Sebelum menghitung proyek yang sudah dibangun, tanya letak tiang dan bagian yang sudah dicor (butir 2.10). Sebelum hasilnya ditunjukkan ke PA, hitung ulang dengan cara lain (butir 2.11).
 - Pondasi dan tangga ikut dihitung: pile cap, tiang bor, telapak, dan pelat tangga lurus. Tiang dimodel dengan kode `BP`, posisinya dibaca dari model. Data yang kurang (jenis pondasi, daya dukung tanah `pondasi.qa` dalam kPa, bentuk tangga) muncul sebagai "Tanya PA" dan menahan butir 2.7.
 - Pelat ikut dihitung sebagai pengikat gempa dari bentuk aslinya. Kalau `struktur.json` belum punya `petak`, jalankan ulang `rangka_beton.py`. Syarat gambar kerjanya dicetak `tulangan.cjs` dan wajib masuk gambar.
 - Belum dihitung skrip: dinding pengisi. Hitung terpisah dan simpan (butir 2.9).

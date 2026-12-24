@@ -45,6 +45,7 @@ TAHAP = [
  ]),
  (2, "Struktur", "model ARS yang sudah lulus, mutu bahan, lokasi, data tanah", "model STR, struktur.json, tulangan.json", "STR", [
   ("2.1", "ai", "Struktur lama diaudit", "tiap beda antara struktur lama, model, dan hitungan baru tercatat", "Baca tabel tipe dan denah struktur lama ke struktur_ded.json, bandingkan dengan hitungan.", {"bila": "struktur"}),
+  ("2.10", "ai", "Kondisi lapangan ditanyakan", "letak tiang terhadap kolom, ukuran, dan bagian yang sudah dicor di lapangan sudah dijawab orang yang tahu; beda dengan gambar dan model tercatat, dan hitungan memakai yang di lapangan", "Tanya sebelum menghitung: tiangnya tepat di bawah kolom atau bergeser, bagian mana yang sudah dicor, dan ada foto atau gambar as-built?", {"bila": "bangun"}),
   ("2.2", "otomatis", "Data hitungan lengkap", "mutu beton, mutu besi, selimut, Ss, S1, dan kelas tanah terisi", "Mutu beton dan besinya berapa, dan ada laporan tanah atau sondir?", {}),
   ("2.3", "otomatis", "Rangka lengkap di model", "pondasi, sloof, kolom, balok, dan pelat ada di model", "Susun kolom di titik yang tertutup dinding, balok mengikuti bentang, sampai pondasi.", {}),
   ("2.4", "otomatis", "Rangka tersambung", "struktur.json cocok dengan model sekarang dan tidak ada elemen lepas", "Jalankan rangka_beton.py, sambungkan elemen yang lepas.", {}),
@@ -53,6 +54,7 @@ TAHAP = [
   ("2.7", "otomatis", "Pondasi dan tangga", "tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan", "Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang.", {"kecuali": True}),
   ("2.8", "ai", "Struktur cocok dengan arsitektur", "tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas", "Cek struktur terhadap bukaan dan ruang di 3D.", {}),
   ("2.9", "ai", "Bagian yang belum dihitung otomatis", "yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan", "Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya.", {}),
+  ("2.11", "ai", "Hasil lolos dua hitungan terpisah", "elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui", "Hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu.", {}),
  ]),
  (3, "MEP", "model ARS dan STR yang sudah lulus, titik yang diinginkan arsitek", "model MEP dengan sistem dan diameter", "MEP", [
   ("3.1", "pa", "Titik dan kebutuhan", "posisi sanitair, lampu, saklar, stopkontak, AC, pompa, toren, dan shaft disetujui", "Titik lampu, stopkontak, AC, dan sanitairnya sudah sesuai mau lu? Shaft-nya di mana?", {}),
