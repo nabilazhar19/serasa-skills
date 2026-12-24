@@ -109,7 +109,7 @@ npx cf deploy
 3. Jalankan migrasi, lalu deploy. `0004_bersama.sql` cuma menambah tabel dan kolom, jadi kode lama tetap jalan di antara dua langkah itu.
 4. Cek halaman depan, satu proyek, satu link lapangan, dan satu link klien.
 
-Terakhir dipasang 23 Des 2026 lewat API (tanpa login `cf`): cadangan D1 ada di R2 `cadangan/d1-serasa-os-20261223-sebelum-0004.json`, versi sebelumnya `cdcfb19a-cd5f-43d1-83b5-adfec9f8c26c` masih bisa diaktifkan lagi lewat deployments. Bundle cukup dikirim bedanya saja dari isi yang sedang hidup (`workers/scripts/serasa-os/content/v2`), asal SHA-256 hasilnya sama dengan `cf build`.
+Terakhir dipasang 24 Des 2026 lewat API (tanpa login `cf`), kode dari commit 6aeffa0, versi `a1e08b53-1afb-4c5d-9bbf-34ca6f11ebfb`. Cadangan D1 ada di R2 `cadangan/d1-serasa-os-20261224-sebelum-0005.json`, versi sebelumnya `7073cfb5-83b2-402d-bc31-727b0f00dcbd` masih bisa diaktifkan lagi lewat deployments (link lapangan lalu menampilkan rilis terbaru lagi, termasuk yang belum disahkan). Bundle cukup dikirim bedanya saja dari isi yang sedang hidup (`workers/scripts/serasa-os/content/v2`), asal SHA-256 hasilnya sama dengan `cf build`. Isi `app.js` yang hidup bisa dicocokkan lewat `https://klien.serasa.cloud/_app/app.js`.
 
 ### Coba di komputer sendiri
 
