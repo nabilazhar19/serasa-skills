@@ -19,7 +19,7 @@ require 'open3'
 require 'time'
 
 module Serasa
-  VERSION = '0.5'
+  VERSION = '0.6'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
   KEYS = %w[kode tipe level disiplin ruang lokasi lod rev n fase].freeze   # fase: baru (default), eksisting, bongkar
@@ -657,7 +657,7 @@ module Serasa
     # per elemen. Elemen berkode tetap ikut walau tag-nya sedang dimatikan; objek lain mengikuti yang terlihat.
     def run(out_path, skip = nil, per_elemen: false)
       m = Serasa.model
-      @b = {}; @skip = skip; @per = per_elemen; @dasar = m.layers[0]
+      @b = {}; @tembus = {}; @skip = skip; @per = per_elemen; @dasar = m.layers[0]
       walk(m.entities, Geom::Transformation.new, nil, nil, nil, false)
       meshes = @b.values
       tris = meshes.sum { |x| x[:p].size / 9 }
@@ -670,6 +670,27 @@ module Serasa
     def cm(v)
       r = (v * CM).round(1)
       r == r.to_i ? r.to_i : r
+    end
+
+    # Tembus pandang yang terlihat di SketchUp: opacity material dikali rata-rata kanal alpha teksturnya.
+    # Pelat perforated, kasa, dan daun biasanya opacity 100% dengan lubang di gambar PNG-nya, jadi mat.alpha saja tidak cukup.
+    def tembus(mat)
+      @tembus[mat.name] ||= [(mat.alpha * alpha_tekstur(mat)).round(2), 0.05].max
+    end
+
+    def alpha_tekstur(mat)
+      tx = mat.respond_to?(:texture) && mat.texture
+      return 1.0 unless tx && tx.respond_to?(:image_rep)
+      r = tx.image_rep
+      return 1.0 unless r.bits_per_pixel == 32
+      data = r.data; baris = r.width * 4 + r.row_padding
+      lx = [r.width / 128, 1].max; ly = [r.height / 128, 1].max   # cukup contoh sampai sekitar 128 x 128 titik
+      jumlah = n = 0
+      (0...r.height).step(ly) { |y| (0...r.width).step(lx) { |x| jumlah += data.getbyte(y * baris + x * 4 + 3); n += 1 } }
+      n.zero? ? 1.0 : jumlah / (255.0 * n)
+    rescue StandardError => e
+      puts "tekstur #{mat.name} tidak terbaca (#{e.message}), dianggap tidak berlubang"
+      1.0
     end
 
     def walk(ents, tr, ptag, pmat, kode, mati = false)
@@ -693,7 +714,7 @@ module Serasa
           key = [tag, mat ? mat.name : '_', @per ? k : nil]
           b = (@b[key] ||= begin
             col = mat ? mat.color : Sketchup::Color.new(210, 208, 202)
-            h = { tag: tag, mat: key[1], c: [col.red, col.green, col.blue], a: (mat ? mat.alpha.round(2) : 1), p: [], e: [] }
+            h = { tag: tag, mat: key[1], c: [col.red, col.green, col.blue], a: (mat ? tembus(mat) : 1), p: [], e: [] }
             h[:k] = k if @per && k
             h
           end)

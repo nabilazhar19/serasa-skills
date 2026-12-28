@@ -66,6 +66,8 @@ Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [reference
 
 ## Tujuh tahap perencanaan
 
+Prioritas rancangan kalau ada yang bertabrakan: arsitektur, struktur, MEP, RAB, lapangan. Yang di bawah menyesuaikan ke yang di atas; kalau mentok, bawa pilihannya ke PA (`references/aturan.md`, "Prioritas rancangan").
+
 Arsitektur (analisis lingkungan opsional sesudahnya), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
 
 ```bash

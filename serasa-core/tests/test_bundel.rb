@@ -44,7 +44,7 @@ ok(Serasa.rapikan.nil?, 'rapikan kedua kali tidak melakukan apa-apa')
 ok(Serasa.mcp =~ /belum terpasang/, 'tanpa MCP: pesan jelas, tidak galat')
 module MCPforSketchUp; module Core; module Application; def self.running?; $run; end; def self.start; $run = true; end; end; end; end
 ok(Serasa.mcp == 'MCP dinyalakan' && Serasa.mcp == 'MCP sudah jalan', 'MCP dinyalakan sekali')
-ok(Serasa.status =~ /Serasa 0.5 · RAB 9.9 · Env 8.8/, 'status satu baris')
+ok(Serasa.status =~ /Serasa #{Regexp.escape(Serasa::VERSION)} · RAB 9.9 · Env 8.8/, 'status satu baris')
 ok(Serasa.status =~ /serasa.cloud belum tersambung/, 'status menyebut sambungan cloud')
 ok(!$serasa_menu.nil? && !$serasa_env_menu.nil?, 'menu modul lama dimatikan')
 ok(Serasa.sambung('x') =~ /tidak seperti token/, 'token asal ditolak')

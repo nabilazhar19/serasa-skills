@@ -8,6 +8,17 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 - Voice note tidak bisa diputar: minta transkripnya.
 - Mencari di internet tanpa batas. Kalau butuh login, bayar, atau membuka Instagram, TikTok, dan media sosial lain, konfirmasi dulu ke pengguna; jangan jadikan alasan berhenti.
 
+## Prioritas rancangan (Nabil, 28 Des 2026)
+1. Arsitektur
+2. Struktur
+3. MEP
+4. RAB
+5. Lapangan
+
+- Kalau dua hal bertabrakan, yang di bawah menyesuaikan ke yang di atas. Struktur yang mengganggu ruang, tangga, bukaan, atau tampilan dicarikan jalan lain dulu: pindah, ubah bentuk atau ukuran, alihkan beban, atau hilangkan. Begitu juga MEP terhadap struktur, dan seterusnya.
+- Menang di urutan ini bukan berarti syarat aman dilonggarkan. Kalau semua jalan sudah dicoba dan tetap mentok, bawa ke PA beserta pilihan dan akibatnya. AI tidak memutuskan sendiri untuk mengorbankan yang di atas.
+- Ini urutan siapa yang mengalah, bukan urutan kerja. Urutan kerja ada di bagian berikut.
+
 ## Urutan dan titik mulai (22 Des 2026)
 - Urutan perencanaan: validasi denah dan 3D arsitektur, struktur, MEP, cek bentrok, gambar kerja, finalisasi model dan spek, lalu RAB final. RAB final paling akhir, setelah desain teknis terkunci. Checklist dan syarat lulusnya di `tahapan.md`, dinilai lewat `scripts/tahapan.py`.
 - Analisis lingkungan opsional, ditawarkan sekali sesudah arsitektur dikunci. Boleh dilewati atas nama PA dan tidak menahan tahap lain. Modelnya arsitektur saja, tanpa struktur dan MEP; pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. (23 Des 2026)
