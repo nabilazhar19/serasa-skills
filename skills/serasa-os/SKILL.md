@@ -95,7 +95,7 @@ node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --
 - DED belum ada: isi `_serasa/struktur_desain.json` berisi `bahan` (fc, fy, fys, selimut), `lokasi` (Ss, S1, situs), dan kalau ada `pondasi` serta `sondir`. Nilai yang belum diketahui ditanyakan ke PA. Ukuran kolom, balok, dan pelat dibaca dari model.
 - DED sudah ada: `struktur_ded.json` tetap dipakai, tulangannya jadi pembanding di laporan.
 - Hasil `_serasa/tulangan.json` memuat beban, sistem rangka, tulangan tiap tipe, rasio, kombinasi yang menentukan, dan pasal yang gagal. `--pakai` mengisi tulangan itu ke `struktur.json`.
-- Yang gagal: perbesar ukurannya di model (skrip memberi ukuran coba), sync, lalu hitung ulang dari `rangka_beton.py`, karena gaya ikut berubah. Jangan menghapus temuan supaya lulus.
+- Yang gagal: cari dulu letak, arah, atau bentuk yang tidak mengganggu arsitektur, baru perbesar ukurannya di model (skrip memberi ukuran coba). Sync, lalu hitung ulang dari `rangka_beton.py`, karena gaya ikut berubah. Jangan menghapus temuan supaya lulus.
 - Sebelum menghitung proyek yang sudah dibangun, tanya letak tiang dan bagian yang sudah dicor (butir 2.10). Sebelum hasilnya ditunjukkan ke PA, hitung ulang dengan cara lain (butir 2.11).
 - Pondasi dan tangga ikut dihitung: pile cap, tiang bor, telapak, dan pelat tangga lurus. Tiang dimodel dengan kode `BP`, posisinya dibaca dari model. Data yang kurang (jenis pondasi, daya dukung tanah `pondasi.qa` dalam kPa, bentuk tangga) muncul sebagai "Tanya PA" dan menahan butir 2.7.
 - Pelat ikut dihitung sebagai pengikat gempa dari bentuk aslinya. Kalau `struktur.json` belum punya `petak`, jalankan ulang `rangka_beton.py`. Syarat gambar kerjanya dicetak `tulangan.cjs` dan wajib masuk gambar.
