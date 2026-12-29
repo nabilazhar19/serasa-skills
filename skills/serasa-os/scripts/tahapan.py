@@ -62,7 +62,7 @@ TAHAP = [
   ("3.3", "otomatis", "Semua sistem ada", "air bersih, air bekas, air kotor, air hujan, vent, kabel stopkontak, kabel lampu, dan titik listrik ada di model", "Modelkan sistem yang belum ada.", {}),
   ("3.4", "otomatis", "Diameter terisi", "semua ruas pipa punya diameter", "Isi atribut D di tiap ruas pipa.", {}),
   ("3.5", "ai", "Ukuran sesuai kebutuhan", "diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat", "Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model.", {}),
-  ("3.6", "ai", "Jalur sesuai aturan", "lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter", "Periksa tiap jalur di model, ambil screenshot sebelum bilang beres.", {}),
+  ("3.6", "ai", "Jalur dan titik sesuai aturan", "lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter; level dan susunan titik sama dengan gambar dan enak dilihat di 3D", "Periksa tiap jalur dan titik di model terhadap gambar, ambil screenshot sebelum bilang beres.", {}),
   ("3.7", "ai", "Jalur tersambung", "tiap titik tersambung sampai sumber atau pembuangannya", "Telusuri tiap titik sampai ujung sistemnya.", {}),
   ("3.8", "pa", "MEP diterima", "PA sudah melihat jalurnya di 3D", "Jalur MEP di 3D ini sudah oke?", {}),
  ]),

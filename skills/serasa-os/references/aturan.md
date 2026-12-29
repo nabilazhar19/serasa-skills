@@ -19,6 +19,16 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 - Menang di urutan ini bukan berarti syarat aman dilonggarkan. Kalau semua jalan sudah dicoba dan tetap mentok, bawa ke PA beserta pilihan dan akibatnya. AI tidak memutuskan sendiri untuk mengorbankan yang di atas.
 - Ini urutan siapa yang mengalah, bukan urutan kerja. Urutan kerja ada di bagian berikut.
 
+## Model sama dengan lapangan (Nabil, 29 Des 2026)
+Apa pun yang dibuat (model, gambar, daftar) tujuannya mempermudah tim lapangan dan perencana. Yang ada di 3D harus bisa dibangun persis begitu, 1:1, tanpa informasi yang hilang atau beda antara 3D, gambar, dan spek.
+
+- Ukuran, tepi, dan level ikut desain arsitektur. Pelat, balok, dan elemen lain tidak melebihi garis desainnya.
+- Titik MEP (saklar, stopkontak, lampu, kran, dan lainnya) ikut level dan susunan di gambar. Yang digambar bersebelahan dimodel rapat bersebelahan dengan ukuran alat yang asli, tidak diberi jarak karangan.
+- Simbol di denah menunjukkan titik dan jumlah, bukan bentuk jadinya. Lihat hasilnya di 3D dari posisi orang. Kalau ikut gambar tapi jelek, janggal, atau tidak sesuai maksud desain, bawa usulan perbaikannya ke PA, jangan dimodel mentah lalu dianggap beres.
+- Bentrok dicegah waktu memodel, bukan dikumpulkan di akhir. Sebelum menaruh elemen, periksa ruangnya terhadap arsitektur, struktur, dan MEP yang sudah ada, termasuk tebal finishing, kusen, dan bukaan. Kalau tidak muat, cari susunan lain dulu, misalnya beberapa saklar digabung jadi satu unit berisi lebih banyak tombol.
+- Periksa bentrok semua disiplin tiap selesai satu bagian, bereskan, baru lanjut dan terbit. Daftar bentrok di Serasa OS untuk sisa yang butuh keputusan orang.
+- Keputusan yang mengubah gambar atau spek langsung dicatat untuk catatan gambar kerja, supaya 3D, gambar, dan spek tetap sama.
+
 ## Urutan dan titik mulai (22 Des 2026)
 - Urutan perencanaan: validasi denah dan 3D arsitektur, struktur, MEP, cek bentrok, gambar kerja, finalisasi model dan spek, lalu RAB final. RAB final paling akhir, setelah desain teknis terkunci. Checklist dan syarat lulusnya di `tahapan.md`, dinilai lewat `scripts/tahapan.py`.
 - Analisis lingkungan opsional, ditawarkan sekali sesudah arsitektur dikunci. Boleh dilewati atas nama PA dan tidak menahan tahap lain. Modelnya arsitektur saja, tanpa struktur dan MEP; pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. (23 Des 2026)

@@ -68,6 +68,8 @@ Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [reference
 
 Prioritas rancangan kalau ada yang bertabrakan: arsitektur, struktur, MEP, RAB, lapangan. Yang di bawah menyesuaikan ke yang di atas; kalau mentok, bawa pilihannya ke PA (`references/aturan.md`, "Prioritas rancangan").
 
+Sebelum memodel apa pun, baca "Model sama dengan lapangan" di file yang sama: 3D harus 1:1 dengan yang dibangun, level dan susunan titik ikut gambar, hasilnya dilihat juga dari sisi desain, dan bentrok dicegah waktu memodel.
+
 Arsitektur (analisis lingkungan opsional sesudahnya), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
 
 ```bash

@@ -59,7 +59,7 @@ Masukan: model ARS dan STR yang sudah lulus, titik yang diinginkan arsitek. Hasi
 | 3.3 Semua sistem ada | skrip | air bersih, air bekas, air kotor, air hujan, vent, kabel stopkontak, kabel lampu, dan titik listrik ada di model | Modelkan sistem yang belum ada. |
 | 3.4 Diameter terisi | skrip | semua ruas pipa punya diameter | Isi atribut D di tiap ruas pipa. |
 | 3.5 Ukuran sesuai kebutuhan | AI | diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat | Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model. |
-| 3.6 Jalur sesuai aturan | AI | lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter | Periksa tiap jalur di model, ambil screenshot sebelum bilang beres. |
+| 3.6 Jalur dan titik sesuai aturan | AI | lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter; level dan susunan titik sama dengan gambar dan enak dilihat di 3D | Periksa tiap jalur dan titik di model terhadap gambar, ambil screenshot sebelum bilang beres. |
 | 3.7 Jalur tersambung | AI | tiap titik tersambung sampai sumber atau pembuangannya | Telusuri tiap titik sampai ujung sistemnya. |
 | 3.8 MEP diterima | PA | PA sudah melihat jalurnya di 3D | Jalur MEP di 3D ini sudah oke? |
 
