@@ -14,7 +14,7 @@ import numpy as np
 AWAL = [("PD", "pondasi"), ("BP", "pondasi"), ("SL", "sloof"), ("KD", "keramik"), ("K", "kolom"), ("RB", "ring"), ("LT", "latei"), ("BC", "balok"), ("B", "balok"), ("PL", "plat"), ("TG", "tangga"), ("TC", "tiang"),
         ("W", "dinding"), ("PP", "dinding"), ("F", "lantai"), ("UR", "urugan"), ("RA", "rangka"), ("R", "atap"), ("PF", "plafon"), ("MD", "meja"), ("SN", "sanitair"), ("E", "listrik"), ("PB", "plumbing"), ("ST", "luar")]
 KATEGORI = {"pondasi": "pondasi", "struktur": "balok", "dinding": "dinding", "lantai": "lantai", "atap": "atap", "rangka": "rangka", "kusen": "kusen", "tanah": "urugan", "perabot": "perabot", "lansekap": "luar", "plafon": "plafon", "sanitair": "sanitair", "listrik": "listrik", "plumbing": "plumbing"}
-TAG = [(r"MEP.*PLB|PLUMB|PIPA", "plumbing"), (r"MEP|ELK|LISTRIK", "listrik"), (r"SITE|TAPAK|LUAR|LANSEKAP", "luar"), (r"SANIT", "sanitair"), (r"FURN|PERABOT|_3DW", "perabot"), (r"KUSEN|PINTU|JENDELA", "kusen"), (r"RANGKA|KUDA", "rangka"), (r"ATAP", "atap"), (r"DINDING|WALL", "dinding"), (r"URUG|PASIR|GALIAN", "urugan"), (r"SLOOF", "sloof"), (r"RING", "ring"), (r"TIANG", "tiang"), (r"LANTAI|FLOOR", "lantai"), (r"PLAFON|CEIL", "plafon"), (r"KOLOM", "kolom"), (r"BALOK", "balok"), (r"PONDASI", "pondasi"), (r"STR", "balok")]
+TAG = [(r"MEP.*PLB|PLUMB|PIPA", "plumbing"), (r"MEP|ELK|LISTRIK", "listrik"), (r"SITE|TAPAK|LUAR|LANSEKAP", "luar"), (r"SANIT", "sanitair"), (r"(^|/)INT(ERIOR)?(/|$)|FURN|PERABOT|_3DW", "perabot"), (r"KUSEN|PINTU|JENDELA", "kusen"), (r"RANGKA|KUDA", "rangka"), (r"ATAP", "atap"), (r"DINDING|WALL", "dinding"), (r"URUG|PASIR|GALIAN", "urugan"), (r"SLOOF", "sloof"), (r"RING", "ring"), (r"TIANG", "tiang"), (r"LANTAI|FLOOR", "lantai"), (r"PLAFON|CEIL", "plafon"), (r"KOLOM", "kolom"), (r"BALOK", "balok"), (r"PONDASI", "pondasi"), (r"STR", "balok")]
 
 
 def kelas(tipe, tag, kat):
@@ -133,7 +133,9 @@ def paket(d, out):
             tg = m.get("tag") or "Untagged"; lvm = level_z(float(v[:, 2].min()), LVZ) if LVZ else None
             ky = (tg, m.get("mat") or "_", lvm)   # satu elemen per tag, material, dan lantai: tahapnya bisa ditebak dari material dan tingginya
             if ky not in ekor:
-                c0 = kelas(None, tg, kat); c0 = kelas_mat(ky[1]) if c0 == "lain" else c0
+                c0 = kelas(None, tg, kat)
+                if c0 == "lain":                               # kayu, kain, dan sejenisnya di tag arsitektur itu finishing, bukan perabot yang boleh disembunyikan
+                    c0 = kelas_mat(ky[1]); c0 = "lain" if c0 == "perabot" and re.search(r"(^|/)ARS", tg, re.I) else c0
                 x = dict(i=len(E), k=None, t=None, n=f"{tg.split('/')[-1]} · {ky[1]} (belum berkode)", c=c0, b=None, lv=lvm); x["th"] = tahap_el(x, T, L0); ekor[ky] = x["i"]; E.append(x)
             i = ekor[ky]; a = E[i]["b"]; b = [*v.min(0).tolist(), *v.max(0).tolist()]; E[i]["b"] = b if a is None else [*[min(p, q) for p, q in zip(a[:3], b[:3])], *[max(p, q) for p, q in zip(a[3:], b[3:])]]
         parts.append((i, mi[key], v))

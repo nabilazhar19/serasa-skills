@@ -52,6 +52,13 @@ class RantaiData(unittest.TestCase):
             e = json.load(open(os.path.join(d, "viewport", "elemen.json"))); self.assertEqual(len(e), len(E) + 1); th = {x["c"]: x["th"] for x in e}
             self.assertLess(th["pondasi"], th["sloof"]); self.assertLess(th["sloof"], th["dinding"]); self.assertEqual(th["dinding"], th["kolom"]); self.assertLess(th["ring"], th["atap"]); self.assertLess(th["atap"], th["lantai"]); self.assertEqual(e[-1]["c"], "perabot")
 
+    def test_perabot_dari_tag_interior(self):
+        with tempfile.TemporaryDirectory() as d:
+            rumah(d); f = os.path.join(d, "model3d.json"); m = json.load(open(f)); m["meshes"] = m["meshes"][:-1]
+            for tag, mat in (("INT/Lantai 1", "Material27"), ("INT/Lantai 1", "_"), ("ARS/Lt. 1", "wood3"), ("ARS/PRINT", "Keramik 60x60")): m["meshes"].append(dict(tag=tag, mat=mat, c=[9, 9, 9], a=1, p=kotak([250, 150, 0, 380, 280, 45]), e=[]))
+            json.dump(m, open(f, "w")); PY(os.path.join(OS_, "scripts", "paket.py"), d); e = json.load(open(os.path.join(d, "viewport", "elemen.json")))
+            self.assertEqual([x["c"] for x in e if not x["k"]], ["perabot", "perabot", "lain", "keramik"])   # kayu di tag arsitektur bukan perabot
+
     def test_paket_dua_lantai_urut_per_level(self):
         with tempfile.TemporaryDirectory() as d:
             rumah(d, 2); PY(os.path.join(OS_, "scripts", "paket.py"), d); e = json.load(open(os.path.join(d, "viewport", "elemen.json"))); th = lambda c, lv: next(x["th"] for x in e if x["c"] == c and x["lv"] == lv)

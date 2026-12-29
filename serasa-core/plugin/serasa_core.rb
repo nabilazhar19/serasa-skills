@@ -19,7 +19,7 @@ require 'open3'
 require 'time'
 
 module Serasa
-  VERSION = '0.6'
+  VERSION = '0.7'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
   KEYS = %w[kode tipe level disiplin ruang lokasi lod rev n fase].freeze   # fase: baru (default), eksisting, bongkar
@@ -500,6 +500,14 @@ module Serasa
     Regexp.new('\A' + Regexp.escape(s.to_s).gsub('\*', '.*') + '\z')
   end
 
+  # perabot cuma pelengkap: tidak ikut cek bentrok. Dikenali dari tag atau kode tipe MD-*, kecuali yang disiplinnya struktur atau MEP.
+  # Polanya bisa diganti di qa.perabot (serasa.json); isi "" kalau perabot memang mau ikut diperiksa.
+  PERABOT = '(^|/)INT(ERIOR)?(/|$)|FURN|PERABOT|_3DW'
+  def perabot?(x, pola = PERABOT)
+    return false if pola.to_s.empty? || x['disiplin'].to_s =~ /STR|MEP/i || x['tipe'].to_s =~ /\ASN(-|\z)/i
+    x['tipe'].to_s =~ /\AMD(-|\d|\z)/i || x['tag'].to_s =~ Regexp.new(pola, Regexp::IGNORECASE) ? true : false
+  end
+
   # bentrok: kotak batas bertumpuk > 0,2 cm lalu irisan solid eksak pada salinan sementara (operasi dibatalkan)
   def clash_check(els, inst)
     cfg = config['qa'] || {}
@@ -507,6 +515,7 @@ module Serasa
     tnm = (cfg['clash_tanam'] || []).map { |a, b| [glob_rx(a), glob_rx(b)] }   # tumpang-tindih yang memang ditanam (stek, kaki kolom)
     disc = Regexp.new(cfg['clash_disiplin'] || 'STR|ARS', Regexp::IGNORECASE)
     min_cm3 = (cfg['clash_min_cm3'] || 1.0).to_f
+    pelengkap, els = els.partition { |x| perabot?(x, cfg.fetch('perabot', PERABOT)) }
     sol = els.select { |x| x['vol'] && x['disiplin'].to_s =~ disc && inst[x['pid']][0].respond_to?(:manifold?) && inst[x['pid']][0].manifold? }
     pairs = []
     sol.each_with_index do |a, i|
@@ -520,7 +529,8 @@ module Serasa
     # cakupan ikut dilaporkan: disiplin yang benar-benar diperiksa, elemen yang bukan solid, dan pasangan yang tidak sempat dicek
     batas = (cfg['clash_maks'] || 400).to_i
     per = ->(l) { l.map { |x| x['disiplin'].to_s.upcase[0, 3] }.tally }
-    @cakupan = { diperiksa: per.(sol), tidak_solid: per.(els.select { |x| x['disiplin'].to_s =~ disc } - sol), pasangan: pairs.length, dicek: [pairs.length, batas].min }
+    @cakupan = { diperiksa: per.(sol), tidak_solid: per.(els.select { |x| x['disiplin'].to_s =~ disc } - sol), pasangan: pairs.length, dicek: [pairs.length, batas].min,
+                 perabot_dilewati: pelengkap.length }
     return [] if pairs.empty?
     out = []
     m = model; m.start_operation('Serasa QA bentrok (dibatalkan)', true)

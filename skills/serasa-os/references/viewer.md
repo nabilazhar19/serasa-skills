@@ -10,6 +10,8 @@ Spesifikasi untuk v0 di serasa.cloud. Contoh yang sudah jalan ada di prototipe (
 - Gambar kartu dibuat otomatis dari model tiap terbit; pilihan sendiri (sudut 3D atau unggahan render) tidak tertimpa.
 
 ## Lapisan
+Perabot (kelas `perabot` dan `meja`, dari tag `INT`/`FURNITUR` atau kode `MD-*`) punya pilihan Tampil atau Sembunyi sendiri di panel Lapisan. Yang disembunyikan tidak menghalangi klik dan alat ukur.
+
 Tiga lapisan disiplin, masing-masing punya tombol nyala-mati, geser opacity 10–100%, dan tombol Label sendiri.
 
 | Lapisan | Kategori elemen | Label di 3D |

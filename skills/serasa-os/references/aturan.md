@@ -27,6 +27,7 @@ Apa pun yang dibuat (model, gambar, daftar) tujuannya mempermudah tim lapangan d
 - Simbol di denah menunjukkan titik dan jumlah, bukan bentuk jadinya. Lihat hasilnya di 3D dari posisi orang. Kalau ikut gambar tapi jelek, janggal, atau tidak sesuai maksud desain, bawa usulan perbaikannya ke PA, jangan dimodel mentah lalu dianggap beres.
 - Bentrok dicegah waktu memodel, bukan dikumpulkan di akhir. Sebelum menaruh elemen, periksa ruangnya terhadap arsitektur, struktur, dan MEP yang sudah ada, termasuk tebal finishing, kusen, dan bukaan. Kalau tidak muat, cari susunan lain dulu, misalnya beberapa saklar digabung jadi satu unit berisi lebih banyak tombol.
 - Periksa bentrok semua disiplin tiap selesai satu bagian, bereskan, baru lanjut dan terbit. Daftar bentrok di Serasa OS untuk sisa yang butuh keputusan orang.
+- Perabot cuma pelengkap: tidak ikut cek bentrok, dan jangan mengubah struktur, dinding, atau perabotnya gara-gara tabrakan itu. Taruh di tag `INT` atau `FURNITUR` supaya dikenali dan bisa disembunyikan di viewer. Sanitair tetap diperiksa. (Nabil, 29 Des 2026)
 - Keputusan yang mengubah gambar atau spek langsung dicatat untuk catatan gambar kerja, supaya 3D, gambar, dan spek tetap sama.
 
 ## Urutan dan titik mulai (22 Des 2026)

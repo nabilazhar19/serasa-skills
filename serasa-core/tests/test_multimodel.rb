@@ -33,3 +33,12 @@ cfg = File.join(d, 'serasa.json'); File.write(cfg, JSON.generate(qa: { clash_ign
 ok(Serasa.config.dig('qa', 'clash_ignore') == [], 'config dibaca dari serasa.json')
 File.write(cfg, JSON.generate(qa: { clash_ignore: [['K-*', 'RB-*']] })); File.utime(Time.now + 5, Time.now + 5, cfg)
 ok(Serasa.config.dig('qa', 'clash_ignore') == [['K-*', 'RB-*']], 'serasa.json berubah -> config dibaca ulang tanpa reload manual')
+pb = ->(tipe, tag, dis = 'ARS', *p) { Serasa.perabot?({ 'tipe' => tipe, 'tag' => tag, 'disiplin' => dis }, *p) }
+ok(pb.('MD-WD', 'ARS/Lt. 1') && pb.('X', 'INT/Lantai 1') && pb.(nil, 'FURNITUR'), 'perabot dikenali dari kode MD atau tag interior')
+ok([['SN-KJ', 'INT/Lantai 1'], ['P1', 'ARS/PRINT'], ['K-1515', 'INT', 'STR'], ['E-SK', 'INT/Lantai 1', 'MEP']].none? { |a| pb.(*a) }, 'sanitair, pintu, struktur, dan MEP tetap ikut cek bentrok')
+ok(!pb.('MD-WD', 'INT', 'ARS', ''), 'qa.perabot kosong: perabot ikut diperiksa')
+# clash_check: meja menembus kolom dilewati dan dihitung, dinding menembus kolom tetap masuk pasangan
+sld = Object.new; def sld.manifold?; true end
+bx = ->(pid, tipe, dis) { { 'pid' => pid, 'kode' => "#{tipe}-#{pid}", 'tipe' => tipe, 'tag' => '', 'disiplin' => dis, 'vol' => 1.0, 'bbox' => [0, 0, 0, 10, 10, 10] } }
+ujil = [bx.(1, 'K-1515', 'STR'), bx.(2, 'MD-WD', 'ARS')]
+ok(Serasa.clash_check(ujil, { 1 => [sld], 2 => [sld] }) == [] && Serasa.instance_variable_get(:@cakupan).values_at(:pasangan, :perabot_dilewati) == [0, 1], 'perabot masuk kolom tidak dihitung bentrok')
