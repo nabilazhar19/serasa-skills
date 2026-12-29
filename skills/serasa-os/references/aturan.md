@@ -5,6 +5,9 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 ## Cara bicara dan melapor
 - Bahasa Indonesia santai (gua/lu). Laporan ringkas, maksimal 8 baris: yang berubah, angka sebelum dan sesudah, yang perlu diputuskan. Tanpa cerita proses.
 - Hasil awal dikirim secepatnya. Pengguna tidak suka menunggu lama untuk hal kecil.
+- Angka dan status dicek ke sumbernya sebelum dikirim: model, gambar, atau Sheet yang terbaru, bukan ingatan atau laporan sebelumnya. Sebut apa yang diperiksa dan apa yang belum. Jumlah yang belum pasti ditulis belum pasti; satu laporan yang benar lebih baik dari tiga ralat. (29 Des 2026)
+- Kerja teknis dibereskan sendiri dan pengguna menerima hasilnya. Cek ulang setelah model berubah langsung jalan tanpa bertanya "mau lanjut?". Yang ditanyakan cuma keputusan desain, biaya, dan hal yang tidak bisa dibatalkan. (Nabil, 29 Des 2026)
+- Pertanyaan sedikit, digabung, dan sekali di satu tempat. Cek catatan dulu: yang sudah pernah dijawab tidak ditanya lagi. Jawaban "ok" yang tidak jelas untuk pertanyaan yang mana bukan izin; sebut bacaannya dan pastikan sebelum langkah yang tidak bisa dibatalkan.
 - Voice note tidak bisa diputar: minta transkripnya.
 - Mencari di internet tanpa batas. Kalau butuh login, bayar, atau membuka Instagram, TikTok, dan media sosial lain, konfirmasi dulu ke pengguna; jangan jadikan alasan berhenti.
 
@@ -16,6 +19,7 @@ Berlaku untuk semua AI (Claude, Codex, ChatGPT) yang mengerjakan proyek Serasa. 
 5. Lapangan
 
 - Kalau dua hal bertabrakan, yang di bawah menyesuaikan ke yang di atas. Struktur yang mengganggu ruang, tangga, bukaan, atau tampilan dicarikan jalan lain dulu: pindah, ubah bentuk atau ukuran, alihkan beban, atau hilangkan. Begitu juga MEP terhadap struktur, dan seterusnya.
+- Kalau pintu atau jendelanya yang terpaksa berubah, usulkan digeser dengan ukuran tetap sebelum mengecilkannya, dan PA yang memutuskan. (29 Des 2026)
 - Menang di urutan ini bukan berarti syarat aman dilonggarkan. Kalau semua jalan sudah dicoba dan tetap mentok, bawa ke PA beserta pilihan dan akibatnya. AI tidak memutuskan sendiri untuk mengorbankan yang di atas.
 - Ini urutan siapa yang mengalah, bukan urutan kerja. Urutan kerja ada di bagian berikut.
 
@@ -27,6 +31,7 @@ Apa pun yang dibuat (model, gambar, daftar) tujuannya mempermudah tim lapangan d
 - Simbol di denah menunjukkan titik dan jumlah, bukan bentuk jadinya. Lihat hasilnya di 3D dari posisi orang. Kalau ikut gambar tapi jelek, janggal, atau tidak sesuai maksud desain, bawa usulan perbaikannya ke PA, jangan dimodel mentah lalu dianggap beres.
 - Bentrok dicegah waktu memodel, bukan dikumpulkan di akhir. Sebelum menaruh elemen, periksa ruangnya terhadap arsitektur, struktur, dan MEP yang sudah ada, termasuk tebal finishing, kusen, dan bukaan. Kalau tidak muat, cari susunan lain dulu, misalnya beberapa saklar digabung jadi satu unit berisi lebih banyak tombol.
 - Periksa bentrok semua disiplin tiap selesai satu bagian, bereskan, baru lanjut dan terbit. Daftar bentrok di Serasa OS untuk sisa yang butuh keputusan orang.
+- Cek otomatis cuma pasti untuk benda solid berkode. Sisanya (kusen, kaca, AC, alat tanpa kode) keluar sebagai "perlu dilihat" di `cek` dan harus dilihat di 3D satu per satu. Jangan bilang bentrok habis sebelum daftar itu habis. (29 Des 2026)
 - Perabot cuma pelengkap: tidak ikut cek bentrok, dan jangan mengubah struktur, dinding, atau perabotnya gara-gara tabrakan itu. Taruh di tag `INT` atau `FURNITUR` supaya dikenali dan bisa disembunyikan di viewer. Sanitair tetap diperiksa. (Nabil, 29 Des 2026)
 - Keputusan yang mengubah gambar atau spek langsung dicatat untuk catatan gambar kerja, supaya 3D, gambar, dan spek tetap sama.
 
@@ -47,8 +52,8 @@ Apa pun yang dibuat (model, gambar, daftar) tujuannya mempermudah tim lapangan d
 ## Desain dan hitungan
 - Struktur disusun dan dihitung AI sepenuhnya, termasuk kebutuhan tulangan, karena DED-nya juga dibuat AI. Tabel tulangan dari DED lama jadi pembanding. Tahap ini tidak menunggu persetujuan orang; pemeriksaan bisa menyusul. Syaratnya hitungan valid, masuk akal, dan aman: beban, asumsi, acuan SNI, dan hasil tiap elemen tersimpan supaya bisa diperiksa. Elemen yang masih lewat kapasitas atau melanggar syarat SNI dilaporkan apa adanya dan tahapnya belum lulus. (22 Des 2026)
 - Batas pemakaian kapasitas: balok sampai 100%, kolom maksimal 90%, sloof lama yang diperkuat maksimal 90% kalau bisa. Kolom gagalnya mendadak, balok ada tandanya dulu. Ini nilai bawaan; per proyek diubah lewat `batas` di `struktur_desain.json` atau `struktur_ded.json`, misalnya `{"kolom": 0.9, "SL-TB1": 0.9}` (kelompok, kode tipe, atau penampang). (Nabil, 23 Des 2026)
-- Hasil struktur harus lolos dua hitungan terpisah sebelum ditunjukkan ke PA (butir 2.11). "Tidak ada yang merah" dari satu mesin belum cukup: rencana Andara versi 3 ternyata masih menyimpan elemen 154%. (24 Des 2026)
-- Proyek yang sudah dibangun: tanya kondisi lapangan sebelum menghitung struktur, yaitu letak tiang terhadap kolom, bagian yang sudah dicor, dan foto atau as-built (butir 2.10). Kalau gambar, model, dan lapangan beda, hitungan ikut lapangan dan bedanya dicatat untuk dibenarkan dengan izin. Elemen yang belum lolos hitungan jangan dicor dulu; sampaikan itu segera, jangan tunggu rencananya selesai. (24 Des 2026)
+- Hasil struktur harus lolos dua hitungan terpisah sebelum ditunjukkan ke PA, dan daftar bebannya dicocokkan ulang ke model (butir 2.11). "Tidak ada yang merah" dari satu mesin belum cukup, dan dua hitungan dengan daftar beban yang sama bisa sama-sama salah. (24 Des 2026)
+- Proyek yang sudah dibangun: pastikan kondisi lapangan dari catatan terakhir sebelum menghitung, dan tanyakan cuma yang belum tercatat (butir 2.10). Kalau gambar, model, dan lapangan beda, hitungan ikut lapangan dan bedanya dicatat untuk dibenarkan dengan izin. Elemen yang belum lolos hitungan jangan dicor dulu; sampaikan itu segera. (24 Des 2026)
 - Nama ruang diambil dari denah. Yang tidak ada di denah langsung memakai usulan AI, tanpa bertanya. (Nabil, 24 Des 2026)
 - Penanggung jawab (arsitek, struktur, RAB, gambar, lapangan) beda tiap proyek. Tanyakan saat proyek dibuka, jangan ditebak atau disalin dari proyek lain.
 - Tanggung jawab struktur ada di penanggung jawab yang namanya di kop. Jangan menulis catatan "perlu dicek ahli struktur".
@@ -58,7 +63,7 @@ Apa pun yang dibuat (model, gambar, daftar) tujuannya mempermudah tim lapangan d
 - Rangka atap baja ringan: segitiga tertutup, semua batang bertemu di buhul.
 - MEP (air bersih, air kotor, air bekas, air hujan, vent, listrik) dimodel 3D di semua proyek dengan tag dan atribut standar (`viewer.md`). (18 Des 2026)
 - Struktur dulu, baru MEP. Cek bentrok mencakup semua disiplin: struktur, arsitektur, dan MEP. (22 Des 2026)
-- Jalur MEP disusun di SketchUp dari kebutuhan bangunan dan titik yang diinginkan arsitek, bukan menarik ulang garis DED. (22 Des 2026)
+- Jalur MEP disusun di SketchUp dari kebutuhan bangunan dan titik yang diinginkan arsitek, bukan menarik ulang garis DED. Kalau DED-nya ada, diagram sistemnya dibaca sebelum memodel: jumlah alat, urutan, arah aliran, dan kemiringan. (22 dan 29 Des 2026)
   - Boleh menembus dinding. Tidak boleh menembus kolom atau ditanam di dalam kolom.
   - Yang di dinding tertutup plester dan aci. Jalur atas lewat ruang di atas plafon. Area tanpa plafon: jalurnya dialihkan ke dalam dinding.
   - Utamakan shaft. Jalur lain hanya kalau shaft terlalu jauh dan tidak efektif.
@@ -66,6 +71,11 @@ Apa pun yang dibuat (model, gambar, daftar) tujuannya mempermudah tim lapangan d
   - Tidak ada pipa atau kabel yang melayang, terlihat langsung, atau ditambal penyangga supaya kelihatan menempel.
 - Kolom dan dinding harus rata setelah finishing, kolom tidak boleh menonjol. Contoh Andara: kolom beton 15 cm diaci saja tanpa plester, hebel 10 cm diplester sekitar 2,5 cm per sisi. Tebal hebel dan plester dihitung dari lebar kolom di awal, bukan setelah RAB jadi. (22 Des 2026)
 - Angka tanpa sumber ditandai asumsi.
+
+## Harga (29 Des 2026)
+- Tiap harga menyebut sumber dan tanggal. Data lebih tua dari 3 bulan diperbarui, atau ditandai kalau belum bisa.
+- Harga toko dan borongan terbaru didahulukan dari harga satuan RAB lama. Satu perkiraan memakai satu dasar harga; kalau dasarnya diganti, sebut angka sebelum dan sesudahnya.
+- Bertanya ke toko lewat WhatsApp cuma kalau pengguna mengizinkan. Bagi daftar menurut jenis tokonya, kirim semua yang mau ditanyakan ke toko itu sekaligus, singkat dan sopan. Pesan pertama ke banyak nomor baru bisa membuat akun WhatsApp dibatasi, jadi ikuti batas penghubungnya.
 
 ## File dan data
 - Semua file proyek ada di Drive Serasa (tim.serasa.architect): SKP, LayOut, PDF, dan `_serasa/`. Aturan lama "jangan diunggah ke Drive" tidak berlaku lagi. (18 Des 2026)

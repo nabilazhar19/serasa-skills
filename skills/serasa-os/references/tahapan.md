@@ -37,16 +37,16 @@ Masukan: model ARS yang sudah lulus, mutu bahan, lokasi, data tanah. Hasil: mode
 | Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
 |---|---|---|---|
 | 2.1 Struktur lama diaudit (kalau ada struktur) | AI | tiap beda antara struktur lama, model, dan hitungan baru tercatat | Baca tabel tipe dan denah struktur lama ke struktur_ded.json, bandingkan dengan hitungan. |
-| 2.10 Kondisi lapangan ditanyakan (kalau ada bangun) | AI | letak tiang terhadap kolom, ukuran, dan bagian yang sudah dicor di lapangan sudah dijawab orang yang tahu; beda dengan gambar dan model tercatat, dan hitungan memakai yang di lapangan | Tanya sebelum menghitung: tiangnya tepat di bawah kolom atau bergeser, bagian mana yang sudah dicor, dan ada foto atau gambar as-built? |
+| 2.10 Kondisi lapangan jelas (kalau ada bangun) | AI | bagian yang sudah dibangun, ukurannya, dan bedanya dengan gambar dan model diambil dari catatan terakhir atau dijawab orang yang tahu; hitungan memakai yang di lapangan | Baca dulu catatan lapangan terakhir. Yang belum tercatat ditanyakan sekali: bagian mana yang sudah dibangun, dan ada yang beda dari gambar? |
 | 2.2 Data hitungan lengkap | skrip | mutu beton, mutu besi, selimut, Ss, S1, dan kelas tanah terisi | Mutu beton dan besinya berapa, dan ada laporan tanah atau sondir? |
 | 2.3 Rangka lengkap di model | skrip | pondasi, sloof, kolom, balok, dan pelat ada di model | Susun kolom di titik yang tertutup dinding, balok mengikuti bentang, sampai pondasi. |
 | 2.4 Rangka tersambung | skrip | struktur.json cocok dengan model sekarang dan tidak ada elemen lepas | Jalankan rangka_beton.py, sambungkan elemen yang lepas. |
-| 2.5 Kekuatan dan tulangan | skrip | tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus | Jalankan tulangan.cjs. Yang gagal diperbesar atau diberi balok/kolom tambahan, lalu ulangi. |
+| 2.5 Kekuatan dan tulangan | skrip | tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus | Jalankan tulangan.cjs. Yang gagal dicarikan letak atau bentuk yang tidak mengganggu arsitektur dulu, baru diperbesar, lalu ulangi. |
 | 2.6 Rangka atap | AI | rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas | Modelkan rangka atap dan tumpuannya. |
 | 2.7 Pondasi dan tangga | skrip | tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan | Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang. |
 | 2.8 Struktur cocok dengan arsitektur | AI | tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas | Cek struktur terhadap bukaan dan ruang di 3D. |
 | 2.9 Bagian yang belum dihitung otomatis | AI | yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan | Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya. |
-| 2.11 Hasil lolos dua hitungan terpisah | AI | elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui | Hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu. |
+| 2.11 Hasil lolos dua hitungan terpisah | AI | daftar beban dicocokkan ulang ke model (dinding, tangga, tandon, tanaman, atap), lalu elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui | Cocokkan daftar beban ke model dulu, karena dua hitungan dengan daftar yang sama bisa sama-sama salah. Lalu hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu. |
 
 ## 3. MEP
 
@@ -55,12 +55,12 @@ Masukan: model ARS dan STR yang sudah lulus, titik yang diinginkan arsitek. Hasi
 | Butir | Dinilai | Lulus kalau | Langkah atau pertanyaan |
 |---|---|---|---|
 | 3.1 Titik dan kebutuhan | PA | posisi sanitair, lampu, saklar, stopkontak, AC, pompa, toren, dan shaft disetujui | Titik lampu, stopkontak, AC, dan sanitairnya sudah sesuai mau lu? Shaft-nya di mana? |
-| 3.2 MEP lama diaudit (kalau ada mep) | AI | tiap beda antara MEP lama, kebutuhan, dan model tercatat | Bandingkan titik dan ukuran di gambar lama dengan kebutuhan bangunan. |
+| 3.2 MEP lama diaudit (kalau ada mep) | AI | jumlah dan letak alat, urutan sistem, arah aliran, dan ukuran di diagram lama sudah dibandingkan dengan kebutuhan dan model; tiap beda tercatat | Baca diagram sistemnya sebelum memodel, bukan cuma denahnya: hitung alatnya (pompa, tangki, panel), ikuti alirannya, lalu bandingkan dengan kebutuhan bangunan. |
 | 3.3 Semua sistem ada | skrip | air bersih, air bekas, air kotor, air hujan, vent, kabel stopkontak, kabel lampu, dan titik listrik ada di model | Modelkan sistem yang belum ada. |
 | 3.4 Diameter terisi | skrip | semua ruas pipa punya diameter | Isi atribut D di tiap ruas pipa. |
 | 3.5 Ukuran sesuai kebutuhan | AI | diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat | Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model. |
 | 3.6 Jalur dan titik sesuai aturan | AI | lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter; level dan susunan titik sama dengan gambar dan enak dilihat di 3D | Periksa tiap jalur dan titik di model terhadap gambar, ambil screenshot sebelum bilang beres. |
-| 3.7 Jalur tersambung | AI | tiap titik tersambung sampai sumber atau pembuangannya | Telusuri tiap titik sampai ujung sistemnya. |
+| 3.7 Jalur tersambung | AI | tiap titik tersambung sampai sumber atau pembuangannya, arah alirannya benar, dan pipa buangan miring ke arah buang | Telusuri tiap titik sampai ujung sistemnya, cek arah aliran dan beda tinggi kedua ujung pipa buangan. |
 | 3.8 MEP diterima | PA | PA sudah melihat jalurnya di 3D | Jalur MEP di 3D ini sudah oke? |
 
 ## 4. Cek bentrok semua disiplin
@@ -71,7 +71,7 @@ Masukan: model ARS, STR, dan MEP yang sudah lulus. Hasil: daftar bentrok nol.
 |---|---|---|---|
 | 4.1 Bentrok nol | skrip | QA memeriksa STR, ARS, dan MEP, semua pasangan sempat dicek, dan tidak ada bentrok tersisa | Isi clash_disiplin "STR|ARS|MEP" di serasa.json, jalankan `cek`, bereskan temuannya. |
 | 4.2 Tembusan diperiksa | AI | tiap pipa yang menembus balok atau pelat punya posisi dan selongsong yang aman | Daftar tembusan pipa di balok dan pelat, cek satu per satu. |
-| 4.3 Elemen yang tidak bisa dicek otomatis | AI | elemen bukan solid dan baris MEP berupa garis sudah dicek lewat potongan | Lihat bentrok_cakupan.tidak_solid di laporan QA, cek lewat potongan 3D. |
+| 4.3 Elemen yang tidak bisa dicek otomatis | AI | tiap pasangan yang belum pasti sudah dilihat di 3D dan diputuskan bentrok atau bukan, termasuk kusen, kaca, AC, dan alat tanpa kode | Buka daftar perlu_dilihat di laporan QA dan lihat satu per satu di model. Jangan melaporkan bentrok nol sebelum daftar ini habis. |
 | 4.4 Hasil gabungan diterima | PA | PA sudah melihat model gabungan | Model gabungan arsitektur, struktur, dan MEP ini sudah oke buat dijadikan gambar? |
 
 ## 5. Gambar kerja dan detail
@@ -106,5 +106,6 @@ Masukan: model dan spek yang sudah dikunci. Hasil: RAB AHS lengkap.
 |---|---|---|---|
 | 7.1 RAB lama diaudit (kalau ada rab) | AI | beda uraian dan volume terhadap model tercatat; RAB lama cuma pembanding | Bandingkan RAB lama dengan volume model. |
 | 7.2 RAB lengkap | skrip | RAB ada, semua tipe punya baris, dan tidak ada baris asumsi | Jalankan `rab`, lengkapi baris yang asumsi atau belum ada. |
+| 7.5 Harga masih berlaku | AI | tiap harga punya sumber dan tanggal; yang lebih tua dari 3 bulan sudah diperbarui atau ditandai | Cek sumber dan tanggal tiap harga, perbarui yang lebih tua dari 3 bulan. |
 | 7.3 Volume cocok dengan model | AI | selisih volume utama dan besi maks 2% atau alasannya tercatat | Cocokkan volume RAB dan besi dengan model. |
 | 7.4 RAB diterima | PA | PA sudah memeriksa; fee desain tidak dicampur | RAB finalnya sudah oke? |

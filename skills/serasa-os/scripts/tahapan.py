@@ -45,31 +45,31 @@ TAHAP = [
  ]),
  (2, "Struktur", "model ARS yang sudah lulus, mutu bahan, lokasi, data tanah", "model STR, struktur.json, tulangan.json", "STR", [
   ("2.1", "ai", "Struktur lama diaudit", "tiap beda antara struktur lama, model, dan hitungan baru tercatat", "Baca tabel tipe dan denah struktur lama ke struktur_ded.json, bandingkan dengan hitungan.", {"bila": "struktur"}),
-  ("2.10", "ai", "Kondisi lapangan ditanyakan", "letak tiang terhadap kolom, ukuran, dan bagian yang sudah dicor di lapangan sudah dijawab orang yang tahu; beda dengan gambar dan model tercatat, dan hitungan memakai yang di lapangan", "Tanya sebelum menghitung: tiangnya tepat di bawah kolom atau bergeser, bagian mana yang sudah dicor, dan ada foto atau gambar as-built?", {"bila": "bangun"}),
+  ("2.10", "ai", "Kondisi lapangan jelas", "bagian yang sudah dibangun, ukurannya, dan bedanya dengan gambar dan model diambil dari catatan terakhir atau dijawab orang yang tahu; hitungan memakai yang di lapangan", "Baca dulu catatan lapangan terakhir. Yang belum tercatat ditanyakan sekali: bagian mana yang sudah dibangun, dan ada yang beda dari gambar?", {"bila": "bangun"}),
   ("2.2", "otomatis", "Data hitungan lengkap", "mutu beton, mutu besi, selimut, Ss, S1, dan kelas tanah terisi", "Mutu beton dan besinya berapa, dan ada laporan tanah atau sondir?", {}),
   ("2.3", "otomatis", "Rangka lengkap di model", "pondasi, sloof, kolom, balok, dan pelat ada di model", "Susun kolom di titik yang tertutup dinding, balok mengikuti bentang, sampai pondasi.", {}),
   ("2.4", "otomatis", "Rangka tersambung", "struktur.json cocok dengan model sekarang dan tidak ada elemen lepas", "Jalankan rangka_beton.py, sambungkan elemen yang lepas.", {}),
-  ("2.5", "otomatis", "Kekuatan dan tulangan", "tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus", "Jalankan tulangan.cjs. Yang gagal diperbesar atau diberi balok/kolom tambahan, lalu ulangi.", {"kecuali": True}),
+  ("2.5", "otomatis", "Kekuatan dan tulangan", "tulangan.cjs menyatakan semua kolom, balok, sloof, pelat, lendutan, simpangan, dan tiang lulus", "Jalankan tulangan.cjs. Yang gagal dicarikan letak atau bentuk yang tidak mengganggu arsitektur dulu, baru diperbesar, lalu ulangi.", {"kecuali": True}),
   ("2.6", "ai", "Rangka atap", "rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas", "Modelkan rangka atap dan tumpuannya.", {"lewat": True}),
   ("2.7", "otomatis", "Pondasi dan tangga", "tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan", "Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang.", {"kecuali": True}),
   ("2.8", "ai", "Struktur cocok dengan arsitektur", "tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas", "Cek struktur terhadap bukaan dan ruang di 3D.", {}),
   ("2.9", "ai", "Bagian yang belum dihitung otomatis", "yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan", "Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya.", {}),
-  ("2.11", "ai", "Hasil lolos dua hitungan terpisah", "elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui", "Hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu.", {}),
+  ("2.11", "ai", "Hasil lolos dua hitungan terpisah", "daftar beban dicocokkan ulang ke model (dinding, tangga, tandon, tanaman, atap), lalu elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui", "Cocokkan daftar beban ke model dulu, karena dua hitungan dengan daftar yang sama bisa sama-sama salah. Lalu hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu.", {}),
  ]),
  (3, "MEP", "model ARS dan STR yang sudah lulus, titik yang diinginkan arsitek", "model MEP dengan sistem dan diameter", "MEP", [
   ("3.1", "pa", "Titik dan kebutuhan", "posisi sanitair, lampu, saklar, stopkontak, AC, pompa, toren, dan shaft disetujui", "Titik lampu, stopkontak, AC, dan sanitairnya sudah sesuai mau lu? Shaft-nya di mana?", {}),
-  ("3.2", "ai", "MEP lama diaudit", "tiap beda antara MEP lama, kebutuhan, dan model tercatat", "Bandingkan titik dan ukuran di gambar lama dengan kebutuhan bangunan.", {"bila": "mep"}),
+  ("3.2", "ai", "MEP lama diaudit", "jumlah dan letak alat, urutan sistem, arah aliran, dan ukuran di diagram lama sudah dibandingkan dengan kebutuhan dan model; tiap beda tercatat", "Baca diagram sistemnya sebelum memodel, bukan cuma denahnya: hitung alatnya (pompa, tangki, panel), ikuti alirannya, lalu bandingkan dengan kebutuhan bangunan.", {"bila": "mep"}),
   ("3.3", "otomatis", "Semua sistem ada", "air bersih, air bekas, air kotor, air hujan, vent, kabel stopkontak, kabel lampu, dan titik listrik ada di model", "Modelkan sistem yang belum ada.", {}),
   ("3.4", "otomatis", "Diameter terisi", "semua ruas pipa punya diameter", "Isi atribut D di tiap ruas pipa.", {}),
   ("3.5", "ai", "Ukuran sesuai kebutuhan", "diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat", "Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model.", {}),
   ("3.6", "ai", "Jalur dan titik sesuai aturan", "lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter; level dan susunan titik sama dengan gambar dan enak dilihat di 3D", "Periksa tiap jalur dan titik di model terhadap gambar, ambil screenshot sebelum bilang beres.", {}),
-  ("3.7", "ai", "Jalur tersambung", "tiap titik tersambung sampai sumber atau pembuangannya", "Telusuri tiap titik sampai ujung sistemnya.", {}),
+  ("3.7", "ai", "Jalur tersambung", "tiap titik tersambung sampai sumber atau pembuangannya, arah alirannya benar, dan pipa buangan miring ke arah buang", "Telusuri tiap titik sampai ujung sistemnya, cek arah aliran dan beda tinggi kedua ujung pipa buangan.", {}),
   ("3.8", "pa", "MEP diterima", "PA sudah melihat jalurnya di 3D", "Jalur MEP di 3D ini sudah oke?", {}),
  ]),
  (4, "Cek bentrok semua disiplin", "model ARS, STR, dan MEP yang sudah lulus", "daftar bentrok nol", "*", [
   ("4.1", "otomatis", "Bentrok nol", "QA memeriksa STR, ARS, dan MEP, semua pasangan sempat dicek, dan tidak ada bentrok tersisa", "Isi clash_disiplin \"STR|ARS|MEP\" di serasa.json, jalankan `cek`, bereskan temuannya.", {}),
   ("4.2", "ai", "Tembusan diperiksa", "tiap pipa yang menembus balok atau pelat punya posisi dan selongsong yang aman", "Daftar tembusan pipa di balok dan pelat, cek satu per satu.", {"lewat": True}),
-  ("4.3", "ai", "Elemen yang tidak bisa dicek otomatis", "elemen bukan solid dan baris MEP berupa garis sudah dicek lewat potongan", "Lihat bentrok_cakupan.tidak_solid di laporan QA, cek lewat potongan 3D.", {}),
+  ("4.3", "ai", "Elemen yang tidak bisa dicek otomatis", "tiap pasangan yang belum pasti sudah dilihat di 3D dan diputuskan bentrok atau bukan, termasuk kusen, kaca, AC, dan alat tanpa kode", "Buka daftar perlu_dilihat di laporan QA dan lihat satu per satu di model. Jangan melaporkan bentrok nol sebelum daftar ini habis.", {}),
   ("4.4", "pa", "Hasil gabungan diterima", "PA sudah melihat model gabungan", "Model gabungan arsitektur, struktur, dan MEP ini sudah oke buat dijadikan gambar?", {}),
  ]),
  (5, "Gambar kerja dan detail", "model gabungan yang sudah lulus", "PDF gambar kerja", "*", [
@@ -89,6 +89,7 @@ TAHAP = [
  (7, "RAB final", "model dan spek yang sudah dikunci", "RAB AHS lengkap", "*", [
   ("7.1", "ai", "RAB lama diaudit", "beda uraian dan volume terhadap model tercatat; RAB lama cuma pembanding", "Bandingkan RAB lama dengan volume model.", {"bila": "rab"}),
   ("7.2", "otomatis", "RAB lengkap", "RAB ada, semua tipe punya baris, dan tidak ada baris asumsi", "Jalankan `rab`, lengkapi baris yang asumsi atau belum ada.", {}),
+  ("7.5", "ai", "Harga masih berlaku", "tiap harga punya sumber dan tanggal; yang lebih tua dari 3 bulan sudah diperbarui atau ditandai", "Cek sumber dan tanggal tiap harga, perbarui yang lebih tua dari 3 bulan.", {}),
   ("7.3", "ai", "Volume cocok dengan model", "selisih volume utama dan besi maks 2% atau alasannya tercatat", "Cocokkan volume RAB dan besi dengan model.", {}),
   ("7.4", "pa", "RAB diterima", "PA sudah memeriksa; fee desain tidak dicampur", "RAB finalnya sudah oke?", {}),
  ]),
@@ -202,7 +203,8 @@ def a_bentrok(D):
     k = [x for x in ("STR", "ARS", "MEP") if not (c.get("diperiksa") or {}).get(x)]
     if k: return False, "belum ikut diperiksa: " + ", ".join(k)
     if c.get("dicek", 0) < c.get("pasangan", 0): return False, f"baru {c['dicek']} dari {c['pasangan']} pasangan, naikkan qa.clash_maks"
-    n = len(D.qa["bentrok"]); return not n, f"{n} bentrok"
+    n = len(D.qa["bentrok"]); s = c.get("perlu_dilihat")
+    return not n, f"{n} bentrok antar benda solid" + (f"; {s} pasangan lain belum pasti dan harus dilihat di 3D (butir 4.3)" if s else "" if s == 0 else "; benda yang bukan solid atau tanpa kode belum ikut dicek, perbarui plugin")
 
 
 def a_katalog(D):

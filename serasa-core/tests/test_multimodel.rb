@@ -42,3 +42,17 @@ sld = Object.new; def sld.manifold?; true end
 bx = ->(pid, tipe, dis) { { 'pid' => pid, 'kode' => "#{tipe}-#{pid}", 'tipe' => tipe, 'tag' => '', 'disiplin' => dis, 'vol' => 1.0, 'bbox' => [0, 0, 0, 10, 10, 10] } }
 ujil = [bx.(1, 'K-1515', 'STR'), bx.(2, 'MD-WD', 'ARS')]
 ok(Serasa.clash_check(ujil, { 1 => [sld], 2 => [sld] }) == [] && Serasa.instance_variable_get(:@cakupan).values_at(:pasangan, :perabot_dilewati) == [0, 1], 'perabot masuk kolom tidak dihitung bentrok')
+# raba_check: yang bukan solid atau tanpa kode tidak boleh hilang diam-diam (Andara, 29 Des 2026: stopkontak menabrak kusen lolos)
+File.write(cfg, JSON.generate(qa: {})); File.utime(Time.now + 9, Time.now + 9, cfg)
+kosong = Object.new; def kosong.manifold?; false end
+bd = ->(pid, nama, dis, bb, tag = '') { { 'pid' => pid, 'nama' => nama, 'tag' => tag, 'disiplin' => dis, 'bbox' => bb } }
+sk = bx.(1, 'E-SK', 'MEP'); ko = bx.(2, 'K-1515', 'STR').merge('bbox' => [50, 0, 0, 65, 15, 300])
+polos = [bd.(10, 'Kusen J3', '', [5, 0, 0, 40, 5, 20], 'ARS/Lantai 1'), bd.(11, 'Dinding kamar', '', [0, 0, 0, 200, 10, 300]), bd.(12, 'Meja', '', [0, 0, 0, 60, 60, 75], 'INT/Lantai 1'),
+         bd.(13, 'Kaca', '', [60, 0, 0, 90, 2, 200]), bd.(14, 'Rumah', '', [0, 0, 0, 900, 900, 300])]
+h = Serasa.raba_check([sk, ko], { 1 => [kosong], 2 => [sld] }, polos).map { |c| [c[:a], c[:b]].sort }
+ok(h.include?(['E-SK-1', 'Kusen J3']), 'stopkontak bukan solid yang kena kusen tanpa kode masuk daftar dilihat')
+ok(h.include?(['K-1515-2', 'Kaca']), 'kolom solid yang kena benda tanpa kode masuk daftar dilihat')
+ok(h.none? { |p| p.include?('Meja') || p == ['Dinding kamar', 'E-SK-1'] }, 'perabot, dan MEP di dinding, tidak disebut')
+ok(h.include?(['Dinding kamar', 'K-1515-2']) && h.length == 3, 'dinding tanpa kode yang kena kolom tetap disebut, tidak ada pasangan lain')
+ok(Serasa.instance_variable_get(:@cakupan).values_at(:perlu_dilihat, :tanpa_kode, :terlalu_besar) == [3, 5, 1], 'jumlah yang belum pasti ikut dilaporkan')
+ok(Serasa.raba_check([bx.(1, 'K-1515', 'STR'), bx.(2, 'E-SK', 'MEP')], { 1 => [sld], 2 => [sld] }, []) == [], 'dua solid sudah dicek eksak, tidak diulang')

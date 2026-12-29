@@ -78,7 +78,7 @@ python3 scripts/tahapan.py "<proyek>/_serasa"                            # posis
 python3 scripts/tahapan.py "<proyek>/_serasa" --lulus 1.9 --oleh Rani --bukti "12 ruang dicocokkan, 0 beda"
 ```
 
-- Jalankan di awal sesi dan sesudah tiap sync. Pandu PA seperti mengisi formulir: satu pertanyaan atau satu langkah, lalu tampilkan hasil dan minta validasi. Jangan menyuruh PA memilih tahap.
+- Jalankan di awal sesi dan sesudah tiap sync. Butir yang minta dicek ulang karena model berubah langsung dicek sendiri, tanpa menunggu disuruh. Pandu PA seperti mengisi formulir: satu pertanyaan atau satu langkah, lalu tampilkan hasil dan minta validasi. Jangan menyuruh PA memilih tahap.
 - Bukti ditulis dari yang benar-benar dicek. Keputusan PA ditandai atas nama orangnya setelah dia menjawab, tidak pernah atas nama AI.
 - PA mau lanjut dulu: `--tunda 1.10 --oleh Rani --bukti "alasan"`. Tahap berikutnya terbuka, butirnya jadi utang yang harus beres sebelum tahap 5.
 - Sesudah checklist berubah, tawarkan `terbit`: dashboard di os.serasa.cloud membaca hasil terbit terakhir.
@@ -98,7 +98,7 @@ node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --
 - DED sudah ada: `struktur_ded.json` tetap dipakai, tulangannya jadi pembanding di laporan.
 - Hasil `_serasa/tulangan.json` memuat beban, sistem rangka, tulangan tiap tipe, rasio, kombinasi yang menentukan, dan pasal yang gagal. `--pakai` mengisi tulangan itu ke `struktur.json`.
 - Yang gagal: cari dulu letak, arah, atau bentuk yang tidak mengganggu arsitektur, baru perbesar ukurannya di model (skrip memberi ukuran coba). Sync, lalu hitung ulang dari `rangka_beton.py`, karena gaya ikut berubah. Jangan menghapus temuan supaya lulus.
-- Sebelum menghitung proyek yang sudah dibangun, tanya letak tiang dan bagian yang sudah dicor (butir 2.10). Sebelum hasilnya ditunjukkan ke PA, hitung ulang dengan cara lain (butir 2.11).
+- Proyek yang sudah dibangun: pastikan dulu kondisi lapangannya dari catatan terakhir (butir 2.10). Sebelum hasilnya ditunjukkan ke PA, cocokkan daftar beban ke model dan hitung ulang dengan cara lain (butir 2.11).
 - Pondasi dan tangga ikut dihitung: pile cap, tiang bor, telapak, dan pelat tangga lurus. Tiang dimodel dengan kode `BP`, posisinya dibaca dari model. Data yang kurang (jenis pondasi, daya dukung tanah `pondasi.qa` dalam kPa, bentuk tangga) muncul sebagai "Tanya PA" dan menahan butir 2.7.
 - Pelat ikut dihitung sebagai pengikat gempa dari bentuk aslinya. Kalau `struktur.json` belum punya `petak`, jalankan ulang `rangka_beton.py`. Syarat gambar kerjanya dicetak `tulangan.cjs` dan wajib masuk gambar.
 - Belum dihitung skrip: dinding pengisi. Hitung terpisah dan simpan (butir 2.9).
@@ -155,7 +155,7 @@ Skill modul yang tidak ada di daftar skill sesi dibaca dari repo: `~/serasa-skil
 4. `python3 scripts/paket.py "<proyek>/_serasa"` menyusun paket viewport dan tahap kerja. Butuh `"dashboard": {"per_elemen": true}` di `serasa.json`.
 5. `python3 scripts/kartu.py "<proyek>/_serasa"` memperbarui kartu.
    Kalau elemen STR berubah: `python3 scripts/rangka_beton.py "<proyek>/_serasa"` menyusun ulang `struktur.json` dari `viewport/elemen.json`, `viewport/model.json`, dan `struktur_ded.json` (tipe, tulangan, mutu, pile cap, Ss/S1 dari DED). Kalau ada laporan sondir, isi blok `sondir` di `struktur_ded.json` (qc dan JHP per titik, titik yang dipakai, muka tanah z cm): daya dukung tiap pile cap dihitung dari kedalaman ujung tiang di model, cara Meyerhof seperti laporan sondir, dibatasi kuat bahan tiang. Analisisnya (gempa SNI 1726, beban SNI 1727, cek SNI 2847 kolom, balok, sloof, pelat, lendutan, simpangan, beban tiang) jalan di tab Struktur dan bisa diuji lewat `node web/uji/uji_rangka.cjs`.
-6. Lapor maksimal 8 baris: yang berubah, angka sebelum dan sesudah, yang perlu diputuskan.
+6. Cocokkan tiap angka di laporan ke sumber terbarunya, lalu lapor maksimal 8 baris: yang berubah, angka sebelum dan sesudah, yang belum diperiksa, yang perlu diputuskan.
 
 ## Kerja berdua atau lebih
 

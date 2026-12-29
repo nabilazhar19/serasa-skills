@@ -19,7 +19,7 @@ require 'open3'
 require 'time'
 
 module Serasa
-  VERSION = '0.7'
+  VERSION = '0.8'
   SRC = (File.expand_path(__FILE__) rescue nil)
   DICT = 'serasa'
   KEYS = %w[kode tipe level disiplin ruang lokasi lod rev n fase].freeze   # fase: baru (default), eksisting, bongkar
@@ -471,13 +471,14 @@ module Serasa
     dup = els.group_by { |x| x['kode'] }.select { |k, l| k && l.length > 1 }.keys
     @cakupan = nil
     clashes = opts.fetch(:clash, true) ? clash_check(els, inst) : []
+    lihat = opts.fetch(:clash, true) ? raba_check(els, inst, benda_polos) : []
     tanam, clashes = clashes.partition { |c| c[:tanam] }
     floating = float_check(els)
     dim = dim_check(els)
     rep = { gate: gate, waktu: Time.now.utc.iso8601, file: File.basename(model.path.to_s), elemen: els.length,
             tanpa_kode: tk.first(200), tanpa_kode_n: tk.length, kode_tanpa_tipe: no_tipe, elemen_tanpa_kode: no_kode,
             tanpa_kode_opsional_n: tk_opt.length, tanpa_kode_opsional_tag: tk_opt.map { |x| x[:tag] }.tally,
-            kode_ganda: dup, bentrok: clashes, bentrok_cakupan: @cakupan, tanam: tanam, ngambang: floating, dimensi: dim }
+            kode_ganda: dup, bentrok: clashes, bentrok_cakupan: @cakupan, perlu_dilihat: lihat.first(300), tanam: tanam, ngambang: floating, dimensi: dim }
     rep[:lolos] = tk.empty? && no_tipe.empty? && no_kode.empty? && dup.empty? && clashes.empty? && floating.empty? &&
                   (gate.to_s < 'G3' || dim.empty?)   # dimensi beda: peringatan di G1/G2, wajib beres mulai G3
     hl = (clashes.flat_map { |c| [c[:a_pid], c[:b_pid]] } + floating.map { |f| f[:pid] }).uniq.map { |p| inst[p] && inst[p][0] }.compact
@@ -487,6 +488,7 @@ module Serasa
      "tanpa kode #{tk.length}#{tk_opt.empty? ? '' : " (+#{tk_opt.length} belum wajib di #{gate})"} · kode tanpa tipe #{no_tipe.length} · elemen tanpa kode #{no_kode.length} · kode ganda #{dup.length}",
      "bentrok #{clashes.length}#{clashes.first(3).map { |c| " | #{c[:a]} x #{c[:b]} #{c[:cm3]} cm3" }.join}" +
        (tanam.empty? ? '' : " · tanam (wajar, info) #{tanam.length}: #{tanam.sum { |c| c[:cm3] }.round} cm3"),
+     "belum bisa dipastikan otomatis #{lihat.length} pasangan (bukan solid atau tanpa kode), lihat di 3D#{lihat.first(3).map { |c| " | #{c[:a]} x #{c[:b]}" }.join}",
      "dimensi beda dari tipe #{dim.length}#{dim.group_by { |d| d[:tipe] }.first(4).map { |t, l| " | #{t} #{l[0][:nominal]} vs #{l.map { |d| d[:model] }.uniq.join('/')} (#{l.length})" }.join}",
      "ngambang #{floating.length}#{floating.first(3).map { |f| " | #{f[:kode]} ujung #{f[:ujung]}" }.join}",
      "laporan + #{rep[:screenshot].length} screenshot -> #{dir}"].join("\n")
@@ -551,6 +553,53 @@ module Serasa
       m.abort_operation
     end
     out
+  end
+
+  # Benda tanpa kode yang punya muka (kusen, AC, kaca, dan lainnya), dengan kotak batas dunia dalam cm.
+  BUKAN_BENDA = /ANOT|GRID|KONTUR|VEGETASI|ORANG|MOBIL|SECTION/i
+  def benda_polos
+    out = []
+    each_instance(skip_hidden: true) do |e, tr, chain, pk, tg|
+      next if pk || e.get_attribute(DICT, 'kode') || e.get_attribute(DICT, 'tipe') || tg.to_s =~ BUKAN_BENDA
+      isi = defn(e).entities
+      next unless isi.any? { |c| c.is_a?(Sketchup::Face) }
+      next if isi.any? { |c| inst?(c) && c.get_attribute(DICT, 'kode') }
+      wb = world_bounds(e, tr)
+      out << { 'pid' => e.persistent_id, 'nama' => ([label(e)] + chain).find { |n| !n.to_s.empty? } || 'tanpa nama', 'tag' => tg.to_s,
+               'disiplin' => tg.to_s[/STR|MEP/i].to_s.upcase, 'bbox' => [wb.min, wb.max].flat_map { |q| [q.x, q.y, q.z] }.map { |v| (v * 2.54).round(1) } }
+    end
+    out
+  end
+
+  # Yang tidak bisa diiris eksak (bukan solid atau tanpa kode) dibandingkan lewat kotak batasnya. Hasilnya daftar untuk DILIHAT, bukan jumlah bentrok:
+  # benda miring bisa ikut tersebut walau tidak bersentuhan. Cuma pasangan yang melibatkan struktur atau MEP.
+  # Jalur MEP di dinding, plafon, atau lantai memang boleh, jadi dilewati. Benda selebar ruangan dihitung di terlalu_besar karena kotaknya tidak berarti.
+  BIDANG = /DINDING|WALL|PLAFON|CEILING|LANTAI(?!\s*\d)|FLOOR(?!\s*\d)|SLAB/i
+  def raba_check(els, inst, polos)
+    cfg = config['qa'] || {}
+    pola = cfg.fetch('perabot', PERABOT)
+    pas = ((cfg['clash_ignore'] || []) + (cfg['clash_tanam'] || [])).map { |a, b| [glob_rx(a), glob_rx(b)] }
+    solid = ->(x) { x['vol'] && inst[x['pid']] && inst[x['pid']][0].respond_to?(:manifold?) && inst[x['pid']][0].manifold? }
+    besar = ->(x) { b = x['bbox']; b[3] - b[0] > 300 && b[4] - b[1] > 300 }
+    dis = ->(x) { x['disiplin'].to_s.upcase[0, 3] }
+    bidang = ->(x) { x['tipe'].to_s =~ /\A(W|PL|LT)-/i || "#{x['nama']} #{x['tag']}" =~ BIDANG }
+    nama = ->(x) { x['kode'] || x['nama'] }
+    semua = (els.map { |x| [x, solid.(x) ? true : false] } + polos.map { |x| [x, false] }).reject { |x, _| perabot?(x, pola) }
+    gede, semua = semua.partition { |x, pasti| !pasti && besar.(x) }
+    semua.sort_by! { |x, _| x['bbox'][0] }
+    out = {}
+    semua.each_with_index do |(a, pa), i|
+      semua[(i + 1)..].each do |b, pb|
+        break if b['bbox'][0] >= a['bbox'][3] - 1
+        next if (pa && pb) || ([dis.(a), dis.(b)] & %w[STR MEP]).empty? || !overlap(a['bbox'], b['bbox'], 1.0)
+        next if a['kode'] && b['kode'] && (a['induk'] == b['kode'] || b['induk'] == a['kode'])
+        next if (dis.(a) == 'MEP' && bidang.(b)) || (dis.(b) == 'MEP' && bidang.(a))
+        next if pas.any? { |x, y| (a['tipe'].to_s =~ x && b['tipe'].to_s =~ y) || (a['tipe'].to_s =~ y && b['tipe'].to_s =~ x) }
+        out[[nama.(a), nama.(b)].map(&:to_s).sort] ||= { a: nama.(a), b: nama.(b), a_pid: a['pid'], b_pid: b['pid'] }
+      end
+    end
+    (@cakupan ||= {}).merge!(perlu_dilihat: out.length, tanpa_kode: polos.length, terlalu_besar: gede.length)
+    out.values
   end
 
   # penampang elemen vs kolom `dim` tipe di katalog (cache katalog.json di export_dir), toleransi qa.toleransi_dim_cm (0,5)
