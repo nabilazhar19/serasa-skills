@@ -98,7 +98,7 @@ def bukaan_denah(v, b):
     with K.lapis("GARIS POTONG"), K.tag(("pintu:" if pintu else "jendela:") + b.get("kode", "")):
         if not pintu:                                        # bibir ambang kelihatan di dua muka dinding
             for y in (-t / 2, t / 2): p.garis(0, y, L, y, G["lihat"])
-        for x0 in (0, L - ks): p.kotak(x0, -f / 2, x0 + ks, f / 2, wk, isi="#fff")
+        for x0 in (0, L - ks) if ks else (): p.kotak(x0, -f / 2, x0 + ks, f / 2, wk, isi="#fff")
         if j == "pintu": _daun(p, ks, t / 2, L - 2 * ks, b.get("tebal_daun", 40))
         elif j == "pintu ganda":
             m = (L - 2 * ks) / 2; _daun(p, ks, t / 2, m, 40); q, _, _ = lokal_bukaan(v, b, "akhir" if b.get("engsel", "awal") == "awal" else "awal", b.get("buka")); _daun(q, ks, t / 2, m, 40)
@@ -115,6 +115,20 @@ def bukaan_denah(v, b):
         elif j == "lipat":
             n = b.get("daun", 4); d = (L - 2 * ks) / n
             for i in range(n): a, e = ks + i * d, ks + (i + 1) * d; y0, y1 = (0, d * .5) if i % 2 == 0 else (d * .5, 0); p.garis(a, y0, e, y1, G["kusen"])
+        elif j == "pintu lipat":                             # digambar kebuka: daunnya numpuk di sisi engsel, lubangnya kosong, relnya garis titik
+            n = b.get("daun", 4); d = (L - 2 * ks) / n; g = b.get("jarak_lipat", 58); td = b.get("tebal_daun", 36)
+            for i in range(n):
+                a, e = ks + 12 + i * g, ks + 12 + (i + 1) * g; y0, y1 = (0, d) if i % 2 == 0 else (d, 0); r = math.hypot(e - a, y1 - y0); nx, ny = -(y1 - y0) / r * td / 2, (e - a) / r * td / 2
+                p.poli([(a + nx, y0 + ny), (e + nx, y1 + ny), (e - nx, y1 - ny), (a - nx, y0 - ny)], G["sedang"], isi="#fff")
+            p.garis(ks + 20 + n * g, 0, L - ks, 0, G["bantu"], pola="halus")
+        elif j == "campur":                                  # satu kusen beberapa kaca. panel = [(jenis, lebar)] dari engsel ke kunci: geser, mati, kaca (tanpa rangka), tiang
+            A_ = b["panel"]; kali = (L - 2 * ks) / sum(q for _, q in A_); x = ks
+            for jj, q in A_:
+                q *= kali
+                if jj == "tiang": p.kotak(x, -f / 2, x + q, f / 2, wk, isi="#fff")
+                elif jj == "kaca": p.kotak(x, -7, x + q, 7, G["lihat"], isi="#dcecf5")
+                else: _panel(p, x, {"geser": 16, "mati": -16 if any(k == "geser" for k, _ in A_) else 0}[jj], q, 22)
+                x += q
         elif j == "pintu pivot":
             r = L - 2 * ks; q = r * .15; p.kotak(ks + q - 20, -q, ks + q + 20, r - q, wk, isi="#fff"); p.busur(ks + q, 0, r - q, 90, 0, G["bantu"]); p.busur(ks + q, 0, q, 270, 180, G["bantu"])
         else: raise ValueError("jenis bukaan %s belum ada di pustaka" % j)
@@ -256,9 +270,10 @@ def lantai_denah(v, loops, jenis, mulai=None, modul=None, kurang=(), pucat=True)
             for i in range(math.floor((z0 - mz) / t), math.ceil((z1 - mz) / t) + 1):
                 z = mz + i * t; ruas(f(u0 - 1, z), f(u1 + 1, z)); s = (0, 410, 820)[i % 3]
                 for k in range(math.floor((u0 - mu) / l) - 1, math.ceil((u1 - mu) / l) + 1): ruas(f(mu + k * l + s, z), f(mu + k * l + s, z + t))
-        elif jenis == "deck":
+        elif jenis in ("deck", "deck tegak"):                                   # papannya sepanjang x, atau tegak: sepanjang y
             t = (modul or (140, 0))[0]
-            for i in range(math.ceil((y0 - my) / t), math.floor((y1 - my) / t) + 1): ruas((x0 - 1, my + i * t), (x1 + 1, my + i * t))
+            if jenis == "deck": [ruas((x0 - 1, my + i * t), (x1 + 1, my + i * t)) for i in range(math.ceil((y0 - my) / t), math.floor((y1 - my) / t) + 1)]
+            else: [ruas((mx + i * t, y0 - 1), (mx + i * t, y1 + 1)) for i in range(math.ceil((x0 - mx) / t), math.floor((x1 - mx) / t) + 1)]
         elif jenis in ("beton", "aci", "kedap air"): K.titik(tebar([v.P(l) for l in L], 1.9), .09, c); return
         else: raise ValueError("arsir lantai %s belum ada di pustaka" % jenis)
         K.banyak([(*v.T(a, b), *v.T(d, e)) for a, b, d, e in g], w, c)
@@ -424,6 +439,34 @@ def mobil(v, x, y, hadap, l=1800, p_=4500):
         p.kurva([(-h * .8, p_ * .68), (0, p_ * .74), (h * .8, p_ * .68), (h * .7, p_ * .55), (0, p_ * .58), (-h * .7, p_ * .55)], t, **b); p.kurva([(-h * .74, p_ * .13), (0, p_ * .09), (h * .74, p_ * .13), (h * .66, p_ * .22), (0, p_ * .2), (-h * .66, p_ * .22)], t, **b)
         for s in (-1, 1): p.kurva([(s * h * .84, p_ * .25), (s * h * .8, p_ * .52), (s * h * .84, p_ * .64)], t, tutup=False, **b); p.kbulat(s * h, p_ * .62, s * (h + 130), p_ * .62 + 110, 40, t, **a)
     _perabot(v, x, y, hadap, "mobil", f)
+
+
+def meja(v, loops, nama="meja", garis=(), w=None):
+    """meja, rak, atau lemari tanam yang bentuknya khusus. loops = garis luarnya, garis = [(x0, y0, x1, y1)] pembagi di dalamnya"""
+    with v.K.lapis("PERABOT"), v.K.tag("perabot:" + nama):
+        v.bidang(gabung(loops) if len(loops) > 1 else loops, W["isi_pucat"], w or G["bantu"], c=W["pucat"])
+        for q in garis: v.garis(*q, G["bantu"], c=W["pucat"])
+
+
+def kulkas(v, x, y, hadap, l=900, d=720):
+    def f(p, a, b): t = G["bantu"]; p.kbulat(-l / 2, 0, l / 2, d, 30, t, **a); p.garis(-l / 2, d - 90, l / 2, d - 90, t, **b); p.garis(0, d - 90, 0, d, t, **b); [p.kotak(q - 12, d, q + 12, d + 35, t, **a) for q in (-60, 60)]
+    _perabot(v, x, y, hadap, "kulkas", f)
+
+
+def mesin_cuci(v, x, y, hadap, l=600, d=490):
+    def f(p, a, b): t = G["bantu"]; p.kbulat(-l / 2, 0, l / 2, d, 25, t, **a); p.garis(-l / 2, 90, l / 2, 90, t, **b); p.bulat(0, (d + 90) / 2, min(l, d) * .33, t, **b); p.bulat(0, (d + 90) / 2, min(l, d) * .22, G["arsir"], **b)
+    _perabot(v, x, y, hadap, "mesin cuci", f)
+
+
+def kibor(v, x, y, hadap, l=1400, d=350):
+    def f(p, a, b): t = G["bantu"]; p.kbulat(-l / 2, 0, l / 2, d, 20, t, **a); p.garis(-l / 2 + 40, d * .5, l / 2 - 40, d * .5, t, **b); [p.garis(-l / 2 + 40 + i * (l - 80) / 20, d * .5, -l / 2 + 40 + i * (l - 80) / 20, d - 15, G["arsir"], **b) for i in range(21)]; p.kbulat(-170, d + 90, 170, d + 420, 60, t, **a)
+    _perabot(v, x, y, hadap, "kibor", f)
+
+
+def railing(v, ruas, t=50, w=None):
+    """railing dan pagar tangga di denah: dua garis tipis berisi putih, sudutnya nyambung. ruas = [(x0, y0, x1, y1)] garis tengahnya"""
+    B = [kotak4(min(a, c) - t / 2, min(b, d) - t / 2, max(a, c) + t / 2, max(b, d) + t / 2) for a, b, c, d in ruas]
+    with v.K.lapis("GARIS POTONG"), v.K.tag("railing"): v.bidang(gabung(B) if len(B) > 1 else B, "#fff", w or G["lihat"])
 
 
 # ================================================================== DENAH: lanskap pucat

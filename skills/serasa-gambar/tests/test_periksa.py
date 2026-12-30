@@ -112,7 +112,7 @@ def tunjuk_motong(l, v): S.tunjuk(l, 100, 100, 160, 140, ["SATU"], belok=140); S
 
 
 # simbol yang tidak perlu ada di lembar notasi
-TANPA_NOTASI = {"ranjang", "lemari", "meja_kerja", "meja_bulat", "meja_makan", "sofa", "dapur", "mobil", "rumput", "panggung",                          # perabot dan benda, kebaca dari bentuknya
+TANPA_NOTASI = {"ranjang", "lemari", "meja_kerja", "meja_bulat", "meja_makan", "sofa", "dapur", "mobil", "rumput", "panggung", "meja", "kulkas", "mesin_cuci", "kibor", "railing",                          # perabot dan benda, kebaca dari bentuknya
     "kloset_depan", "kloset_samping", "wastafel_depan", "shower_depan", "pohon_samping", "semak_samping", "ubin_dinding", "parapet",                    # benda yang sama dilihat dari depan atau samping
     "dinding_potong", "kusen_potong", "atap_lapis", "reng", "batang", "fd_potong", "talang_galvalum", "pipa_tegak", "pipa_bulat", "pipa_jalur", "saringan",      # di lembarnya selalu ada tulisan penunjuk
     "tunjuk", "kolom_tunjuk", "catatan", "judul", "key_plan", "tabel_besi", "nomor_anak", "as_grid", "sambungan_cor", "garis_putus", "ruang_potong", "panjang_besi", "z_di"}      # tulisan, tabel, dan alat bantu

@@ -6,7 +6,7 @@
   L.simpan("folder/AR-0202")            SVG dan PNG buat dilihat
   kirim([L, ...], "lembar.json")        daftar isi buat SGKLembar.buat di SketchUp, cuma kalau lulus gerbang periksa.py
 """
-import datetime, hashlib, json, os
+import datetime, hashlib, json, os, struct
 from kertas import G, H, Kertas, lebar
 
 BINGKAI = (10.0, 6.5, 413.5, 290.5)                      # sama dengan sgk.rb
@@ -16,7 +16,7 @@ RUANG = (14.0, 10.5, 366.0, 286.5)                       # daerah gambar
 
 class Lembar(Kertas):
     def __init__(s, no, judul, skala, jenis, kop=None):
-        super().__init__(420.0, 297.0); s.no, s.judul, s.skala, s.jenis = no, judul, skala, jenis; s.kop = {"proyek": "", "pemilik": "", "konsultan": "", "alamat": "", "arsitek": "", "struktur": "", "kontraktor": "", "tgl": "", "rev": "0", "untuk": "", "kode": no[:2], **(kop or {}), "judul": judul, "skala": skala, "nomor": no}
+        super().__init__(420.0, 297.0); s.no, s.judul, s.skala, s.jenis = no, judul, skala, jenis; s.kop = {"proyek": "", "pemilik": "", "konsultan": "", "alamat": "", "arsitek": "", "struktur": "", "kontraktor": "", "logo": "", "logo_kontraktor": "", "alamat_kontraktor": "", "tgl": "", "rev": "0", "untuk": "", "kode": no[:2], **(kop or {}), "judul": judul, "skala": skala, "nomor": no}
         with s.cuma_svg(), s.lapis("KOP"): _kop(s, s.kop)
 
 
@@ -50,7 +50,11 @@ def _kop(K, f):
                 else: t = (t + " " + k).strip()
             B.append(t)
         for i, q in enumerate(B): K.teks(q, c, yy + (i - (len(B) - 1) / 2) * h * 1.6, h, "cc")
-    m(f["proyek"], y(158.2), 2.9); m(f["pemilik"], y(143.2), 2.6); m(f["konsultan"], y(117.5), 2.5); m(f["alamat"], y(108), 1.7); m(f["arsitek"], y(89.2), 2.3); m(f["struktur"], y(77.2), 2.3); m(f["kontraktor"], y(57), 2.3); m(f["judul"], y(33.6), 3.0)
+    def logo(path, yy, l_=29.0):
+        """logo PNG di tengah kolom. Lebarnya tetap, tingginya ikut perbandingan gambarnya, sama dengan kop di sgk_simbol.rb"""
+        if path: a, b_ = struct.unpack(">II", open(path, "rb").read(24)[16:24]); t = l_ * b_ / a; K.foto(path, c - l_ / 2, yy - t / 2, c + l_ / 2, yy + t / 2)
+    logo(f["logo"], y(126)); logo(f["logo_kontraktor"], y(63.5))
+    m(f["proyek"], y(158.2), 2.9); m(f["pemilik"], y(143.2), 2.6); m(f["konsultan"], y(117.5), 2.5); m(f["alamat"], y(108), 1.7); m(f["arsitek"], y(89.2), 2.3); m(f["struktur"], y(77.2), 2.3); m(f["kontraktor"], y(57), 2.3); m(f["alamat_kontraktor"], y(52), 1.7); m(f["judul"], y(33.6), 3.0)
     K.teks(f["skala"], x + 14, y(19.5), 2.4, "cc"); K.teks(f["nomor"], (x + 30.5 + r) / 2, y(6.8), 2.1, "cc"); K.teks("REV. : %s" % (f["rev"] or "-"), x + 31.2, y(1.6), 1.5); K.teks(f["untuk"], x + 8.75, y(6.7), 1.6, "cc"); K.teks(f["kode"], x + 24, y(6), 2.0, "cc")
 
 

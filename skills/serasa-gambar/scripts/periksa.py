@@ -156,9 +156,16 @@ def beton_menyatu(l):
 
 
 def undakan(l):
+    """semua level lantai di satu denah harus tersambung lewat tanda undakan. Anak tangga kecil boleh dihitung: dua atau tiga undakan yang sama nyambungin beda 300 dari 150"""
     if not utama(l) & {"denah", "toilet", "lantai"}: return []
-    f = sorted({round(i["ffl"] * 1000) for i in info(l, "ruang") if isinstance(i.get("ffl"), (int, float))}); u = [i["mm"] for i in info(l, "undakan")]
-    return ["lantai beda %d mm (%+.3f dan %+.3f) belum ada tanda undakannya" % (b - a, a / 1000, b / 1000) for a, b in zip(f, f[1:]) if 5 <= b - a <= 400 and not any(abs(m - (b - a)) <= 1 for m in u)]
+    f = sorted({round(i["ffl"] * 1000) for i in info(l, "ruang") if isinstance(i.get("ffl"), (int, float))}); u = [abs(i["mm"]) for i in info(l, "undakan")]; K = {a: a for a in f}
+    def akar(a):
+        while K[a] != a: a = K[a]
+        return a
+    for i, a in enumerate(f):
+        for b in f[i + 1:]:
+            if b - a < 5 or any(abs(m * k - (b - a)) <= 1 for m in u for k in (1, 2, 3)): K[akar(a)] = akar(b)
+    return ["lantai beda %d mm (%+.3f dan %+.3f) belum ada tanda undakannya" % (b - a, a / 1000, b / 1000) for a, b in zip(f, f[1:]) if b - a <= 400 and akar(a) != akar(b)]
 
 
 def level_ganda(l):

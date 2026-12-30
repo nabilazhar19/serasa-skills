@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rumah_contoh.py: lembar contoh. Gaya delapan lembar AR udah disetujui Nabil (30 Des 2026), gambar proyek harus keluar 1:1 dengan gaya ini.
+"""rumah_contoh.py: lembar contoh. Nabil nulis "cakep" empat kali di lembar AR (30 Des 2026) dan nggak ngoreksi gayanya, jadi gambar proyek harus keluar 1:1 dengan gaya ini.
 
   python3 rumah_contoh.py [folder keluar] [daftar notasi denah potongan atap detail tangga detail_tangga injakan sanitair]
 
@@ -656,7 +656,7 @@ def sanitair():
         ("JW1", "SEMPROTAN TOTO TX403SB", "HITAM", "TOILET LT 1, 2", "2", "G1/2, TINGGI 450", "-", "STOP KRAN, SELANG 1200, GANTUNGAN"),
         ("FD1", "FLOOR DRAIN TOTO TX1EBV1", "KROM", "TOILET LT 1, 2", "4", "-", "2 INCI KE LEHER ANGSA", "SARINGAN, KEDAP AIR DILIPAT MASUK LEHERNYA"),
         ("WH1", "PEMANAS ARISTON ANDRIS2 R 15 L", "PUTIH", "TOILET LT 1, 2", "2", "2 X G1/2", "KATUP PENGAMAN KE FD1", "KATUP PENGAMAN, BRAKET, STOP KONTAK SENDIRI"),
-        ("KR1", "KRAN WASTAFEL, BELUM DIPILIH", "-", "TOILET LT 1, 2", "2", "G1/2", "-", "MENUNGGU PUTUSAN PEMILIK. BARANG YANG BELUM DIPILIH DITULIS BEGINI, BUKAN DIKARANG")], tinggi=4.4)
+        ("KR1", "KRAN WASTAFEL TOTO TX115LRS", "KROM", "TOILET LT 1, 2", "2", "G1/2", "-", "PILIHAN YANG SETARA, BELUM ADA DI RAB. DITANDAI BEGINI SAMPAI PEMILIK SETUJU")], tinggi=4.4)
     with L.lapis("TEKS"): L.teks("UKURAN DARI GAMBAR TEKNIS TOTO INDONESIA (TOTO.CO.ID), PEMANAS DARI TIGA TOKO, DIBACA 30/12/2026. SEBELUM PASANG PIPA, COCOKIN LAGI KE BARANG YANG DATANG.", 18, 283.4, H["ukuran"], "cl")
     return L
 

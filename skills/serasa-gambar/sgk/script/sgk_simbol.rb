@@ -99,7 +99,7 @@ module SGK
   end
 
   # ---------------------------------------------------------------- kop A3 landscape, strip kanan
-  # f: proyek, pemilik, konsultan, alamat, arsitek, struktur, kontraktor, logo (path gambar), judul, skala, nomor, rev, untuk, kode, tgl
+  # f: proyek, pemilik, konsultan, alamat, arsitek, struktur, kontraktor, logo dan logo_kontraktor (path PNG), alamat_kontraktor, judul, skala, nomor, rev, untuk, kode, tgl
   def kop(f)
     l, a, r, b = BINGKAI; x = KX; y = ->(mm) { b - mm }; tb = TB[:lihat]; hl = TB[:hatch]
     lapis('KOP') do
@@ -119,9 +119,12 @@ module SGK
       end
       c = (x + r) / 2; m = ->(s, yy, h, o = {}) { next if s.to_s.empty?; br = s.include?("\n") ? s.split("\n") : bungkus(s, (54 / h).floor); br.each_with_index { |q, i| teks(q, c, yy + (i - (br.size - 1) / 2.0) * h * 1.6, h, { j: :cc }.merge(o)) } }
       m[f[:proyek], y[158.2], 2.9]; m[f[:pemilik], y[143.2], 2.6]; m[f[:konsultan], y[117.5], 2.5]; m[f[:alamat], y[108], 1.7]
-      m[f[:arsitek], y[89.2], 2.3]; m[f[:struktur], y[77.2], 2.3]; m[f[:kontraktor], y[57], 2.3]; m[f[:judul], y[33.6], 3.0]; teks(f[:skala].to_s, x + 14, y[19.5], 2.4, j: :cc)
+      m[f[:arsitek], y[89.2], 2.3]; m[f[:struktur], y[77.2], 2.3]; m[f[:kontraktor], y[57], 2.3]; m[f[:alamat_kontraktor], y[52], 1.7]; m[f[:judul], y[33.6], 3.0]; teks(f[:skala].to_s, x + 14, y[19.5], 2.4, j: :cc)
       teks(f[:nomor].to_s, (x + 30.5 + r) / 2, y[6.8], 2.1, j: :cc); teks("REV. : #{f[:rev] || '-'}", x + 31.2, y[1.6], 1.5); teks(f[:untuk].to_s, x + 8.75, y[6.7], 1.6, j: :cc); teks(f[:kode].to_s, x + 24, y[6], 2.0, j: :cc)
-      if f[:logo] then im = Layout::Image.new(f[:logo], ab(x + 8, y[134], r - 8, y[124])); taruh im end
+      [[f[:logo], 126.0], [f[:logo_kontraktor], 63.5]].each do |g, q| # lebar tetap 29 mm, tingginya ikut perbandingan gambarnya
+        next if g.to_s.empty?
+        a, b2 = File.binread(g, 8, 16).unpack('N2'); t = 29.0 * b2 / a; taruh Layout::Image.new(g, ab(c - 14.5, y[q] - t / 2, c + 14.5, y[q] + t / 2))
+      end
     end
   end
 
