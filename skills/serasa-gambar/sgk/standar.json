@@ -1,10 +1,14 @@
 {
- "versi": "2.0",
+ "versi": "3.0",
  "catatan": "Aturan bahan dan gaya untuk lembar LayOut. Pola kode tipe dicek dari atas ke bawah, yang pertama cocok dipakai.",
+ "lapis": ["KOP", "MODEL", "LANSKAP", "LANTAI", "PERABOT", "HATCH", "SANITAIR", "GARIS POTONG", "BESI", "PIPA", "AS", "DIMENSI", "NOTASI", "TEKS"],
+ "garis": {"tanah": 0.7, "potong": 0.5, "potong_kecil": 0.35, "kusen": 0.35, "lihat": 0.25, "sedang": 0.18, "bantu": 0.13, "arsir": 0.09, "besi": 0.35, "besi_besar": 0.6},
+ "huruf": {"kecil": 1.6, "ukuran": 1.8, "label": 2.0, "ruang": 2.5, "sub": 2.3, "as": 2.8, "judul_detail": 2.8, "judul": 3.5},
+ "warna": {"beton": "#b8b8b8", "plester": "#ffffff", "arsir": "#6e6e6e", "arsir_lantai": "#bdbdbd", "pucat": "#9a9a9a", "isi_pucat": "#fbfbfb", "plafon_isi": "#eeeeee", "screed": "#efefef", "lantai_kerja": "#e2e2e2", "pasir": "#fbf6e8", "tanah": "#f4efe6", "garis_tanah": "#a89f8d", "taman": "#eef4e4", "daun": "#dcebc8", "garis_daun": "#a9c08c", "kaca": "#eef6fa", "garis_kaca": "#7ea6bd", "kedap_air": "#1583c7", "arah_air": "#1583c7", "besi": "#b3261e", "air_bersih": "#0b4f9e", "air_bekas": "#1aa3c4", "air_kotor": "#8a5a2b", "air_hujan": "#6b3fa0", "air_panas": "#d32f2f", "vent": "#2e7d32", "freon": "#ef6c00", "led": "#f0b400", "lampu": "#0b63d6", "saklar": "#c2185b", "janggutan": "#2e7d32", "sorot": "#c62828"},
  "bahan": [["UR-(PS|SR)", "pasir"], ["UR-AS", "aanstamping"], ["UR", "tanah"], ["F-NAT", ""], ["F-(KR|GR|VN|HT)", "keramik"], ["F-", "plur"], ["(KD|KL)-", "keramik"], ["PD-(BK|BT)", "batukali"], ["PD-AS", "aanstamping"], ["PD", "beton"], ["W-(BM|BT)", "bata"], ["W-(GRC|GYP|PT)", "keramik"], ["W", "hebel"], ["TC1?-STEK", ""], ["(TC|BC|RA|BJ|HL|WF|CNP)", "logam"], ["R-FOIL", ""], ["R-", "atap"], ["PF", "keramik"], ["ST-KRK", "kerikil"]],
  "bahan_kelas": {"dinding": "hebel", "kolom": "beton", "sloof": "beton", "ring": "beton", "latei": "beton", "balok": "beton", "plat": "beton", "tangga": "beton", "meja": "beton", "pondasi": "batukali", "lantai": "plur", "keramik": "keramik", "urugan": "tanah", "kusen": "kusen", "plafon": "keramik", "rangka": "logam", "tiang": "logam", "atap": "atap"},
  "urut": ["tanah", "pasir", "aanstamping", "batukali", "plur", "kerikil", "hebel", "bata", "keramik", "kayu", "beton", "logam", "kusen", "atap"],
  "gaya": {"tanah": ["tipis", true], "pasir": ["sedang", true], "aanstamping": ["sedang", true], "batukali": ["potong", true], "plur": ["sedang", true], "kerikil": ["tipis", true], "bata": ["sedang", true], "keramik": ["sedang", false], "kayu": ["sedang", true], "beton": ["sedang", false], "logam": ["tipis", false], "kusen": ["sedang", false], "atap": ["tipis", false]},
- "plester": {"hebel": 1.25, "bata": 1.5},
+ "plester": {"hebel": 2.5, "bata": 1.5},
  "lebar": {"I": 0.318, "J": 0.573, "L": 0.637, "M": 0.954, "W": 1.081, "O": 0.891, "G": 0.891, "Q": 0.891, "C": 0.827, "D": 0.827, "H": 0.827, "N": 0.827, "R": 0.827, "U": 0.827, "F": 0.698, "T": 0.698, "Z": 0.698, "+": 0.669, "=": 0.669, "-": 0.381, "%": 1.018, "0": 0.637, "1": 0.637, "2": 0.637, "3": 0.637, "4": 0.637, "5": 0.637, "6": 0.637, "7": 0.637, "8": 0.637, "9": 0.637, " ": 0.328, ".": 0.328, ",": 0.328, ":": 0.328, ";": 0.328, "/": 0.328, "'": 0.328, "|": 0.328, "(": 0.328, ")": 0.328, "A": 0.764, "B": 0.764, "E": 0.764, "K": 0.764, "P": 0.764, "S": 0.764, "V": 0.764, "X": 0.764, "Y": 0.764}
 }

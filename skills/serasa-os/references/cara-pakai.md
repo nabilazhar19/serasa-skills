@@ -34,7 +34,8 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 | `status` | baca kartu saja | 8 baris: modul, angka utama, yang ditunggu |
 | `kode` | beri kode tipe ke elemen (coba dulu tanpa menulis, tulis setelah lu setuju) | daftar elemen yang belum berkode |
 | `sync` | `Serasa.sync`: model ke data proyek, RAB, dan besi | yang berubah, angka sebelum dan sesudah |
-| `rab`, `struktur`, `env`, `gambar` | jalankan modul itu dari data proyek | hasil modul, lalu tampil di viewport setelah `terbit` |
+| `rab`, `struktur`, `env` | jalankan modul itu dari data proyek | hasil modul, lalu tampil di viewport setelah `terbit` |
+| `gambar` | bereskan dulu temuan pemeriksa model, lalu gambar tiap disiplin bareng dan nilai lewat sesi lain | satu halaman progres berisi status dan gambar tiap lembar, lalu file LayOut dan PDF |
 | `terbit` | kirim paket viewport proyek ini ke serasa.cloud (`Serasa.terbit(alasan: "...")`). Beda dari rilis sebelumnya masuk log perubahan, gambar kartu ikut diperbarui | link proyek di os.serasa.cloud |
 | `kerjain semua revisian gua` | `catatan.py`: baca catatan yang ditandai di 3D, kerjakan, terbit, lalu tandai sudah dikerjakan | catatan yang tinggal dicek dan ditutup di web |
 | `viewport` | buka proyek ini di os.serasa.cloud | halaman proyek di browser |
@@ -47,7 +48,7 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 
 1. **Buka.** Buat Project Claude untuk proyek itu, pasang repo `nabilazhar19/serasa-skills`, dan tulis di instruksi Project: "Repo nabilazhar19/serasa-skills, selalu dari cabang serasa-os, bukan master. Baca skills/serasa-os/SKILL.md di cabang itu sebelum kerja." Buka SKP-nya, lalu ketik `mulai <proyek>`. Jawab pertanyaan penanggung jawab dan target biaya.
 2. **Kode.** `kode`, lalu `sync`. Sejak ini model, RAB, dan gambar memakai kode elemen yang sama.
-3. **Putaran kerja.** Ubah model di SketchUp, `sync`, `terbit`, lalu lihat hasilnya di os.serasa.cloud. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi.
+3. **Putaran kerja.** Ubah model di SketchUp, `sync`, `terbit`, lalu lihat hasilnya di os.serasa.cloud. Minta modul kalau perlu (`rab`, `struktur`, `env`, `gambar`). Ulangi. Teknis modelnya Claude yang beresin, lu cukup lihat preview gambar kerjanya.
 4. **Tahap.** Ketik `tahap` kapan saja. Claude menyebut posisi, apa yang kurang, lalu menanyakan satu hal. Urutannya arsitektur (analisis lingkungan boleh menyusul atau dilewati), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Mau lanjut dulu? Bilang butir mana yang ditunda dan alasannya. Posisi yang sama tampil di os.serasa.cloud setelah `terbit`: layar proyek menampilkan 3D dengan satu baris posisi tahap; ketuk barisnya buat lihat butir yang belum lulus, ketuk butirnya buat lihat elemennya. Daftar ruang di Lihat dalam langsung terisi dari model; namanya ikut denah, dan yang tidak ada di denah memakai usulan AI.
 5. **Sebelum dibangun.** `selisih`, putuskan tiap baris, terapkan, `cek`, `rilis`.
 6. **Konstruksi.** Site manager membuka link konstruksi di HP: urutan kerja, perubahan yang wajib dibaca, lihat dalam dan ukur, catatan bertitik plus foto. Catatannya masuk ke PA dulu. Yang tampil di sana selalu versi terakhir yang disahkan PA di tab Log; hasil `terbit` yang lebih baru belum kelihatan. Revisi diberi nomor R-001 dst.
@@ -63,7 +64,9 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 | Kode tipe, sync, QA (plugin Serasa 0.8) | jalan; teruji penuh di RPC, di proyek lain baru perintah baca |
 | RAB (serasa-3drab 2.9), Env (serasa-env 1.0) | jalan |
 | Checklist 7 tahap (`tahapan.py`) dan hitungan tulangan (`tulangan.cjs`) | jalan sejak 22 Des, dipakai di Andara House sejak 23 Des. Kolom, balok, sloof, pelat, pondasi, tangga lurus, dan pelat sebagai pengikat gempa sudah; dinding pengisi belum. Rumus yang belum dicocokkan ditandai di `rujukan-struktur.md` |
-| Struktur (serasa-strfast), Gambar (serasa-gambar 2.0) | jalan untuk rumah sederhana; lembar pola lantai, kamar mandi, kusen, MEP, BBS belum |
+| Struktur (serasa-strfast) | jalan untuk rumah sederhana |
+| Gambar (serasa-gambar 3.0, 30 Des) | cara gambar, pustaka simbol, checklist, dan pemeriksanya jadi, dengan contoh denah, atap, potongan, produk sanitair, tangga, dan talang; belum ada contoh tampak, situasi, finishing, plafon, dapur, kusen, struktur, BBS, dan MEP |
+| Pemeriksa logika konstruksi (`cek_logika.cjs`, 30 Des) | jalan sendiri lewat `tahapan.py` tiap model berubah |
 | Layar 3D baru di os.serasa.cloud (7 tahap, catatan bertitik, log perubahan, lihat dalam, ukur, lapisan, gambar kartu) | terpasang di situs sejak 24 Des; halaman tim belum dicek AI karena di balik login |
 | Viewport lima mode di os.serasa.cloud | jalan sejak 21 Des. Datanya dari `terbit`; dua rilis terakhir disimpan |
 | Viewport lokal (localhost 8765 dan 8766) | tidak dipakai lagi dan tidak ada di menu. Server lokalnya masih dipakai di balik layar untuk hitung RAB (push Sheet) dan menyiapkan analisis Env |

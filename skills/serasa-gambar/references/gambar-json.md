@@ -1,4 +1,6 @@
-# gambar.json
+# gambar.json (jalur lama)
+
+Skema buat `susun.py`: mengambil data dan pembanding ukuran dari irisan model. Hasilnya **bukan gambar kerja**. Gambar kerja digambar lewat `simbol.py` dan `lembar.py`, lihat [cara-gambar.md](cara-gambar.md).
 
 Koordinat bangunan: cm, koordinat dunia SketchUp. Peil: meter terhadap ±0.000. Letak di kertas: mm dari pojok kiri atas lembar A3.
 

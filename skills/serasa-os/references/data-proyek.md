@@ -11,10 +11,13 @@ Semua modul membaca dan menulis folder `_serasa/` di folder proyek (Drive Serasa
 | `tahapan.json` | checklist 7 tahap: bahan awal, butir yang ditandai, ringkasan posisi | `tahapan.py` | lewat `tahapan.py`, jangan diedit tangan. `terbit` menilai ulang dan mengirim versi bersihnya ke dashboard tim; lapangan dan klien tidak bisa membukanya |
 | `struktur_desain.json` | mutu, selimut, Ss, S1, kelas tanah waktu DED belum ada | AI, dari jawaban PA | sebelum `rangka_beton.py` |
 | `tulangan.json` | tulangan tiap tipe, rasio, beban, pasal yang gagal | `tulangan.cjs` | lewat kartu atau `tahapan.py` |
+| `logika.json` | temuan pemeriksa logika konstruksi dan sidik model yang diperiksa | `cek_logika.cjs`, dijalankan `tahapan.py` | lewat `tahapan.py` |
+| `logika_boleh.json` | temuan yang memang disengaja, dengan nama orang dan buktinya | `cek_logika.cjs --boleh` atas permintaan orang | lewat `tahapan.py`, jangan diedit tangan |
+| `periksa_gambar.json` | hasil pemeriksa gambar: lulus atau tidak, cap, dan nilai tiap lembar | `kirim(..., proyek=...)` di `serasa-gambar` | lewat `tahapan.py`, butir 5.5 |
 | `struktur.json`, `env.json`, `konstruksi.json` | hasil modul (`env.json` disusun `env_web.py` dari `_serasa_env/`) | skill modul | lewat kartu |
 | catatan, foto, log perubahan, gambar kartu | di server serasa.cloud, bukan di `_serasa/` | orang di web, `terbit` | `catatan.py` |
 | `viewport/elemen.json`, `model.json`, `tahap.json` | paket 3D ringkas untuk semua mode dan gambar kerja | `paket.py` | tidak |
-| `viewport/gambar.json` | kop, as, ruang, daftar lembar | skill `serasa-gambar` | saat membuat gambar |
+| `viewport/gambar.json` | kop, as, ruang, daftar lembar (jalur gambar lama) | skill `serasa-gambar` | saat membuat gambar |
 
 ## Kenapa berlapis
 Contoh RPC (250 elemen, 115 baris RAB): kartu sekitar 1 KB, `project.json` 147 KB, `model_elements.json` 107 KB, mesh 3,5 MB. Pada rumah dua lantai mesh sudah 76 MB. Yang lambat dan mahal adalah membaca file besar, jadi AI cukup membaca kartu lalu bertanya potongan.

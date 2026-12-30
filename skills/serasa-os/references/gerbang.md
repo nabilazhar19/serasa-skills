@@ -30,7 +30,7 @@ Gerbang dinilai dari kelengkapan data, bukan urutan kerja. Proyek yang masuk di 
 ## G0: mulai proyek
 1. Brief: klien, lokasi, program ruang (nama, luas target, level), KRK (KDB, KLB, GSB, KDH, tinggi maks; tandai "asumsi" bila belum ada), target biaya, level spek, penanggung jawab.
 2. Folder proyek di Drive Serasa: `<kode>_<NAMA>/`. Proyek lama tidak dipindah kecuali diminta.
-3. SKP: grup wadah per level (tag `L+<cm>`), elemen bertag disiplin (`ARS-*`, `STR-*`, `MEP-*`, `SITE`, `GRID`, `ANOT`); scene `R-` preview, `GK-` gambar kerja, `QA-` cek; satuan cm; geo-location diisi.
+3. SKP: grup wadah per level (tag `L+<cm>`), elemen bertag disiplin (`ARS-*`, `STR-*`, `MEP-*`, `SITE`, `GRID`, `ANOT`); scene `R-` preview, `QA-` cek (`GK-` cuma buat jalur gambar lama); satuan cm; geo-location diisi.
 4. `audit_masuk.py`, lalu kartu proyek.
 
 ## Data dan kode
@@ -47,5 +47,5 @@ Gerbang dinilai dari kelengkapan data, bukan urutan kerja. Proyek yang masuk di 
 ## QA wajib
 - **G2:** ruang berkode, luas ±5% dari target; tangga 2R+T 60–65 cm, riser ≤18 cm, headroom ≥2,0 m.
 - **G3:** 0 elemen tanpa kode/tipe; 0 bentrok antar-solid; 0 batang rangka ngambang; furnitur/sanitair hanya dari `_3dw`; builder RAB error=0 dan harga0=0; harga katalog >6 bulan ditandai; selisih besi BBS vs RAB ≤2%; pipa MEP utama ada dan tidak menembus balok tanpa selongsong.
-- **G4:** semua lembar dari scene `GK-`; 0 leader crossing; semua kode tipe ada di legenda; jadwal kusen = jumlah bukaan di model; revisi tercatat di kop.
+- **G4:** pemeriksa logika konstruksi tidak punya temuan; semua lembar lulus tiga pintu `periksa.py` (aturan mesin, dua nilai dari penilai lain, checklist) dan `periksa_gambar.json` cocok dengan model terakhir; jadwal kusen = jumlah bukaan di model; berat BBS dan besi di RAB beda paling banyak 2%; revisi tercatat di kop.
 - **Sebelum konstruksi (rilis konstruksi):** model, DED, dan RAB saling cocok: jumlah bukaan, spesifikasi teks lembar vs RAB, volume utama model vs RAB (selisih ≤2% atau dicatat), sistem MEP di model vs denah MEP.

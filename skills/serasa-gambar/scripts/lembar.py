@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""lembar.py: lembar A3 Serasa: bingkai, kop, dan pengirim ke LayOut. Isinya digambar dengan simbol.py.
+
+  L = Lembar("AR-0202", "DENAH LANTAI 2", skala="1:50", jenis="denah", kop={...})
+  ... gambar ke L ...
+  L.simpan("folder/AR-0202")            SVG dan PNG buat dilihat
+  kirim([L, ...], "lembar.json")        daftar isi buat SGKLembar.buat di SketchUp, cuma kalau lulus gerbang periksa.py
+"""
+import datetime, hashlib, json, os
+from kertas import G, H, Kertas, lebar
+
+BINGKAI = (10.0, 6.5, 413.5, 290.5)                      # sama dengan sgk.rb
+KX = 370.0                                               # sisi kiri kop
+RUANG = (14.0, 10.5, 366.0, 286.5)                       # daerah gambar
+
+
+class Lembar(Kertas):
+    def __init__(s, no, judul, skala, jenis, kop=None):
+        super().__init__(420.0, 297.0); s.no, s.judul, s.skala, s.jenis = no, judul, skala, jenis; s.kop = {"proyek": "", "pemilik": "", "konsultan": "", "alamat": "", "arsitek": "", "struktur": "", "kontraktor": "", "tgl": "", "rev": "0", "untuk": "", "kode": no[:2], **(kop or {}), "judul": judul, "skala": skala, "nomor": no}
+        with s.cuma_svg(), s.lapis("KOP"): _kop(s, s.kop)
+
+
+def _kop(K, f):
+    """pratinjau kop. Di LayOut kop digambar SGK.kop dengan letak yang sama"""
+    l, a, r, b = BINGKAI; x = KX; y = lambda mm: b - mm; tb, hl = G["lihat"], G["arsir"]
+    K.kotak(l, a, r, b, G["potong"]); K.garis(x, a, x, b, G["potong"])
+    for h in (13.3, 26.0, 44.0, 72.0, 85.3, 96.4, 137.8, 151.5, 168.5, 200.4): K.garis(x, y(h), r, y(h), tb)
+    K.garis(x, y(10.1), r, y(10.1), hl); lb = lambda s, h: K.teks(s, x + 1, y(h - 1.9), 1.6)
+    K.teks("CATATAN :", x + 1, a + 2.2, 1.6)
+    for i in range(8): K.garis(x, y(200.4 - (i + 1) * 3.2), r, y(200.4 - (i + 1) * 3.2), hl)
+    x1, x2 = x + 24.2, x + 35.5
+    for q in (x1, x2): K.garis(q, y(200.4), q, y(168.5), hl)
+    for s, q in (("PERBAIKAN", (x + x1) / 2), ("TGL", (x1 + x2) / 2), ("PARAF", (x2 + r) / 2)): K.teks(s, q, y(171.4), 1.6, "cc")
+    for s, h in (("PROYEK :", 168.5), ("PEMILIK :", 151.5), ("KONSULTAN :", 137.8), ("ARSITEK :", 96.4), ("STRUKTUR :", 85.3), ("KONTRAKTOR :", 72.0), ("JUDUL GAMBAR :", 44.0), ("SKALA", 26.0)): lb(s, h)
+    xs = x + 28; K.garis(xs, y(26), xs, y(13.3), hl); K.garis(xs + 4.5, y(26), xs + 4.5, y(13.3), hl)
+    for i in range(4):
+        if i: K.garis(xs, y(26 - i * 3.175), r, y(26 - i * 3.175), hl)
+        K.teks("TGL", xs + 2.25, y(26 - i * 3.175 - 1.6), 1.2, "cc")
+    xa, xb = x + 17.5, x + 30.5
+    for q in (xa, xb): K.garis(q, y(13.3), q, b, hl)
+    for s, q in (("DIKELUARKAN UNTUK", (x + xa) / 2), ("KODE GAMBAR", (xa + xb) / 2), ("NO. GAMBAR", (xb + r) / 2)): K.teks(s, q, y(11.7), 1.3, "cc")
+    K.garis(x, y(3.3), xa, y(3.3), hl); K.garis(xb, y(3.3), r, y(3.3), hl); K.teks("TGL  %s" % f["tgl"], x + 1, y(1.6), 1.4); c = (x + r) / 2
+    def m(s, yy, h):
+        if not s: return
+        B = []
+        for q in str(s).split("\n"):
+            t = ""
+            for k in q.split():
+                if t and lebar(t + " " + k, h) > r - x - 3: B.append(t); t = k
+                else: t = (t + " " + k).strip()
+            B.append(t)
+        for i, q in enumerate(B): K.teks(q, c, yy + (i - (len(B) - 1) / 2) * h * 1.6, h, "cc")
+    m(f["proyek"], y(158.2), 2.9); m(f["pemilik"], y(143.2), 2.6); m(f["konsultan"], y(117.5), 2.5); m(f["alamat"], y(108), 1.7); m(f["arsitek"], y(89.2), 2.3); m(f["struktur"], y(77.2), 2.3); m(f["kontraktor"], y(57), 2.3); m(f["judul"], y(33.6), 3.0)
+    K.teks(f["skala"], x + 14, y(19.5), 2.4, "cc"); K.teks(f["nomor"], (x + 30.5 + r) / 2, y(6.8), 2.1, "cc"); K.teks("REV. : %s" % (f["rev"] or "-"), x + 31.2, y(1.6), 1.5); K.teks(f["untuk"], x + 8.75, y(6.7), 1.6, "cc"); K.teks(f["kode"], x + 24, y(6), 2.0, "cc")
+
+
+def kirim(LL, path, folder=None, draf=False, proyek=None, **o):
+    """tulis lembar.json buat SGKLembar.buat(path, 'hasil.layout'). Kembaliannya laporan gerbang.
+    Lembar cuma dapat cap kalau lewat tiga pintu di periksa.gerbang. Tanpa cap, LayOut nyetempel DRAF di kopnya.
+    folder: tempat nilai.json dan centang.json, bawaannya folder path. draf=True: ditulis juga walau belum lulus. o: ada, kusen, lengkap
+    proyek: folder _serasa. Hasilnya dicatat di situ dan dibaca checklist 7 tahap (butir 5.5), jadi set yang mau dipakai membangun wajib diisi ini"""
+    from periksa import BelumLulus, gerbang
+    try: lapor, lulus = gerbang(LL, folder or os.path.dirname(os.path.abspath(path)), **o), True
+    except BelumLulus as e:
+        if not draf: raise
+        lapor, lulus = str(e), False
+    D = []
+    for l in LL:
+        isi = l.layout(); D.append({"no": l.no, "judul": l.judul, "kop": l.kop, "isi": isi, **({"gerbang": {"cap": cap(isi)}} if lulus else {})})
+    with open(path, "w", encoding="utf-8") as h: json.dump({"lembar": D}, h, ensure_ascii=False)
+    if proyek: _catat(proyek, LL, D, folder or os.path.dirname(os.path.abspath(path)), lulus, bool(o.get("lengkap")))
+    return lapor
+
+
+def _catat(proyek, LL, D, folder, lulus, lengkap):
+    from periksa import _baca
+    N = _baca(folder, "nilai.json"); m = os.path.join(proyek, "viewport", "elemen.json"); n = lambda no, k: sum((N.get(no) or {}).get(k) or [])
+    j = {"versi": 1, "tgl": datetime.date.today().isoformat(), "sidik": hashlib.md5(open(m, "rb").read()).hexdigest()[:12] if os.path.exists(m) else None, "lulus": lulus, "lengkap": lengkap,
+         "lembar": [{"no": l.no, "judul": l.judul, "jenis": l.jenis, "cap": (d.get("gerbang") or {}).get("cap"), "paham": n(l.no, "paham"), "teknis": n(l.no, "teknis"), "oleh": (N.get(l.no) or {}).get("oleh")} for l, d in zip(LL, D)]}
+    f = os.path.join(proyek, "periksa_gambar.json")
+    with open(f + ".tmp", "w", encoding="utf-8") as h: json.dump(j, h, ensure_ascii=False, indent=1)
+    os.replace(f + ".tmp", f)
+
+
+cap = lambda isi: hashlib.sha1(json.dumps(isi, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()      # dicek lagi di sgk_lembar.rb, jadi isinya tidak bisa diubah diam-diam

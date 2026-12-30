@@ -5,7 +5,9 @@ Di mana semua template, standar, katalog, dan layanan berada. AI membaca baris y
 ## Standar dan template
 | Aset | Letak induk | Salinan / dipakai oleh |
 |---|---|---|
-| Standar gambar kerja SGK: skrip `sgk*.rb`, `SGK Template A3.layout`, `SGK Scrapbook Simbol dan Hatch.layout`, `STANDAR GAMBAR KERJA.md`, `hatch_png/` | Mac: `00 Serasa Architect/_serasa_standar_gambar` | `skills/serasa-gambar/sgk` (salinan), skill serasa-gambar |
+| Standar gambar kerja SGK 3.0: `standar.json` (tebal garis, huruf, warna), `checklist.json` (isi wajib tiap lembar), skrip `sgk*.rb`, `SGK Template A3.layout`, `SGK Scrapbook Simbol dan Hatch.layout`, `STANDAR GAMBAR KERJA.md`, `hatch_png/` | Mac: `00 Serasa Architect/_serasa_standar_gambar` | `skills/serasa-gambar/sgk` (salinan), skill serasa-gambar |
+| Pustaka simbol, pemeriksa, dan lembar contoh gambar kerja | `skills/serasa-gambar/scripts/simbol.py`, `periksa.py`, dan `skills/serasa-gambar/contoh` | serasa-gambar |
+| Daftar set gambar Serasa terbaik dan letak filenya | Mac: `00 Serasa Architect/_serasa_standar_gambar/PATOKAN.md` | dibuka sebelum menggambar proyek baru, tidak disalin ke repo |
 | Detail baku gambar (pondasi, sloof, kolom, ring, atap) | `skills/serasa-gambar/sgk/script/sgk_aset.rb` | serasa-gambar |
 | Template CAD | Mac: `00 Serasa Architect/TEMPLATE CAD 2024 (1).dwt` | edit manual di AutoCAD |
 | Template RAB (Google Sheet) | `1zwpn8sGUDQK4_FUd86FiYBzSVwW9y-pygasOf73Kahg`, tab `AHS`, `Serasa Template`, `urutan pekerjaan` | serasa-3drab |

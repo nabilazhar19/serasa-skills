@@ -101,10 +101,10 @@ module SGK
   # ---------------------------------------------------------------- kop A3 landscape, strip kanan
   # f: proyek, pemilik, konsultan, alamat, arsitek, struktur, kontraktor, logo (path gambar), judul, skala, nomor, rev, untuk, kode, tgl
   def kop(f)
-    l, a, r, b = BINGKAI; x = KX; y = ->(mm) { b - mm }; tb = TB[:potong]; hl = TB[:tipis]
+    l, a, r, b = BINGKAI; x = KX; y = ->(mm) { b - mm }; tb = TB[:lihat]; hl = TB[:hatch]
     lapis('KOP') do
       grup do
-        kotak(l, a, r, b, tb); garis(x, a, x, b, tb)
+        kotak(l, a, r, b, TB[:potong]); garis(x, a, x, b, TB[:potong])
         tt = [0, 10.1, 13.3, 26.0, 44.0, 72.0, 85.3, 96.4, 137.8, 151.5, 168.5]   # batas baris dari bawah
         [13.3, 26.0, 44.0, 72.0, 85.3, 96.4, 137.8, 151.5, 168.5, 200.4].each { |h| garis(x, y[h], r, y[h], tb) }; garis(x, y[10.1], r, y[10.1], hl)
         lb = ->(s, h, xx = x + 1) { teks(s, xx, y[h - 1.9], 1.6, j: :cl) }
@@ -130,7 +130,7 @@ module SGK
   def jendela(skp, scene, skala, bingkai, jangkar)
     v = Layout::SketchUpModel.new(skp, ab(*bingkai)); lapis('MODEL') { @d.add_entity(v, layer(@ly), @pg) }
     i = v.scenes.index(scene) or raise "scene #{scene} tidak ada di file tersimpan"
-    v.current_scene = i; v.render_mode = Layout::SketchUpModel::VECTOR_RENDER; v.scale = 1.0 / skala; v.preserve_scale_on_resize = true; v.line_weight = TB[:sedang] * 72 / 25.4; v.display_background = false
+    v.current_scene = i; v.render_mode = Layout::SketchUpModel::VECTOR_RENDER; v.scale = 1.0 / skala; v.preserve_scale_on_resize = true; v.line_weight = TB[:lihat] * 72 / 25.4; v.display_background = false
     p = v.model_to_paper_point(jangkar[0]); q = pt(*jangkar[1]); dv = [q.x - p.x, q.y - p.y]
     v.transform!(Geom::Transformation2d.translation(Geom::Vector2d.new(*dv)))
     p = v.model_to_paper_point(jangkar[0]); raise "jangkar meleset #{p.x - q.x}" if (p.x - q.x).abs > 0.002 || (p.y - q.y).abs > 0.002

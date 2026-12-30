@@ -16,7 +16,8 @@ Sumber resminya cabang `serasa-os` di repo `nabilazhar19/serasa-skills` (di komp
 |---|---|
 | [references/cara-pakai.md](references/cara-pakai.md) | pengguna bilang `mulai`, `lanjut`, `status`, atau bingung harus mulai dari mana; juga persiapan komputer |
 | [references/aturan.md](references/aturan.md) | selalu, sebelum kerja apa pun |
-| [references/pelajaran.md](references/pelajaran.md) | sebelum menyentuh SketchUp, LayOut, model manual, atau Cloudflare |
+| [references/pelajaran.md](references/pelajaran.md) | sebelum menyentuh SketchUp, LayOut, gambar kerja, model manual, atau Cloudflare |
+| [references/logika-konstruksi.md](references/logika-konstruksi.md) | sebelum memodel, menghitung struktur, menyusun MEP, menggambar, menghitung RAB, atau mengaudit. Isinya syarat supaya yang dibuat bisa dibangun, dan cara auditnya |
 | [references/alur.md](references/alur.md) | menentukan tahap dan langkah berikutnya, termasuk proyek yang masuk di tengah atau sedang dibangun |
 | [references/tahapan.md](references/tahapan.md) | checklist 7 tahap perencanaan: masukan, hasil, syarat lulus, pertanyaan ke PA |
 | [references/studi-kasus.md](references/studi-kasus.md) | proyek masuk dengan bahan yang beda-beda, dari sudut pandang PA |
@@ -68,7 +69,7 @@ Pilih jalur dari hasilnya. Rincian tiap jalur dan penjagaannya ada di [reference
 
 Prioritas rancangan kalau ada yang bertabrakan: arsitektur, struktur, MEP, RAB, lapangan. Yang di bawah menyesuaikan ke yang di atas; kalau mentok, bawa pilihannya ke PA (`references/aturan.md`, "Prioritas rancangan").
 
-Sebelum memodel apa pun, baca "Model sama dengan lapangan" di file yang sama: 3D harus 1:1 dengan yang dibangun, level dan susunan titik ikut gambar, hasilnya dilihat juga dari sisi desain, dan bentrok dicegah waktu memodel.
+Sebelum memodel apa pun, baca "Model sama dengan lapangan" di file yang sama: 3D harus 1:1 dengan yang dibangun, level dan susunan titik ikut gambar, hasilnya dilihat juga dari sisi desain, dan bentrok dicegah waktu memodel. Lalu baca `references/logika-konstruksi.md`. Pemeriksanya (`scripts/cek_logika.cjs`) dijalankan sendiri oleh `tahapan.py` tiap model berubah, dan tahapnya tidak lulus selama temuannya belum beres.
 
 Arsitektur (analisis lingkungan opsional sesudahnya), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
 
@@ -103,7 +104,7 @@ node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --
 - Pelat ikut dihitung sebagai pengikat gempa dari bentuk aslinya. Kalau `struktur.json` belum punya `petak`, jalankan ulang `rangka_beton.py`. Syarat gambar kerjanya dicetak `tulangan.cjs` dan wajib masuk gambar.
 - Belum dihitung skrip: dinding pengisi. Hitung terpisah dan simpan (butir 2.9).
 - Status tiap rumus terhadap sumbernya ada di `references/rujukan-struktur.md`. Yang berstatus belum tidak boleh disebut "sudah sesuai SNI".
-- Uji: `node skills/serasa-os/tests/test_tulangan.cjs`, `python3 skills/serasa-os/tests/test_web.py`, dan `python3 skills/serasa-os/tests/test_tahapan.py`.
+- Uji: `node skills/serasa-os/tests/test_tulangan.cjs`, `node skills/serasa-os/tests/test_logika.cjs`, `python3 skills/serasa-os/tests/test_web.py`, dan `python3 skills/serasa-os/tests/test_tahapan.py`.
 
 ## Catatan dan log dari web
 
@@ -138,7 +139,7 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konst
 | RAB | `serasa-3drab` | elemen, katalog tipe, AHS wilayah | `rab`, `besi`, baris asumsi |
 | Struktur | `serasa-strfast`; analisis rangka beton `scripts/rangka_beton.py`, tulangan `scripts/tulangan.cjs` | elemen STR berkode, `struktur_ded.json` atau `struktur_desain.json` | `struktur.json` (rangka, beban, panel pelat, pile cap), `tulangan.json` |
 | Env | `serasa-env` | ruang, bukaan, material, lokasi | `env.json` lewat `scripts/env_web.py` |
-| Gambar | `serasa-gambar` | paket viewport, SKP, kop, as, ruang | file LayOut dan PDF, DWG lewat export LayOut |
+| Gambar | `serasa-gambar` | paket viewport, SKP, `tulangan.json`, kop, gambar pabrik produk | file LayOut dan PDF yang lulus tiga pintu pemeriksa, `periksa_gambar.json`, DWG lewat export LayOut |
 | Konstruksi | viewport (os.serasa.cloud) | tahap kerja, lembar, bentrok, biaya berjalan, supervisi | centang, catatan lapangan, revisi R-001 dst. |
 
 Hasil tiap modul tampil di os.serasa.cloud setelah `Serasa.terbit` (perintah pengguna: `terbit`). Viewport lokal localhost sudah tidak dipakai.
@@ -155,7 +156,8 @@ Skill modul yang tidak ada di daftar skill sesi dibaca dari repo: `~/serasa-skil
 4. `python3 scripts/paket.py "<proyek>/_serasa"` menyusun paket viewport dan tahap kerja. Butuh `"dashboard": {"per_elemen": true}` di `serasa.json`.
 5. `python3 scripts/kartu.py "<proyek>/_serasa"` memperbarui kartu.
    Kalau elemen STR berubah: `python3 scripts/rangka_beton.py "<proyek>/_serasa"` menyusun ulang `struktur.json` dari `viewport/elemen.json`, `viewport/model.json`, dan `struktur_ded.json` (tipe, tulangan, mutu, pile cap, Ss/S1 dari DED). Kalau ada laporan sondir, isi blok `sondir` di `struktur_ded.json` (qc dan JHP per titik, titik yang dipakai, muka tanah z cm): daya dukung tiap pile cap dihitung dari kedalaman ujung tiang di model, cara Meyerhof seperti laporan sondir, dibatasi kuat bahan tiang. Analisisnya (gempa SNI 1726, beban SNI 1727, cek SNI 2847 kolom, balok, sloof, pelat, lendutan, simpangan, beban tiang) jalan di tab Struktur dan bisa diuji lewat `node web/uji/uji_rangka.cjs`.
-6. Cocokkan tiap angka di laporan ke sumber terbarunya, lalu lapor maksimal 8 baris: yang berubah, angka sebelum dan sesudah, yang belum diperiksa, yang perlu diputuskan.
+6. `python3 scripts/tahapan.py "<proyek>/_serasa"` menilai ulang tahapnya dan menjalankan pemeriksa logika konstruksi. Temuan teknis dibetulkan dulu dan diulang dari langkah 2, baru lapor. Kalau RAB belum boleh berubah, sync-nya `Serasa.sync(push: false)`.
+7. Cocokkan tiap angka di laporan ke sumber terbarunya, lalu lapor maksimal 8 baris: yang berubah, angka sebelum dan sesudah, yang belum diperiksa, yang perlu diputuskan.
 
 ## Kerja berdua atau lebih
 
@@ -180,6 +182,9 @@ Aturan lengkap di [references/kolaborasi.md](references/kolaborasi.md). Yang waj
 Lengkapnya di `references/aturan.md`. Yang paling sering terlupa:
 
 - Bahasa Indonesia santai (gua/lu) ke pengguna, laporan pendek, tanpa cerita proses.
+- Nabil tidak memeriksa model 3D satu per satu. Salin SKP, betulkan temuan teknisnya sampai pemeriksanya bersih, lalu lapor singkat. Yang mengubah desain, RAB, atau DED lama tetap ditanyakan dulu.
+- Yang dia lihat preview gambar kerjanya, di satu halaman progres yang diperbarui terus. Kerja yang bisa paralel diparalelkan, dan penilainya bukan penggambarnya.
+- Satu catatan dari dia berlaku ke semua lembar, model, struktur, MEP, dan RAB.
 - Penanggung jawab struktur adalah nama di kop. Jangan menambahkan catatan "perlu dicek ahli struktur".
 - Fee desain tidak dicampur ke RAB.
 - Furnitur dan sanitair dari 3D Warehouse (`_3dw`). Rangka atap baja ringan: segitiga tertutup, semua batang bertemu di buhul.

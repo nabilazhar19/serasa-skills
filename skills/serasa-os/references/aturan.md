@@ -35,6 +35,41 @@ Apa pun yang dibuat (model, gambar, daftar) tujuannya mempermudah tim lapangan d
 - Perabot cuma pelengkap: tidak ikut cek bentrok, dan jangan mengubah struktur, dinding, atau perabotnya gara-gara tabrakan itu. Taruh di tag `INT` atau `FURNITUR` supaya dikenali dan bisa disembunyikan di viewer. Sanitair tetap diperiksa. (Nabil, 29 Des 2026)
 - Keputusan yang mengubah gambar atau spek langsung dicatat untuk catatan gambar kerja, supaya 3D, gambar, dan spek tetap sama.
 
+## Gambar kerja (Nabil, 29-30 Des 2026)
+Set gambar pertama buatan AI dinilai Nabil 4 dari 10. Sejak itu caranya dikunci dan berlaku di semua proyek. Cara menggambarnya di [cara-gambar.md](../../serasa-gambar/references/cara-gambar.md), isi wajib tiap lembar di [checklist.json](../../serasa-gambar/sgk/checklist.json), patokan gayanya di [contoh/lembar](../../serasa-gambar/contoh/lembar), dan syarat supaya bisa dibangun di [logika-konstruksi.md](logika-konstruksi.md).
+
+Cara membaca koreksinya:
+- Catatan di PDF review dijawab satu per satu, urut halaman dari atas ke bawah: salahnya apa, dan maunya dia bagaimana. Dia yang meluruskan, baru digambar ulang.
+- Satu catatan berlaku ke semua. Kalau satu hal ditandai, cari kejadian yang sama di semua lembar, model 3D, struktur, MEP, dan RAB, betulkan semuanya, lalu tambah penangkapnya supaya tidak terulang.
+- Gambar dinilai dari dua sisi: gampang dipahami dan cocok teknis. Yang menilai bukan yang menggambar. Lembar yang belum lulus pemeriksa tidak dikirim ke lapangan.
+- Gambar kerja, model, struktur, dan auditnya dikerjakan dengan effort paling tinggi.
+- Acuan riset cuma dari arsitek, kontraktor, dan standar yang kredibel dan terkenal, dengan skala bangunan yang sebanding. Set gambar Serasa lama jadi referensi, bukan batas.
+- Cara gambarnya harus efektif: satu ukuran ditulis sekali, satu benda satu simbol, dan yang dibetulkan simbolnya, bukan lembarnya satu-satu.
+
+Yang sudah dia luruskan:
+- Denah bukan irisan lurus dari SketchUp. Letak kolom, jendela, dan pintu harus kebaca semua, termasuk jendela boven yang lebih tinggi dari garis potong.
+- Bukaan pintu dibiarkan kosong. Garis pintu tertutup tidak digambar, karena kebaca seperti dinding.
+- Garis plester kelihatan di dua sisi dinding, juga di 1:75.
+- Satu lantai satu lembar A3 di 1:50. Yang tidak muat diputar mendatar, bukan dikecilkan.
+- Garis benda utuh, tidak patah-patah. Berlaku juga buat sanitair.
+- Panah arah air ada di tiap bidang yang kena hujan, termasuk skylight.
+- Rangka di bawah penutup atap ikut digambar di denah atap. Rangka talang tidak kelihatan dari atas, yang digambar penutupnya.
+- Isi plafon di potongan cukup abu-abu tipis tanpa garis.
+- Perabot dan lanskap digambar pucat buat konteks, dan itu tidak membuatnya masuk RAB. Panggung termasuk interior, jadi digambar paling tipis juga.
+- Plat, balok, dan tangga yang dicor bareng digambar satu bentuk.
+- Besi di dalam beton kelihatan mulai skala 1:25. Makin besar skalanya, makin lengkap isinya, terutama di tangga.
+- Floor drain selalu di sudut dan tidak jauh dari sanitairnya.
+- Ukuran beton yang sama paling banyak punya tiga macam besi.
+- Tiap produk sanitair yang dipakai punya keterangannya di gambar: merek, tipe, ukuran pabrik, dan titik pipanya.
+- Produk yang belum dipilih diputuskan AI dulu, yang setara, dengan sumber, harga, dan tanggalnya. PA boleh menggantinya. (30 Des 2026)
+- Set struktur selalu punya daftar potong dan bengkok besi (BBS). (30 Des 2026)
+
+## Siapa memeriksa apa (Nabil, 30 Des 2026)
+- Nabil tidak memeriksa model 3D satu per satu. AI yang memastikan teknisnya benar: SKP disalin dulu, temuan pemeriksa dibetulkan, pemeriksanya dijalankan lagi sampai bersih, lalu yang berubah dilaporkan dalam beberapa baris. Pakai `Serasa.sync(push: false)` supaya Sheet RAB tidak ikut tertulis.
+- Yang mengubah desain tetap ditanyakan dulu: apa pun yang kelihatan orang, ukuran ruang dan bukaan, dan cara ruangnya dipakai. RAB dan DED lama juga tetap menunggu izin.
+- Yang dia lihat gambar kerjanya, dalam bentuk preview. Sediakan satu halaman progres berisi status dan gambar tiap lembar, diperbarui tiap ada lembar yang keluar. Statusnya ditulis apa adanya.
+- Yang bisa paralel dikerjakan paralel, satu jalur per disiplin, semuanya membaca data bangunan yang sama. Penilainya selalu di luar jalur itu.
+
 ## Urutan dan titik mulai (22 Des 2026)
 - Urutan perencanaan: validasi denah dan 3D arsitektur, struktur, MEP, cek bentrok, gambar kerja, finalisasi model dan spek, lalu RAB final. RAB final paling akhir, setelah desain teknis terkunci. Checklist dan syarat lulusnya di `tahapan.md`, dinilai lewat `scripts/tahapan.py`.
 - Analisis lingkungan opsional, ditawarkan sekali sesudah arsitektur dikunci. Boleh dilewati atas nama PA dan tidak menahan tahap lain. Modelnya arsitektur saja, tanpa struktur dan MEP; pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. (23 Des 2026)

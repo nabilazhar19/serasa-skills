@@ -1,6 +1,6 @@
 # Pelajaran dari proyek sebelumnya
 
-Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, LayOut, data model manual, atau Cloudflare.
+Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, LayOut, gambar kerja, data model manual, atau Cloudflare.
 
 ## SketchUp dan LayOut
 - `Sketchup.open_file` saat tidak ada model terbuka pernah menutup SketchUp di Mac Nabil (16 Des 2026). Untuk uji, impor SKP ke model kosong yang sudah terbuka: `definitions.load` + `add_instance` + `explode`.
@@ -27,6 +27,21 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - `clash_check` bawaannya cuma memeriksa `STR|ARS`. Isi `"clash_disiplin": "STR|ARS|MEP"` di bagian `qa` pada `serasa.json` supaya MEP ikut. Irisannya berhenti di 400 pasangan pertama (`qa.clash_maks`). `bentrok_cakupan` di laporan QA menyebut apa yang benar-benar diperiksa.
 - Di Andara dilaporkan sisa 2 bentrok, padahal stopkontak menabrak kusen dan kaca karena bendanya tanpa kode atau bukan solid (29 Des 2026). Sejak plugin 0.8 benda seperti itu keluar di `perlu_dilihat`, dibandingkan lewat kotak batasnya. Itu daftar untuk dilihat, bukan jumlah bentrok.
 - Pompa di model cuma 1 padahal diagram DED 5, pipa buangan datar, dan dua aliran terbalik. Semuanya kelihatan dari diagram sistem kalau dibaca sebelum memodel. (Andara, 29 Des 2026)
+
+## Gambar kerja (rev0 Andara, 29-30 Des 2026)
+- Lima puluh lembar dibuat langsung dari irisan model dan dinilai Nabil 4 dari 10. Irisan cuma bilang letak bendanya, jadi kolom, boven, plester, dan arah buka pintu tidak kebaca. Sekarang model cuma sumber ukuran, dan semua benda digambar lewat `serasa-gambar/scripts/simbol.py`.
+- Acuannya cuma satu set gambar lama dan garisnya kelewat tipis, padahal DED lama proyek itu sudah punya detail buat hampir semua yang dia tandai. Sebelum menggambar, buka DED lamanya dan set Serasa terbaik. Tebal garis sekarang dikunci di `standar.json` dan dicek mesin.
+- Set itu dikirim tanpa ada yang melihatnya selain pembuatnya. Sekarang tiap lembar butuh dua nilai dari penilai yang bukan penggambarnya, dan butir 5.5 menahan set yang belum lulus.
+- Sebagian besar salahnya di model, bukan di gambar: dinding berhenti setinggi plafon, tangga tanpa beton, pipa berakhir di udara, kusen terhitung dua kali. Sekarang `cek_logika.cjs` jalan sendiri tiap model berubah dan tahapnya tertahan selama ada temuan.
+- Tinggi dinding dibaca dari muka tegaknya. Dinding di model arsitek sering tidak punya muka atas dan bawah, jadi versi pertama pemeriksa yang membaca muka mendatar penuh alarm palsu.
+- Baris RAB "tangga beton bertulang" ternyata mengukur rangka baja kanopi, karena yang dipercaya nama elemennya. Buka benda yang diukur tiap baris di model (butir 7.3).
+- Kode shower dan pemanas air tertukar di dua toilet. Cocokkan ukuran dan letaknya sebelum memakai kode dari model.
+- Lembar contoh yang masing-masing kelihatan benar ternyata saling bertentangan: tegakan tangga 1 cm di detail dan 8 mm di tabel, kloset digambar di lantai 2 dan ditulis di lantai 1. Sekarang aturan `spek` dan `kode_tabel` di `periksa.py` membandingkan antar lembar.
+- Checklist sempat bisa dilewati dengan jawaban "tidak ada: belum sempat". Sekarang alasan seperti itu ditolak. Yang belum dikerjakan ditulis `nanti:` dan menahan set lengkap.
+- Barang dicek muat sebelum dipilih. Meja wastafel pernah dalamnya 500 mm padahal wastafelnya butuh 522, dan lubang kloset 395 mm dari dinding padahal tipenya minta 470.
+- Sempat menyarankan jumlah tipe kolom dan balok dipangkas mendekati DED lama. Ukurannya salah: yang bikin tukang bingung macam besi di ukuran beton yang sama. Batasnya tiga macam per ukuran, disamakan ke yang lebih kuat (butir 2.13).
+- Jumlah batang besi yang dibeli dihitung dari daftar potong, bukan dari berat BBS. Sisa potongan tidak bisa disambung jadi batang utuh, jadi hitungan berat hampir selalu kurang. Contoh dan angkanya di `cara-gambar.md`, bagian BBS.
+- `Serasa.sync` biasa menulis ke Sheet RAB kalau proyeknya sudah tersambung. Waktu membetulkan model tanpa izin mengubah RAB, pakai `Serasa.sync(push: false)`.
 
 ## Struktur
 - Kolom tipis bisa gagal karena melengkung walaupun hitungan tekan dan lentur biasanya lolos. Andara (23 Des 2026): rencana versi 2 dihitung tanpa kelangsingan, jadi risikonya belum kebaca. Sekarang tab Struktur dan `tulangan.cjs` memakai hitungan yang sama (`Rangka.langsing`).

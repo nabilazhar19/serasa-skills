@@ -15,7 +15,7 @@ import proyeksi as Y
 from proyeksi import satukan
 
 STD = json.load(open(os.path.join(SINI, "..", "sgk", "standar.json"), encoding="utf-8"))
-TB = {"hatch": .05, "tipis": .09, "sedang": .13, "potong": .25, "tebal": .35}
+TB = {k: STD["garis"][v] for k, v in {"hatch": "arsir", "tipis": "bantu", "sedang": "sedang", "potong": "potong", "tebal": "tanah"}.items()}
 fmt = lambda m: ("%+.3f" % m if abs(m) > .0005 else "±0.000")
 R = lambda v: round(float(v), 3)
 def bulat(v, g=.5, tol=.22): b = round(v / g) * g; return b if abs(b - v) <= tol else round(v, 1)      # cm

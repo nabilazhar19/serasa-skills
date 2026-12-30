@@ -1,0 +1,192 @@
+{
+ "GN-0002": {
+  "sidik": "191d360fdc9b",
+  "oleh": "penggambar",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Dua kelompok, sepuluh baris, kebaca dari atas ke bawah tanpa nyari. Nomor, judul, skala, dan revisinya diambil dari lembarnya langsung dan dicocokin lagi sama pemeriksa."
+ },
+ "GN-0003": {
+  "sidik": "9ccec8902e41",
+  "oleh": "penggambar",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Lima kelompok tanda, tiap contoh digambar pakai simbol yang sama dengan lembar lain. Paham kurang satu karena simbol listrik dan AC belum ada di sini, nyusul waktu lembarnya digambar."
+ },
+ "AR-0202": {
+  "sidik": "b9b60398a967",
+  "oleh": "penggambar",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "alasan": "Kamar, toilet, void, dan tangga kebaca dalam sekali lihat. Dinding paling tebal, perabot dan taman pucat, kolom dan kusen semua ada kodenya. Teknis kurang satu karena rumah contoh tidak punya model dan RAB buat dicocokin."
+ },
+ "AR-0401": {
+  "sidik": "1ddb0707c8ed",
+  "oleh": "penggambar",
+  "paham": [
+   2,
+   1,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "alasan": "Beton satu bentuk, dinding sampai bawah balok, kedap air dan pipa kelihatan. Paham kurang satu karena nama TOILET masih duduk di atas kaca shower. Teknis kurang satu karena belum ada model dan RAB pembanding."
+ },
+ "AR-0205": {
+  "sidik": "ff9ea1c054c5",
+  "oleh": "penggambar",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "alasan": "Tiap bidang atap, talang, dak, dan skylight punya panah air sampai ke roof drain, dan kuda-kudanya kelihatan garis putus. Teknis kurang satu karena luasnya belum bisa dicocokin ke model dan RAB."
+ },
+ "AR-1201": {
+  "sidik": "1afa76cab9fe",
+  "oleh": "penggambar",
+  "paham": [
+   1,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "alasan": "Talang satu bentuk U lengkap besi, kedap air, roof drain, dan luapannya. Floor drain ukurannya sama dengan lembar produk. Paham kurang satu karena tiga detail plus tabel besinya padat. Teknis kurang satu karena besinya contoh, belum dari hitungan."
+ },
+ "AR-1001": {
+  "sidik": "825bfc4abaee",
+  "oleh": "penggambar",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "alasan": "Denah, potongan, nomor anak tangga, level jadi, dan level cor cocok satu sama lain. Betonnya satu bentuk dari sloof sampai balok bordes. Teknis kurang satu karena besinya contoh, belum dari hitungan struktur."
+ },
+ "AR-1002": {
+  "sidik": "3581b01fa887",
+  "oleh": "penggambar",
+  "paham": [
+   1,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "alasan": "Besi di kaki, bordes, dan ujung atas kebaca bentuk dan panjangnya di tabel. Paham kurang satu karena tiga detail plus tabelnya padat, dari jarak 1 meter belum langsung kebaca. Teknis kurang satu karena besinya contoh, belum dari hitungan."
+ },
+ "AR-1003": {
+  "sidik": "d160756338ae",
+  "oleh": "penggambar",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   1
+  ],
+  "alasan": "Injakan, dudukan tiang, dan ujung pegangan masing-masing jelas letaknya di tampak railing. Teknis kurang satu karena belum ada RAB buat nyocokin hollow dan jerujinya."
+ },
+ "AR-0804": {
+  "sidik": "c6bc5cc4dfff",
+  "oleh": "penggambar",
+  "paham": [
+   1,
+   2,
+   2,
+   2,
+   1
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   1,
+   1
+  ],
+  "alasan": "Bentuk dan titik pipa ikut gambar pabrik TOTO. Paham kurang dua karena ada tujuh barang di satu lembar dan tidak ada key plan, letaknya cuma lewat kolom ruang. Teknis kurang dua: ukuran pemanas dari toko, bukan dari pabriknya, dan belum ada RAB pembanding."
+ }
+}

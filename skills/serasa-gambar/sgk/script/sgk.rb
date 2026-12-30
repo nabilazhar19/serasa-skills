@@ -1,18 +1,23 @@
 # SGK: Standar Gambar Kerja Serasa untuk LayOut, dijalankan dari SketchUp (Ruby).
 # Semua ukuran kertas dalam mm, titik 0,0 di kiri atas lembar. Isi: gaya garis, teks, hatch vektor, dimensi, simbol, kop.
+require 'json'
+require 'digest'
 load File.join(File.dirname(__FILE__), 'sgk_potong.rb')
 module SGK
+  # tebal garis, tinggi huruf, dan urutan layer cuma ada di satu tempat: sgk/standar.json. Python (kertas.py) baca file yang sama
+  F_STD = File.join(File.dirname(File.expand_path(__FILE__)), '..', 'standar.json')
+  STD = JSON.parse(File.read(F_STD, encoding: 'UTF-8'))
   extend self
   P2 = Geom::Point2d
   W, H = 420.0, 297.0
   BINGKAI = [10.0, 6.5, 413.5, 290.5]      # kiri, atas, kanan, bawah
   KX = 370.0                               # sisi kiri kop
   # tebal garis (mm)
-  TB = { hatch: 0.05, tipis: 0.09, sedang: 0.13, potong: 0.25, tebal: 0.35 }
+  TB = { hatch: 'arsir', tipis: 'bantu', sedang: 'sedang', lihat: 'lihat', besi: 'besi', kusen: 'kusen', potong: 'potong', tebal: 'tanah' }.transform_values { |k| STD['garis'].fetch(k) }
   FONT = 'Arial Narrow'
   # tinggi huruf kapital (mm)
-  TX = { kecil: 1.6, dim: 1.8, label: 2.0, sub: 2.3, judul: 3.5, as: 2.8 }
-  LAYERS = ['KOP', 'MODEL', 'HATCH', 'GARIS POTONG', 'DIMENSI', 'AS', 'NOTASI', 'TEKS']
+  TX = { kecil: 'kecil', dim: 'ukuran', label: 'label', sub: 'sub', judul: 'judul', as: 'as' }.transform_values { |k| STD['huruf'].fetch(k) }
+  LAYERS = STD['lapis']
   LS = Layout::Style
 
   # ---------------------------------------------------------------- dokumen
@@ -68,6 +73,9 @@ module SGK
   end
   def kotak(x0, y0, x1, y1, w = TB[:tipis], o = {}); poli([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], w, o); end
   def bulat(x, y, r, w = TB[:tipis], o = {}); taruh gaya(Layout::Ellipse.new(ab(x - r, y - r, x + r, y + r)), w, o); end
+  # banyak garis pendek jadi satu grup (arsir, nat, rumput), dan titik tersebar (pasir, screed, koral). Dikirim kertas.py
+  def banyak(ruas, w = TB[:hatch], o = {}); grup { ruas.each { |a, b, c, d| garis(a, b, c, d, w, o) } }; end
+  def taburan(ps, r = 0.1, o = {}); grup { ps.each { |x, y| garis(x - r, y, x + r, y, r * 2, o) } }; end
   def busur(x, y, r, a0, a1, w = TB[:tipis], o = {}) # derajat, berlawanan jarum jam dilihat di kertas
     n = [((a1 - a0).abs / 5.0).ceil, 4].max
     poli((0..n).map { |i| t = (a0 + (a1 - a0) * i / n.to_f) * Math::PI / 180; [x + r * Math.cos(t), y - r * Math.sin(t)] }, w, { tutup: false }.merge(o))
@@ -77,20 +85,26 @@ module SGK
   JG = { tl: Layout::FormattedText::ANCHOR_TYPE_TOP_LEFT, tc: Layout::FormattedText::ANCHOR_TYPE_TOP_CENTER, tr: Layout::FormattedText::ANCHOR_TYPE_TOP_RIGHT,
          cl: Layout::FormattedText::ANCHOR_TYPE_CENTER_LEFT, cc: Layout::FormattedText::ANCHOR_TYPE_CENTER_CENTER, cr: Layout::FormattedText::ANCHOR_TYPE_CENTER_RIGHT,
          bl: Layout::FormattedText::ANCHOR_TYPE_BOTTOM_LEFT, bc: Layout::FormattedText::ANCHOR_TYPE_BOTTOM_CENTER, br: Layout::FormattedText::ANCHOR_TYPE_BOTTOM_RIGHT }
-  LBR = Hash.new(0.547).merge('I' => 0.228, 'J' => 0.41, 'L' => 0.456, 'M' => 0.683, 'W' => 0.774, 'O' => 0.638, 'G' => 0.638, 'Q' => 0.638, 'C' => 0.592, 'D' => 0.592, 'H' => 0.592, 'N' => 0.592, 'R' => 0.592, 'U' => 0.592, 'F' => 0.5, 'T' => 0.5, 'Z' => 0.5, '+' => 0.479, '=' => 0.479, '-' => 0.273, '%' => 0.729)
-  '0123456789'.each_char { |c| LBR[c] = 0.456 }; " .,:;/'|()".each_char { |c| LBR[c] = 0.235 }
-  def lebar(s, h); s.each_char.sum { |c| LBR[c] } * h / 0.716; end
+  def lebar(s, h); s.to_s.each_char.sum { |c| (STD['lebar'][c.upcase] || 0.7) * (c =~ /[[:lower:]]/ ? 0.92 : 1) } * h; end   # sama dengan lebar() di kertas.py
+  # kotak tulisan LayOut: tepi samping 0,889 mm, naik dan turun hurufnya dibulatkan ke titik penuh. Diukur dari PDF LayOut, 30 Des 2026
+  def tepi_huruf(h); fs = h / 0.716 * 72 / 25.4; [0.889, (0.9355 * fs).round * 25.4 / 72, (0.2119 * fs).round * 25.4 / 72]; end
+  # x, y = tepi hurufnya, bukan tepi kotaknya: t atas huruf kapital, b garis dasar, c tengah huruf
   def teks(s, x, y, h = TX[:label], o = {})
-    jk = o[:j] || :cl; s = s.to_s; s = s.upcase unless o[:asli]; return if s.empty?   # standar: huruf kapital semua
-    e = Layout::FormattedText.new(s, pt(x, y), JG[jk]); st = e.style
+    jk = (o[:j] || :cl).to_s; s = s.to_s; s = s.upcase unless o[:asli]; return if s.empty?   # standar: huruf kapital semua
+    m, na, tu = tepi_huruf(h); dx = { 'l' => -m, 'c' => 0.0, 'r' => m }[jk[1]]; dy = { 't' => h - na, 'c' => (h + tu - na) / 2, 'b' => tu }[jk[0]]
+    e = Layout::FormattedText.new(s, pt(x + dx, y + dy), JG[jk.to_sym]); st = e.style
     st.font_family = FONT; st.font_size = h / 0.716 * 72 / 25.4; st.text_bold = !!o[:b]; st.text_color = warna(o[:c] || 0)
-    st.text_alignment = { 'l' => LS::ALIGN_LEFT, 'c' => LS::ALIGN_CENTER, 'r' => LS::ALIGN_RIGHT }[jk.to_s[1]]
+    st.text_alignment = { 'l' => LS::ALIGN_LEFT, 'c' => LS::ALIGN_CENTER, 'r' => LS::ALIGN_RIGHT }[jk[1]]
     st.text_underline = LS::UNDERLINE_SINGLE if o[:u]
-    st.stroked = false; st.solid_filled = !!o[:latar]; st.fill_color = warna(255) if o[:latar]
+    st.stroked = false; st.solid_filled = false
     e.apply_style(st) rescue (e.style = st)
-    e.transform!(Geom::Transformation2d.rotation(pt(x, y), -o[:rot] * Math::PI / 180)) if o[:rot]
-    (wl = lebar(s, h); ax = jk.to_s[1]; ay = jk.to_s[0]; x0 = ax == 'l' ? x : (ax == 'c' ? x - wl / 2 : x - wl); y0 = ay == 't' ? y : (ay == 'c' ? y - h / 2 : y - h); (@tks ||= []) << [s, x0, y0, x0 + wl, y0 + h, @ly, caller_locations(1, 4).any? { |c| c.label.to_s =~ /kop/ }]) unless o[:rot]
-    taruh e
+    wl = lebar(s, h); x0 = { 'l' => x, 'c' => x - wl / 2, 'r' => x - wl }[jk[1]]; y0 = { 't' => y, 'c' => y - h / 2, 'b' => y - h }[jk[0]]
+    (@tks ||= []) << [s, x0, y0, x0 + wl, y0 + h, @ly, caller_locations(1, 4).any? { |c| c.label.to_s =~ /kop/ }] unless o[:rot]
+    isi = [e]; if o[:latar] # kotak putihnya digambar sendiri, mepet huruf. Isian bawaan LayOut kelebihan 0,9 mm di samping dan mutusin garis di dekatnya
+      q = 0.25 * h; k = [[x0 - q, y0 - q], [x0 + wl + q, y0 - q], [x0 + wl + q, y0 + h + q], [x0 - q, y0 + h + q]]
+      q = Layout::Path.new(pt(*k[0]), pt(*k[1])); k[2..].each { |p| q.append_point(pt(*p)) }; q.close; isi.unshift(gaya(q, nil, isi: 255)) end
+    isi.each { |q| q.transform!(Geom::Transformation2d.rotation(pt(x, y), -o[:rot] * Math::PI / 180)) } if o[:rot]
+    isi.size > 1 ? taruh(Layout::Group.new(isi)) : taruh(e)
   end
 
   # ---------------------------------------------------------------- hatch vektor (poligon kertas, mm)
@@ -163,15 +177,26 @@ module SGK
   end
 
   # ---------------------------------------------------------------- dimensi (entitas dimensi LayOut asli, bisa diedit)
-  # ps: titik di kertas sepanjang satu arah; arah :h pada y, :v pada x; skala 50 -> 1:50; ext = panjang garis bantu
+  # ps: titik di kertas sepanjang satu arah; arah :h pada y, :v pada x; skala 50 -> 1:50; ext = panjang garis bantu, nil = tanpa garis bantu
+  # kosong: nomor ruas yang angkanya ditulis sendiri di tempat lain, karena ruasnya sempit atau kena garis as
   def dim(arah, pos, ps, skala, o = {})
-    ext = o[:ext] || 3.0; h = o[:h] || TX[:dim]; ps = ps.sort
-    lapis('DIMENSI') { ps.each_cons(2) { |a, b|
+    ext = o.key?(:ext) ? o[:ext] : 3.0; h = o[:h] || TX[:dim]; ps = ps.sort; polos = o[:kosong] || []
+    lapis('DIMENSI') { ps.each_cons(2).with_index { |(a, b), i|
       next if (b - a) < 0.05
-      arah == :h ? catat(:dim, a, pos, b, pos) : catat(:dim, pos, a, pos, b); [a, b].each { |v| arah == :h ? catat(:dim, v, pos, v, pos + ext) : catat(:dim, pos, v, pos + ext, v) }
-      p, q, t = arah == :h ? [pt(a, pos + ext), pt(b, pos + ext), ext] : [pt(pos + ext, b), pt(pos + ext, a), ext]
-      e = Layout::LinearDimension.new(p, q, t / 25.4); gaya_dim(e, h, skala)
-      taruh e } }
+      arah == :h ? catat(:dim, a, pos, b, pos) : catat(:dim, pos, a, pos, b); [a, b].each { |v| arah == :h ? catat(:dim, v, pos, v, pos + ext) : catat(:dim, pos, v, pos + ext, v) } if ext
+      next if polos.include?(i)
+      p, q = arah == :h ? [pt(a, pos), pt(b, pos)] : [pt(pos, b), pt(pos, a)]
+      taruh gaya_dim(Layout::LinearDimension.new(p, q, 0.0), h, skala) }   # tinggi 0: dimensinya duduk di garisnya, tanpa garis bantu bawaan
+      kaki_dim(arah, pos, ps, ext, polos) }
+  end
+  # garis bantu semua ruas, plus garis ukuran dan garis miring ruas polos, sama persis dengan pratinjau kertas.py. Bawaan LayOut tidak dipakai:
+  # garis bantunya lewat 2,6 mm dari garis ukuran, dan dimensi yang angkanya dikosongin ninggalin kotak putih yang mutusin garis
+  def kaki_dim(arah, pos, ps, ext, polos)
+    v = arah == :v; g = ->(a, b, c, d, w, k) { v ? garis(b, a, d, c, w, c: k) : garis(a, b, c, d, w, c: k) }
+    grup do
+      ps.each { |u| g[u, pos - (ext < 0 ? -1.2 : 1.2), u, pos + ext, TB[:tipis], 119] } if ext && ext.abs > 0.3
+      polos.each { |i| g[ps[i] - 1.4, pos, ps[i + 1] + 1.4, pos, TB[:tipis], 0]; ps[i, 2].each { |u| v ? garis(pos - 0.9, u - 0.9, pos + 0.9, u + 0.9, TB[:lihat]) : garis(u - 0.9, pos + 0.9, u + 0.9, pos - 0.9, TB[:lihat]) } }
+    end
   end
   def gaya_dim(e, h, skala)
     e.auto_scale = false; e.scale = 1.0 / skala; fs = h / 0.716 * 72 / 25.4; w = TB[:tipis] * 72 / 25.4
@@ -179,8 +204,8 @@ module SGK
     s.suppress_dimension_units = true
     s.dimension_rotation_alignment = LS::DIMENSION_TEXT_PARALLEL; s.dimension_vertical_alignment = LS::DIMENSION_TEXT_ABOVE
     t = s.get_sub_style(LS::DIMENSION_TEXT); t.font_family = FONT; t.font_size = fs; t.text_color = warna(0); t.text_bold = false; s.set_sub_style(LS::DIMENSION_TEXT, t)
-    l = s.get_sub_style(LS::DIMENSION_LINE); l.stroke_width = w; l.stroke_color = warna(0); l.start_arrow_type = l.end_arrow_type = LS::ARROW_SLASH_RIGHT; l.start_arrow_size = l.end_arrow_size = 3.2; s.set_sub_style(LS::DIMENSION_LINE, l)
-    [LS::DIMENSION_START_EXTENSION_LINE, LS::DIMENSION_END_EXTENSION_LINE].each { |k| x = s.get_sub_style(k); x.stroke_width = w; x.stroke_color = warna(90); s.set_sub_style(k, x) }
+    l = s.get_sub_style(LS::DIMENSION_LINE); l.stroke_width = w; l.stroke_color = warna(0); l.start_arrow_type = l.end_arrow_type = LS::ARROW_SLASH_RIGHT; l.start_arrow_size = l.end_arrow_size = 2.2; s.set_sub_style(LS::DIMENSION_LINE, l)
+    [LS::DIMENSION_START_EXTENSION_LINE, LS::DIMENSION_END_EXTENSION_LINE].each { |k| x = s.get_sub_style(k); x.stroke_width = w; x.stroke_color = warna(119); s.set_sub_style(k, x) }
     e.style = s; e
   end
 end

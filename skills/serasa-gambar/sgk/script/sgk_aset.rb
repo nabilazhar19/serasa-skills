@@ -7,7 +7,7 @@ module SGK
   def kk(l); l.map { |a, b| [px(a), py(b)] }; end
   def siku4(x0, y0, x1, y1); [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; end
   def besi(x, z, d); lapis('GARIS POTONG') { bulat(px(x), py(z), [d / 2.0 / @sk, 0.35].max, nil, isi: 0) }; end
-  def batang(*ps); lapis('GARIS POTONG') { poli(kk(ps), TB[:potong], tutup: false) }; end
+  def batang(*ps); lapis('GARIS POTONG') { poli(kk(ps), TB[:besi], tutup: false) }; end
   def patah(*sisi)
     sisi.each { |a, b, c, d| x0, y0, x1, y1 = px(a), py(b), px(c), py(d); l = Math.hypot(x1 - x0, y1 - y0); u = [(x1 - x0) / l, (y1 - y0) / l]; n = [-u[1], u[0]]; m = l / 2; f = ->(s, e) { [x0 + u[0] * s + n[0] * e, y0 + u[1] * s + n[1] * e] }
       lapis('GARIS POTONG') { garis(x0, y0, x1, y1, 0.5, c: 255); poli([f[-2, 0], f[m - 1.2, 0], f[m - 0.5, -2], f[m + 0.5, 2], f[m + 1.2, 0], f[l + 2, 0]], TB[:tipis], tutup: false) } }
@@ -27,7 +27,7 @@ module SGK
     b, h = t[:b], t[:h]; sl = t[:selimut] || 25; ds = t[:ds] || 6; kertas(x + 14, by, skala)
     lapis('HATCH') { poli(kk(siku4(0, 0, b, h)), TB[:potong], isi: 225) }
     unless t[:bawah]
-      lapis('GARIS POTONG') { poli(kk(siku4(sl, sl, b - sl, h - sl)), TB[:potong]); [1, -1].each { |s| q = sl + ds + 2; garis(px(q), py(h - q), px(q + 30 + s * 4), py(h - q - 30 + s * 4), TB[:potong]) } }
+      lapis('GARIS POTONG') { poli(kk(siku4(sl, sl, b - sl, h - sl)), TB[:besi]); [1, -1].each { |s| q = sl + ds + 2; garis(px(q), py(h - q), px(q + 30 + s * 4), py(h - q - 30 + s * 4), TB[:besi]) } }
     end
     titik_besi(b, h, t[:d], sl, ds, t[:n], t[:bawah]).each { |a, c| besi(a, c, t[:d]) }
     dim(:h, by + 5, [px(0), px(b)], skala, ext: -3); dim(:v, x + 10, [py(0), py(h)], skala)

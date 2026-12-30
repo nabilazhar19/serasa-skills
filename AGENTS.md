@@ -1,7 +1,8 @@
 # AGENTS.md — repo serasa-skills
 
 Berlaku untuk semua agen (Claude, Codex, ChatGPT). Mulai dari `skills/serasa-os/SKILL.md`, lalu baca
-`skills/serasa-os/references/aturan.md` (aturan tetap Nabil) dan `pelajaran.md` (hal yang pernah salah) sebelum bekerja.
+`skills/serasa-os/references/aturan.md` (aturan tetap Nabil), `pelajaran.md` (hal yang pernah salah), dan
+`logika-konstruksi.md` (syarat supaya yang dimodel, dihitung, dan digambar bisa dibangun) sebelum bekerja.
 Pengetahuan proyek ada di file, bukan di memori akun AI mana pun: kartu dan data proyek di `_serasa/` (Drive Serasa),
 aturan dan aset di repo ini. Apa pun yang baru dipelajari dan berlaku umum ditulis ke `pelajaran.md` atau `aturan.md`
 (aturan hanya atas keputusan Nabil), supaya agen berikutnya tahu.
@@ -13,7 +14,8 @@ Folder lain di repo:
 
 Setiap skill punya `SKILL.md` dan `AGENTS.md` sendiri di `skills/<nama>/`. Baca yang sesuai tugas:
 - Membuka, menilai, atau melanjutkan proyek → `skills/serasa-os/` (baca ini dulu kalau tugasnya menyentuh lebih dari satu modul)
-- Gambar kerja LayOut, template, dan detail bakunya → `skills/serasa-gambar/`
+- Gambar kerja → `skills/serasa-gambar/`. Baca `references/cara-gambar.md` dan lihat `contoh/lembar/` dulu. Lembar yang belum
+  lulus `scripts/periksa.py` tidak dikirim, dan irisan model tidak pernah langsung jadi gambar
 - RAB dari SketchUp → `skills/serasa-3drab/`
 - Analisis lingkungan bangunan dari SketchUp → `skills/serasa-env/` (aturan ringkas: `skills/serasa-env/AGENTS.md`)
 - Skematik struktur → `skills/serasa-strfast/`

@@ -22,8 +22,8 @@ Bagian perencanaan (G1 sampai G4) berjalan menurut 7 tahap di `tahapan.md`: arsi
 | G0 Brief | program ruang, KRK, target, tier | brief di kartu | klien setuju program |
 | G1 Konsep | massa di SKP, cek KDB/KLB/GSB, pilih sistem struktur, Env awal (matahari, angin) | opsi | klien pilih opsi |
 | G2 Skematik | denah per level, as dan level dikunci, elemen diberi tipe sejak awal; sync | Env per ruang, denah | tahap 1 lulus |
-| G3 Pengembangan | struktur cara RPC (pondasi sampai rangka atap), tulangan dihitung `tulangan.cjs`, MEP dimodel, cek bentrok semua disiplin | `project.json` lengkap, `tulangan.json`, bentrok 0 | tahap 2–4 lulus, klien setuju spek |
-| G4 DED | serasa-gambar menyusun lembar di LayOut dari data; drafter merapikan di layer MANUAL; model dan spek dikunci; RAB AHS penuh paling akhir | PDF DED, BBS, RAB klien, BQ | tahap 5–7 lulus, klien setuju RAB |
+| G3 Pengembangan | struktur cara RPC (pondasi sampai rangka atap), tulangan dihitung `tulangan.cjs`, MEP dimodel, cek bentrok semua disiplin, pemeriksa logika konstruksi sampai bersih | `project.json` lengkap, `tulangan.json`, bentrok 0 | tahap 2–4 lulus, klien setuju spek |
+| G4 DED | serasa-gambar menggambar tiap disiplin bareng dari data yang sama, dinilai sesi lain, dan tampil di satu halaman progres; drafter merapikan di layer MANUAL; model dan spek dikunci; RAB AHS penuh paling akhir | PDF DED, BBS, RAB klien, BQ | tahap 5–7 lulus, klien setuju RAB |
 | Rilis konstruksi | model, DED, dan RAB dicocokkan satu sama lain; selisih diputuskan penanggung jawab | rilis "Untuk konstruksi" di serasa.cloud | 0 selisih terbuka |
 | Konstruksi | site manager membuka mode Konstruksi di HP: tahap, gambar per tahap, letak dari as dan peil, cek yang harus terpasang sebelum dicor; biaya dan supervisi disambungkan | progres, deviasi biaya, catatan lapangan | semua tahap dicentang |
 | Revisi lapangan | revisi bernomor R-001 di SKP, sync, hanya lembar dan baris RAB terdampak yang diperbarui | rilis baru, riwayat revisi | disetujui penanggung jawab |

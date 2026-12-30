@@ -1,0 +1,142 @@
+# Logika konstruksi
+
+Wajib dibaca sebelum memodel, menghitung struktur, menyusun MEP, menggambar, menghitung RAB, dan mengaudit, di proyek mana pun. Asalnya review Nabil 29–30 Des 2026: gambar kerja dapat 4 dari 10, dan sebagian besar salahnya bukan di gambar. Modelnya memang tidak bisa dibangun: dinding berhenti di plafon, tangga tidak punya beton, pipa berakhir di udara. Gambar cuma memperlihatkannya.
+
+**Satu pertanyaan buat tiap benda: kalau tukang mulai besok pagi, bisa dikerjakan persis begini tanpa bertanya?** Jawabannya butuh lima hal: bahannya apa, ukurannya berapa, nempelnya ke mana, dipasang sesudah apa, dan airnya lari ke mana. Benda yang tidak bisa menjawab kelimanya belum selesai dimodel.
+
+## Cara pakai
+
+| Kapan | Yang dilakukan |
+|---|---|
+| Sebelum mulai | baca bagian "Semua disiplin" dan bagian disiplin yang mau dikerjakan |
+| Waktu memodel | ikuti urutan lapangan: pondasi, sloof, kolom, balok dan plat, tangga, dinding dan latei, kusen, atap dan talang, pipa dan kabel, plafon, lantai, sanitair. Yang belakangan nempel ke yang sudah ada |
+| Selesai satu bagian | `sync`, baca temuan pemeriksa, lalu lihat potongannya |
+| Dapat koreksi | jalankan "Satu catatan berlaku ke semua" di bawah, baru perbaiki |
+
+```bash
+node ~/serasa-skills/skills/serasa-os/scripts/cek_logika.cjs "<proyek>/_serasa" --lihat
+```
+
+- `tahapan.py` menjalankannya sendiri tiap model berubah. Selama ada temuan, butir 1.15, 2.12, 2.13, dan 3.9 tidak lulus, jadi tahap sesudahnya ikut tertahan.
+- Temuannya daftar buat dilihat, bukan vonis. Buka letaknya di model dulu.
+- Yang memang disengaja dicatat atas nama orang yang memutuskan: `--boleh "dinding 2:867,1633" --oleh Rani --bukti "parapet jemuran"`. AI tidak bisa mengizinkan sendiri.
+- Pemeriksa yang kosong belum berarti benar. Di tabel, **M** ketangkap mesin, **L** cuma ketahuan kalau dilihat lewat potongan.
+
+## Semua disiplin
+
+| Aturan | Pernah kejadian | Cek |
+|---|---|---|
+| Tidak ada kulit kosong. Yang punya tebal di lapangan punya tebal dan isi di model | lantai gudang, bordes, dan dak cuma muka tipis | M |
+| Tiap benda nempel ke benda lain, atau penggantung dan penyangganya ikut dimodel | plafon berupa papan melayang | L |
+| Satu benda dimodel satu kali. Dua benda padat tidak makan tempat yang sama | pintu terbuka dan tertutup dua-duanya terhitung, bidang atap saling tembus | M, L |
+| Satu bahan dan satu produk punya satu ukuran di model, gambar, dan RAB | enam tipe pintu ukurannya beda di RAB, DED, dan model | L |
+| Ukuran alat dan titik pipanya dari gambar teknis pabrik, bukan dari komponen 3D Warehouse | lubang kloset 395 mm dari dinding jadi, padahal tipenya butuh 470 | L |
+| Kode sesuai bendanya. Cocokkan ukuran dan letaknya, jangan percaya nama | kode shower dan pemanas air tertukar di dua toilet | L |
+| Produk yang belum dipilih diisi yang setara dulu, dicek muat dari gambar pabriknya, lalu disebutkan ke PA. Keputusan desain yang belum ada ditulis MENUNGGU PUTUSAN dan ditanyakan | merek kran dan tipe kunci baru ketahuan kosong waktu digambar | L |
+
+## Arsitektur
+
+| Aturan | Pernah kejadian | Cek |
+|---|---|---|
+| Dinding naik sampai bawah balok, plat, atau atap. Plafon yang nempel ke dinding, bukan dinding yang berhenti di plafon. Celah pasang di atas hebel diisi menurut panduan pabriknya, di model dindingnya tetap sampai | hampir 60 m dinding berhenti setinggi plafon, dan sekitar 12% luas dinding tidak terhitung | M |
+| Dinding mulai dari atas beton. Lantai jadi dan plint dipasang sesudahnya | 58 m dinding duduk di atas keramik | M |
+| Dinding tidak menggantung. Di atas bukaan ada latei atau balok yang menumpu di dua sisinya | dinding mulai 15 dan 20 cm di atas baloknya | M, L |
+| Tebal dinding = hebel + plester dua sisi, dihitung dari lebar kolom supaya mukanya rata | | L |
+| Toilet dan ruang luar turun 50 mm, shower turun 30 mm lagi. **Betonnya** ikut turun, bukan cuma keramiknya | plat dicor rata, sisanya diharap beres dari tebal keramik | L |
+| Bidang atap bertemu pas: nok, jurai, dan lisplang dipotong serong dan ketemu di satu sudut, di semua lapisan | kotak-kotak atap ditumpuk, ujung genteng lewat dari tepi | L |
+| Talang lengkap: dasar beton atau plat, bibir, miring, roof drain, pipa turun, dan penutupnya. Bibir luar lebih rendah dari sisi dalam, jadi waktu mampet airnya jatuh ke luar | rangka hollow talang kelihatan karena penutup galvalumnya tidak pernah dimodel | M, L |
+| Plafon punya rangka, penggantung, tepi (janggutan atau celah bayangan), dan level. Ruang di atasnya cukup buat balok dan pipa | | L |
+| Jumlah engsel ikut tinggi daun: sampai 1,52 m dua, 2,29 m tiga, 3,05 m empat ([McKinney](https://sweets.construction.com/swts_content_files/151590/P135560.htm)) | jumlah engsel pintu tinggi tidak pernah ditulis di gambar maupun RAB | L |
+| Barang sanitair muat di tempatnya, termasuk penjepit dan tangan orang yang memasang | meja wastafel dalamnya 500, wastafelnya butuh 522 | L |
+
+## Struktur
+
+| Aturan | Pernah kejadian | Cek |
+|---|---|---|
+| Semua yang diinjak punya beton di bawahnya: lantai gudang, bordes, dak, dasar talang | delapan tempat, dari gudang sampai dak tangga | M |
+| Tangga itu beton: plat miring, anak tangga, dan bordes jadi satu dengan balok di bawah dan di atasnya | tangga dua lantai cuma keramik, sekitar 3 m³ beton tidak terhitung | M |
+| Beton yang dicor bareng bertemu pas, tanpa celah dan tanpa tumpang tindih | kolom dan plat berjarak 3 dan 5,5 cm | M |
+| Dua balok sejajar yang hampir menempel digabung. Bekisting dan penggetar harus bisa masuk di antaranya | dua balok berjarak 15 cm, tingginya beda | L |
+| Ukuran beton yang sama paling banyak tiga macam besi, karena tukang merakitnya per kelompok. Yang mirip ikut yang lebih kuat | 11 ukuran punya 4 sampai 11 macam | M |
+| Besi selalu di dalam beton dengan selimutnya, dan ujungnya masuk ke beton sebelah. Di lipatan tangga, besi bawah kedua sisi saling silang | besi bawah tangga digambar di luar betonnya | L |
+| Tanjakan cor pertama dan terakhir beda dari yang lain, supaya sesudah bahan jadi dipasang semuanya sama tinggi | | L |
+| Letak sambungan cor, sparing pipa, dan stek ditentukan sebelum cor. Pipa tidak lewat kolom | | L |
+| Struktur yang mengganggu ruang, tangga, atau bukaan mengalah duluan ("Prioritas rancangan" di `aturan.md`) | kolom berdiri di jalur tangga | L |
+
+## MEP
+
+Yang ditelusuri selalu perjalanan airnya, dari titik jatuh sampai keluar persil.
+
+| Aturan | Pernah kejadian | Cek |
+|---|---|---|
+| Tiap ujung pipa berakhir di benda: kran, alat, floor drain, roof drain, bak kontrol, septic tank, sumur resapan, atau saluran kota | cabang pipa kotor 1,16 m yang tidak ke mana-mana, dua ruas pipa hujan tidak ketemu, keluaran ke jalan tanpa saluran | M |
+| Pipa buangan miring 2%. Kalau cuma bisa 1%, kapasitasnya dikali 0,8 (SNI 8153:2015, Tabel 11) | pipa buangan datar | L |
+| Floor drain di **sudut** kamar mandi, paling jauh 30 cm dari dua dinding dan 90 cm dari sanitairnya. Shower dan kloset masing-masing punya. Lantainya miring ke situ | sudutnya dipakai pipa wastafel, jadi saringannya bergeser ke bawah meja | M |
+| Floor drain minimal Ø80 dengan perangkap air 5,5 sampai 10 cm (SNI 8153:2015, 6.4) | | L |
+| Tiap dak, talang, dan bak tanaman yang menampung air punya roof drain di titik terendah, dan peluap kira-kira 50 mm di atasnya buat waktu mampet ([IIBEC](https://iibec.org/publication-post/key-considerations-for-roof-drainage-design/)) | RAB menghitung 4 roof drain, model punya 28 ujung pipa hujan | M, L |
+| Floor drain dan roof drain dimodel sebagai benda, bukan cuma ujung pipa, supaya jumlahnya terhitung | jumlah di RAB dan model beda karena bendanya tidak ada | M |
+| Vent berakhir 15 cm di atas atap, atau 200 cm kalau atapnya dipakai orang, dan 3 m dari bukaan atau 60 cm di atasnya (SNI 8153:2015, 6.13.2) | | M, L |
+| Tinggi stopkontak, saklar, dan kran diukur dari lantai jadi ruangnya sendiri | tinggi lantai 2 ditulis dari lantai 1 | L |
+| Titik lampu dan AC dicek ke rangka plafon dan balok, dan alat di atas plafon punya lubang kontrol | | L |
+
+SNI 8153:2015 dibaca dari [salinan pindaian di archive.org](https://archive.org/details/SNI81532015SistemPlambingPadaBangunanGedung). Sebelum angkanya dikutip ke gambar atau laporan, cocokkan sekali lagi ke halaman aslinya.
+
+## RAB
+
+| Aturan | Pernah kejadian |
+|---|---|
+| Benda yang diukur tiap baris dibuka di model sebelum volumenya dipercaya. Nama elemen bukan bukti | baris "tangga beton bertulang" ternyata mengukur rangka baja kanopi, jadi betonnya kurang dan rangkanya salah harga |
+| Kesalahan model menular ke volume. Dinding pendek, tangga tanpa beton, dan benda ganda dibereskan di model, bukan dikoreksi di Sheet | |
+| Yang kelihatan di model atau gambar tapi tidak punya baris dicatat dan ditanyakan | kran, cermin, kaca shower, dan penutup talang tidak ada barisnya |
+| Jumlahnya ikut benda di model, bukan ketikan lama | floor drain 7 di RAB, 5 di model |
+
+## Cara audit
+
+Urutannya tetap. Laporan "sudah dicek" harus menyebut langkah mana yang dijalankan.
+
+1. **Mesin.** `cek_logika.cjs`, cek bentrok, dan `tahapan.py`. Beres dulu, baru langkah berikutnya.
+2. **Potongan.** Lihat model lewat irisan, bukan dari luar dan bukan dari kotak batasnya. Paling sedikit: satu di tiap tangga, tiap toilet, talang dan fasad, satu melintang dan satu memanjang yang tidak lewat kolom, dan satu mendatar 1 m di atas tiap lantai. Tiap benda yang kepotong dijawab lima pertanyaan di atas.
+3. **Jejak air.** Pilih tiap kran, shower, kloset, dan bidang atap, ikuti pipanya sampai keluar persil. Berhenti di tengah berarti temuan.
+4. **Jejak beban.** Tiap dinding, lantai, tangga, tandon, dan bak tanaman diikuti sampai ke tanah: dipikul apa, lalu apa.
+5. **Jejak rupiah.** Tiap baris RAB dibuka bendanya di model, dan tiap benda di model dicari barisnya.
+6. **Jejak gambar.** Kode, ukuran, dan level yang sama dibandingkan di denah, potongan, detail, tabel, model, dan RAB.
+
+Temuan ditulis per sebab, bukan per titik: letaknya di mana saja, apa yang salah, akibatnya di lapangan, dan cara membetulkannya.
+
+### Yang dibetulkan sendiri dan yang ditanyakan
+
+Nabil tidak memeriksa temuan model satu per satu (30 Des 2026). AI yang memastikan teknisnya benar, dan dia melihat hasilnya di gambar kerja.
+
+| Perbaikan | Caranya |
+|---|---|
+| Teknis di model: dinding kurang tinggi, plat dan beton tangga yang hilang, celah beton, pipa buntu, saringan yang belum ada, benda ganda | Salin SKP-nya dulu, betulkan, `Serasa.sync(push: false)`, jalankan pemeriksa lagi, ulangi sampai bersih. Sesudah itu lapor beberapa baris: apa yang berubah dan di mana |
+| Mengubah desain: yang kelihatan orang, ukuran ruang dan bukaan, atau cara ruangnya dipakai | Tanya PA dulu, dengan pilihan dan akibatnya |
+| RAB dan DED lama | Tetap menunggu izin. Akibat perbaikan model ke volume dan harga dicatat dan dilaporkan. `sync` biasa langsung menulis ke Sheet RAB kalau proyeknya sudah tersambung, makanya di atas dipakai `push: false` |
+
+Pemeriksa yang sudah kosong diulang sekali lagi lewat potongan (langkah 2), karena mesin cuma menangkap yang bertanda **M**.
+
+### Satu catatan berlaku ke semua
+
+Kalau PA menandai satu hal, jawab empat ini sebelum membetulkan apa pun:
+
+1. Aturan mana yang dilanggar?
+2. Di mana lagi kejadiannya: lembar lain, lantai lain, model, struktur, MEP, dan RAB?
+3. Kenapa bisa lolos?
+4. Pagar apa yang ditambah? Yang bisa diukur masuk `cek_logika.cjs` atau `periksa.py` berikut kasus ujinya, yang cuma bisa dilihat masuk tabel di atas dan `checklist.json`.
+
+Baru semuanya dibetulkan sekaligus. Membetulkan titik yang dilingkari saja berarti catatannya belum dikerjakan.
+
+## Kode tambahan
+
+| Kode | Benda |
+|---|---|
+| `PB-FD` | floor drain |
+| `PB-RD` | roof drain |
+| `PB-SK` | sambungan ke saluran kota |
+| `TG-B…` | beton tangga: plat miring, anak tangga, dan bordes. Bahan jadinya tetap kode lantai |
+
+Pintu yang dimodel terbuka buat tampilan ditaruh di tag tanpa kode, supaya tidak ikut dihitung.
+
+## Menambah aturan
+
+Aturan baru dari Nabil masuk ke tabel di sini, dan kalau bisa diukur, jadi pemeriksaan di `cek_logika.cjs` dengan satu kasus benar dan satu kasus salah di `tests/test_logika.cjs`. Aturan yang cuma ditulis tanpa pagar sudah terbukti kelupaan.

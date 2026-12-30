@@ -1,75 +1,93 @@
 ---
 name: serasa-gambar
-description: Buat gambar kerja atau DED standar Serasa di LayOut (A3, kop strip kanan, standar SGK) dari data proyek dan model SketchUp, dan rawat template, simbol, serta detail bakunya. Gunakan saat diminta membuat, memperbarui, atau merevisi gambar kerja, menambah detail baku atau simbol, atau menyiapkan gambar untuk AutoCAD.
+description: Buat gambar kerja atau DED standar Serasa (A3, kop strip kanan, LayOut dan PDF) dari data proyek dan model SketchUp, dengan aturan gambar, checklist, dan gerbang pemeriksa yang wajib lulus. Gunakan saat diminta membuat, memperbarui, atau merevisi gambar kerja, menilai gambar, menambah detail baku atau simbol, atau menyiapkan gambar untuk AutoCAD.
 ---
 
 # Serasa Gambar
 
-Hasil utamanya file `.layout` dan PDF. Garis benda datang dari viewport SKP, sisanya (arsir potongan, ukuran, as, kode, peil, keterangan, kop) digambar skrip SGK. DWG/DXF cuma hasil export dari file LayOut itu. Jangan membuat gambar kerja langsung sebagai DXF: sudah pernah dicoba dan hasilnya ditolak.
+Gambar kerja Serasa digambar dengan satu cara, di semua proyek. Lembar yang tidak lulus pemeriksa tidak boleh dikirim. Irisan model yang langsung jadi gambar sudah pernah dikirim sekali dan dinilai Nabil **4 dari 10** (29 Des 2026).
+
+## Baca dulu, tidak boleh dilewat
+
+1. [references/cara-gambar.md](references/cara-gambar.md): kenapa dan bagaimana tiap jenis lembar digambar, plus daftar salah dan benar.
+2. Lihat semua gambar di [contoh/lembar](contoh/lembar). Gayanya sudah dikomentari Nabil dan digambar ulang menurut koreksinya (30 Des 2026). Lembar baru harus kelihatan digambar tangan yang sama.
+3. Isi wajib jenis lembar yang mau dibuat:
+
+```bash
+python3 scripts/periksa.py ceklis denah atap potongan     # tanpa nama kelompok = semua
+```
+
+4. [logika-konstruksi.md](../serasa-os/references/logika-konstruksi.md) di serasa-os. Kalau modelnya belum lulus logika konstruksi, modelnya dulu yang dibereskan, bukan gambarnya yang dipoles: SKP disalin, temuannya dibetulkan sampai pemeriksanya bersih, lalu yang berubah dilaporkan singkat. Yang mengubah desain ditanyakan dulu.
+
+Kerjanya pakai effort paling tinggi, di thread gambar maupun thread pemeriksa. Itu permintaan Nabil.
 
 ## Buat gambar
 
-1. Siapkan data, lalu susun isi lembarnya. Langkah ini tidak butuh SketchUp.
+| Langkah | Yang dikerjakan |
+|---|---|
+| 1. Data | Angka diambil dari `_serasa/viewport/elemen.json`, `struktur.json`, RAB, dan gambar pabrik. Yang tidak ada ditanyakan ke pengguna |
+| 2. Skrip proyek | Satu skrip di `<proyek>/_serasa_tools/work/gambar/`, bentuknya ikut [contoh/rumah_contoh.py](contoh/rumah_contoh.py): data di atas, satu fungsi per lembar di bawah |
+| 3. Gambar | Semua benda lewat `scripts/simbol.py`. Yang belum ada ditambah ke situ, bukan digambar di skrip proyek. Daftar gambar dan notasi dipanggil dari `scripts/umum.py` |
+| 4. Lihat | `L.simpan("folder/AR-0201")` mengeluarkan SVG dan PNG. Buka PNG-nya, utuh lalu per bagian |
+| 5. Periksa | `periksa([L, ...])` sampai daftarnya kosong |
+| 6. Nilai | Sesi atau agen lain yang cuma dikasih PNG atau PDF, `periksa.py pertanyaan`, dan checklist. Hasilnya ke `nilai.json` |
+| 7. Centang | `periksa.py kosong <folder> denah atap ...` membuat `centang.json`, tiap butir dijawab dengan nomor lembarnya |
+| 8. Kirim | `kirim([L, ...], "lembar.json", lengkap=True, proyek="<proyek>/_serasa")`, lalu LayOut. `proyek` mencatat hasilnya buat butir 5.5 di checklist 7 tahap |
 
-```bash
-pip install -r requirements.txt
-python3 ../serasa-os/scripts/paket.py "<proyek>/_serasa"                        # elemen.json + model.json
-python3 scripts/susun.py daftar "<proyek>/_serasa/viewport"
-python3 scripts/susun.py bikin  "<proyek>/_serasa/viewport" -o lembar.json      # tambah --lembar AR-0201,ST-0201 untuk sebagian
+```python
+import sys; sys.path.insert(0, "<skill>/scripts")
+import simbol as S
+from kertas import G, H, Pandang
+from lembar import Lembar, kirim
+L = Lembar("AR-0201", "DENAH LANTAI 1", "1:50", "denah", KOP); v = Pandang(L, 40, 60, 50)
+S.dinding_denah(v, DINDING, KOLOM, BUKAAN); ...
+L.simpan("cek/AR-0201"); kirim([L], "cek/lembar.json", draf=True)
 ```
 
-2. Gambar di SketchUp (Ruby Console atau `eval_ruby`):
-
 ```ruby
-load '<folder>/script/sgk_lembar.rb'
-SGKLembar.scene('<lembar.json>')   # cuma untuk proyek baru: scene GK- yang belum ada dibuat di model yang terbuka, lalu SIMPAN modelnya
+load '<skill>/sgk/script/sgk_lembar.rb'
 SGKLembar.buat('<lembar.json>', '<proyek>/04 Gambar Kerja/LayOut/<nama>.layout')
 ```
 
-`buat` membaca SKP dari file yang tersimpan, jadi modelnya tidak perlu dibuka. `scene` mengubah model, jadi bilang dulu ke pengguna. Model dibuka oleh pengguna, jangan lewat skrip: SketchUp pernah tertutup waktu file dibuka lewat `eval_ruby` saat belum ada model yang terbuka.
+`jenis` diisi nama kelompok checklist, boleh digabung: `detail+talang+str_detail`. `kirim` menolak lembar yang belum lulus. `draf=True` tetap menulisnya, tapi LayOut menyetempel **DRAF, BELUM LULUS PERIKSA** warna merah di lembarnya. Cap lulusnya dihitung dari isi gambar, jadi tidak bisa ditambah tangan.
 
-Isi satu set gambar ada di `gambar.json`: kop, as, ruang, daftar lembar. Lihat [references/gambar-json.md](references/gambar-json.md). Nama di kop diambil dari kartu proyek (`pj`), ditanyakan kalau kosong.
+## Dikerjakan bareng, dilihat di satu halaman
 
-| `jenis` | Isi |
-|---|---|
-| `denah` | dinding dan kolom terpotong, pintu terbuka, kode kusen dan bahan, ukuran bukaan, as, total, tanda potongan dan tampak |
-| `tampak` | satu atau dua tampak per lembar, as, peil, keterangan |
-| `potongan` | arsir per bahan, peil, ukuran, keterangan, lapisan lantai, denah kunci |
-| `denah-pondasi` | pondasi, sloof, dan kolom dalam satu denah, ukuran alas, kode |
-| `penulangan` | penampang semua tipe, detail baku, potongan kecil dari model |
+- Data bangunan (as, level, dinding, bukaan, tangga, atap) dikunci di satu berkas. Sesudah itu arsitektur, struktur, dan MEP digambar paralel, semuanya membaca berkas yang sama. Aturannya di `cara-gambar.md`, bagian "Dikerjakan bareng".
+- Yang ditunjukkan ke Nabil gambar kerjanya, bukan daftar temuan model 3D. Sediakan satu halaman progres berisi status dan gambar tiap lembar, dan perbarui tiap ada lembar yang keluar. Lembar yang belum lulus boleh tampil di situ asal statusnya ditulis.
+- Yang menilai tidak pernah yang menggambar.
 
-Lembar lain (pola lantai, kamar mandi, kusen, MEP, BBS) masih ditulis per proyek dengan fungsi SGK yang sama; contohnya di `Gambar Kerja/_script` Rumah Pegawai Cisarua. Sebutkan itu ke pengguna, jangan diam-diam dilewati.
+## Tiga pintu
 
-## Editan tangan
+1. **Mesin:** aturan di `scripts/periksa.py`, tiap aturan lahir dari kesalahan yang pernah kejadian. Aturan baru wajib punya kasus di `tests/test_periksa.py`.
+2. **Mata:** dua nilai per lembar, gampang dipahami dan cocok teknis, masing-masing minimal 8 dari 10. Gambar berubah, nilainya hangus. Set buat lapangan tidak boleh dinilai penggambarnya sendiri.
+3. **Centang:** semua butir di `sgk/checklist.json` dijawab dengan nomor lembar, `tidak ada: <alasan>`, atau `nanti: <alasan>`. Set penuh tidak boleh punya `nanti`.
 
-- Di LayOut: taruh editan di layer `MANUAL` atau layer buatan sendiri. Waktu lembar dibuat ulang, yang diganti cuma isi 8 layer standar (KOP, MODEL, HATCH, GARIS POTONG, DIMENSI, AS, NOTASI, TEKS).
-- Yang digambar ulang cuma lembar yang ada di `lembar.json`. Lembar lain di file yang sama tidak disentuh.
-- File yang berubah sejak terakhir dibuat skrip disalin dulu ke `_arsip`.
+Koreksi baru dari Nabil masuk ke empat tempat sekaligus: aturannya di `cara-gambar.md`, butirnya di `checklist.json`, bentuknya di `simbol.py`, dan kalau bisa diukur, penangkapnya di `periksa.py` berikut kasus ujinya. Lalu cek semua lembar dan modelnya, bukan cuma lembar yang dikomentari.
+
+## LayOut dan editan tangan
+
+- `buat` membaca SKP dari file yang tersimpan, jadi modelnya tidak perlu dibuka. Model dibuka oleh pengguna, jangan lewat skrip: SketchUp pernah tertutup waktu file dibuka lewat `eval_ruby` saat belum ada model yang terbuka.
+- Editan tangan ditaruh di layer `MANUAL` atau layer buatan sendiri. Waktu lembar dibuat ulang, yang diganti cuma isi layer standar yang terdaftar di `sgk/standar.json` bagian `lapis`.
+- Yang digambar ulang cuma lembar yang ada di `lembar.json`. File yang berubah sejak terakhir dibuat skrip disalin dulu ke `_arsip`.
+- Sesudah `buat`, ekspor PDF dan lihat lagi. Keluaran `buat` menyebut `silang` dan `tumpuk` per lembar. Rantai ukuran `dim 150` di denah boleh diabaikan, sisanya harus kosong.
 
 ## AutoCAD
 
-Di LayOut: File > Export > DWG/DXF. Layer LayOut dan tag SketchUp jadi layer DWG; ukuran, teks, tabel, dan arsir jadi objek AutoCAD. Matikan `Ignore Fills` kalau warna isian mau ikut. Langkah ini harus lewat menu, karena Ruby LayOut cuma bisa export PDF, JPG, dan PNG. Editan di DWG tidak balik ke LayOut, jadi revisi besar tetap dikerjakan di model atau LayOut.
+Di LayOut: File > Export > DWG/DXF. Layer LayOut dan tag SketchUp jadi layer DWG; ukuran, teks, tabel, dan arsir jadi objek AutoCAD. Matikan `Ignore Fills` kalau warna isian mau ikut. Langkah ini harus lewat menu, karena Ruby LayOut cuma bisa export PDF, JPG, dan PNG. Editan di DWG tidak balik ke LayOut. Jangan membuat gambar kerja langsung sebagai DXF: sudah pernah dicoba dan hasilnya ditolak.
 
 ## Template dan aset
 
-- Induknya di folder kantor `_serasa_standar_gambar`, salinannya di `sgk/`. Kalau induknya diubah, salin ke sini dan naikkan `versi` di `sgk/standar.json`.
-- `sgk/script/sgk_aset.rb`: detail baku yang ukurannya tinggal diisi (penampang, kolom ke sloof dan ring, sudut sloof). Detail yang dipakai di dua proyek dipindah ke sini, lalu dipanggil lewat `aset` di `gambar.json`.
-- `sgk/standar.json`: pasangan kode tipe dengan arsir, urutan gambar, tebal garis. Tipe baru yang arsirnya salah diperbaiki di sini, bukan di proyeknya.
-- `sgk/SGK Template A3.layout` dan `SGK Scrapbook Simbol dan Hatch.layout`: untuk lembar yang dikerjakan tangan.
-- Aturan garis, teks, ukuran, dan leader: `sgk/STANDAR GAMBAR KERJA.md`.
+- [STANDAR GAMBAR KERJA](sgk/STANDAR%20GAMBAR%20KERJA.md): lembar, penomoran set, garis, huruf, warna, kode bahan.
+- `sgk/standar.json`: angkanya. Tebal garis, huruf, dan warna di skrip cuma boleh diambil dari sini.
+- `contoh/`: rumah karangan dengan lembar contoh, nilai, dan centangnya. `python3 contoh/rumah_contoh.py <folder>` menggambar ulang semuanya.
+- Induknya di folder kantor `_serasa_standar_gambar`, termasuk `PATOKAN.md` yang berisi letak set gambar Serasa terbaik. Buka file itu sebelum menggambar proyek baru. Kalau standarnya diubah, dua-duanya disamakan dan `versi` di `standar.json` dinaikkan.
+- Repo ini bisa dibaca umum. Gambar klien, foto review, nama pemilik, alamat, dan harga tidak boleh masuk ke sini.
 
-## Cek sebelum lapor
+## Jalur lama
 
-1. Keluaran `buat` menyebut `silang` (leader memotong garis lain) dan `tumpuk` (teks bertumpuk atau keluar bingkai) per lembar. Dua-duanya harus kosong.
-2. Buka PDF tiap lembar dan lihat: arsir salah bahan, kop kosong, kode hilang.
-3. Jumlah kusen di denah sama dengan di RAB. Tipe struktur sama dengan yang dipakai model.
-
-## Batas
-
-- Data viewport dibulatkan 0,5 mm. Detail baja ringan skala 1:10 atau lebih besar diiris langsung dari model dengan `SGKPotong.iris`.
-- Angka ukuran dibulatkan ke 5 mm kalau selisihnya sampai 2 mm. Peil tidak dibulatkan.
-- `SGKLembar.scene` baru diuji di model Rumah Pegawai Cisarua. Tag yang tidak boleh ikut tergambar (as, dimensi, MEP) ditulis di `tag_mati`.
+`scripts/susun.py` dan [references/gambar-json.md](references/gambar-json.md) menyusun denah, tampak, dan potongan langsung dari irisan model. Dipakai cuma buat **mengambil data dan pembanding ukuran**. Hasilnya bukan gambar kerja dan tidak pernah dapat cap. `SGKLembar.scene` menambah scene `GK-` ke model yang terbuka, jadi bilang dulu ke pengguna; baru diuji di satu proyek. Data viewport dibulatkan 0,5 mm; detail 1:10 yang butuh lebih teliti diiris langsung dari model dengan `SGKPotong.iris`.
 
 ## Hemat token
 
-Jangan membaca `model.json` atau isi `lembar.json`. Yang perlu dibaca cuma `gambar.json`, keluaran `susun.py` (satu baris per lembar), hasil cek, dan PDF-nya.
+Jangan membaca `model.json`, isi `lembar.json`, atau SVG. Yang dibaca: `cara-gambar.md`, checklist jenis yang dikerjakan, keluaran pemeriksa, dan gambarnya.

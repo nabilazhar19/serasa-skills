@@ -1,54 +1,76 @@
-# Standar Gambar Kerja (SGK)
+# Standar Gambar Kerja Serasa (SGK) 3.0
 
-Acuan: DED Binjai Bio House. Dibuat untuk alur SketchUp + LayOut, dipakai pertama kali di Rumah Pegawai Cisarua.
+Berlaku di semua proyek sejak 30 Des 2026. Asalnya review Nabil atas set rev0, standar PUPR 2021, dan ISO 128. Versi sebelumnya cuma mengacu ke satu set gambar dan garisnya kelewat tipis, jangan dipakai lagi. Angka di sini sama dengan `standar.json`. Kalau beda, `standar.json` yang benar.
+
+Cara menggambarnya ada di `references/cara-gambar.md`, isi wajib tiap lembar di `checklist.json`.
 
 ## Isi folder
+
 | File | Kegunaan |
 |---|---|
-| `SGK Template A3.layout` | Lembar A3 landscape dengan bingkai, kop strip kanan, dan layer standar |
-| `SGK Scrapbook Simbol dan Hatch.layout` / `.pdf` | Semua simbol dan contoh hatch, tinggal salin ke lembar |
-| `hatch_png/` | Ubin hatch PNG 600 dpi untuk Pattern Fill manual di LayOut |
-| `script/sgk.rb` | Dokumen, garis, teks, hatch vektor, dimensi |
-| `script/sgk_simbol.rb` | Simbol, legenda, kop, viewport model |
-| `script/sgk_notasi.rb` | Kolom keterangan tanpa silang, cek silang dan teks bertumpuk, tabel, gambar |
-| `script/sgk_potong.rb` | Mengiris model SketchUp per elemen untuk hatch potongan |
-| `script/sgk_lembar.rb` | Membuat dan memperbarui lembar dari `lembar.json` buatan skill `serasa-gambar`, cek silang dan tumpuk, scene otomatis |
-| `script/sgk_aset.rb` | Detail baku yang ukurannya tinggal diisi: penampang, kolom ke sloof dan ring, sudut sloof |
-| `script/sgk_scene.rb` | Gaya SketchUp "SGK Hitam Putih" dan scene gambar kerja |
-
-Gaya hitam putih tersimpan di dalam model yang scene-nya dibuat `sgk_scene.rb`, bukan sebagai file `.style` terpisah.
+| `standar.json` | tebal garis, huruf, warna, urutan layer, pasangan kode dengan arsir |
+| `checklist.json` | isi wajib tiap jenis lembar, termasuk mana yang dicek mesin |
+| `script/sgk.rb`, `sgk_simbol.rb`, `sgk_lembar.rb` | menulis lembar ke LayOut, kop, dan stempel DRAF |
+| `script/sgk_notasi.rb` | cek garis silang dan teks bertumpuk di LayOut |
+| `script/sgk_potong.rb`, `sgk_scene.rb`, `sgk_aset.rb` | mengiris model, scene `GK-`, detail baku jalur lama |
+| `SGK Template A3.layout` | lembar kosong dengan kop, buat yang dikerjakan tangan |
+| `SGK Scrapbook Simbol dan Hatch.layout` | simbol dan arsir buat disalin tangan |
 
 ## Lembar
-- A3 landscape, bingkai 10 / 6,5 / 413,5 / 290,5 mm, kop mulai x = 370 mm.
-- Nomor: AR-02xx denah dan atap, 03xx tampak, 04xx potongan, 06xx pola lantai, 08xx toilet, 10xx detail.
-- Skala: 1:50 untuk denah, tampak, potongan rumah kecil. 1:25 dan 1:10 untuk detail.
-- Layer LayOut: KOP, MODEL, HATCH, GARIS POTONG, DIMENSI, AS, NOTASI, TEKS.
+
+A3 mendatar, bingkai 10 / 6,5 / 413,5 / 290,5 mm, kop strip kanan mulai x = 370 mm, daerah gambar 14 sampai 366 mm. Satu lantai satu lembar. Denah yang tidak muat diputar mendatar, skalanya tetap.
+
+## Susunan set dan nomor
+
+| Nomor | Isi | Skala | `jenis` |
+|---|---|---|---|
+| GN-0001 sampai 0004 | sampul dengan gambar 3D dan key plan, daftar gambar, notasi dan arsir, daftar bahan dan merek | - | umum |
+| AR-01xx | situasi dan tapak | 1:100 | situasi |
+| AR-02xx | denah tiap lantai, denah atap | 1:50 | denah, atap |
+| AR-03xx | empat tampak | 1:50, samping 1:100 | tampak |
+| AR-04xx | potongan, satu potongan satu lembar. Mulai 0411 potongan prinsip | 1:50, 1:20 | potongan, prinsip |
+| AR-05xx | finishing dinding | 1:50 atau 1:75 | dinding |
+| AR-06xx | pola lantai, lalu detail lantai turun, plint, nat | 1:50, 1:10 | lantai |
+| AR-07xx | plafon dan titik lampu, lalu detail plafon | 1:50, 1:20, 1:10 | plafon |
+| AR-08xx | toilet satu-satu, detail toilet, produk sanitair, dapur | 1:25, 1:10, 1:5 | toilet, produk, dapur |
+| AR-09xx | atap, talang, skylight | 1:20, 1:10 | talang |
+| AR-10xx | tangga, lalu kanopi, fasad, kolam, taman | 1:25, 1:10, 1:5 | tangga, fasad, luar |
+| AR-11xx | denah kode, jadwal, tiap tipe pintu dan jendela, detail kusen | 1:75, 1:25, 1:5 | kusen |
+| ST-00xx | standar beton dan besi | - | str_standar |
+| ST-01xx, 02xx | denah pondasi, sloof, kolom, balok, plat | 1:75 | str_denah |
+| ST-03xx | jadwal kolom, balok, sloof | 1:20 | str_jadwal |
+| ST-05xx | detail pondasi, tangga, rangka atap, janggutan, talang | 1:20, 1:10 | str_detail |
+| ST-06xx | BBS: cara hitung, daftar potong dan bengkok per tahap cor, daftar potong batang 12 m, rekap | - | str_bbs |
+| EL-01xx, 02xx, 03xx | lampu dan saklar, stop kontak, diagram satu garis dan produk | 1:50 | listrik |
+| ME-01xx | AC, dudukan unit luar, isometri | 1:50 | ac |
+| PL-01xx | air bersih dan panas, menara toren, isometri | 1:50, 1:20 | air |
+| PL-02xx | air bekas, air kotor, vent, detail shaft, isometri | 1:50, 1:20 | kotor |
+| PL-03xx, 04xx | air hujan dengan isometri, lalu septic tank, bak kontrol, sumur resapan | 1:50, 1:20 | hujan, kotor |
+
+Rumah dua lantai sekelas 150 m² jadinya sekitar 120 sampai 135 lembar. Kelompok yang memang tidak ada di rumahnya ditulis alasannya di `centang.json`, tidak hilang diam-diam.
 
 ## Garis (mm)
-Hatch 0,05 · tipis 0,09 · sedang 0,13 · terpotong 0,25 · muka tanah 0,35. Garis as strip panjang-pendek, garis potong strip-titik tebal, tepi atap di atas putus-putus.
 
-## Teks
-Arial Narrow, huruf kapital semua. Tinggi huruf: kecil 1,6 · dimensi 1,8 · label 2,0 · subjudul 2,3 · kode as 2,8 · judul gambar 3,5 mm.
+Tanah dan garis luar tampak 0,70 · beton dan dinding kepotong 0,50 · benda kecil kepotong, kusen, besi 0,35 · kelihatan 0,25 · lebih jauh dan tanda 0,18 · ukuran, as, garis tunjuk, perabot, plester 0,13 · arsir 0,09 abu-abu. Besi di 1:12 ke atas 0,60.
 
-## Dimensi
-Satuan mm tanpa tulisan satuan, tanda garis miring, angka di atas garis. Rantai berlapis jarak 6,5 mm: detail, lalu as ke as, lalu total. Peil dalam meter, 3 angka di belakang titik.
+As strip-titik panjang. Yang ada di atas atau di balik: putus-putus. Garis potong: cuma dua ujungnya, tebal, dengan panah arah lihat.
 
-## Keterangan dan leader: tidak boleh silang
-- Leader tidak boleh memotong rantai dimensi, garis as, garis peil, garis potong, atau leader lain. Garis potong juga tidak boleh memotong rantai dimensi.
-- Urutan dari objek ke luar: gambar, lalu keterangan (leader pendek + teks), lalu rantai dimensi, lalu simbol as dan peil. Peil digambar sebagai garis pendek di luar rantai dimensi, tidak ditarik dari gambar.
-- Tempat tidak cukup: geser rantai dimensi keluar, atau tumpuk keterangan dalam satu kolom dengan leader bersiku. Leader miring boleh.
-- Garis as berhenti sebelum daerah leader. Titik leader dipilih di sisi as yang searah dengan kolom teksnya.
-- Di script: `SGK.notasi(:kiri / :kanan, x, [[x, y, teks], ...])` menyusun kolom keterangan tanpa silang. `SGK.silang` mendaftar garis yang silang, `SGK.tumpuk` mendaftar teks yang bertumpuk atau keluar bingkai. Keduanya harus kosong sebelum lembar dikeluarkan.
+## Huruf (mm di kertas A3)
+
+Arial Narrow, kapital semua. Catatan 1,6 · ukuran 1,8 · label 2,0 · subjudul 2,3 · nama ruang 2,5 · as dan judul detail 2,8 · judul gambar 3,5. Tidak ada yang di bawah 1,6 kecuali isian kop.
+
+## Ukuran dan level
+
+Satuan mm tanpa ditulis, tanda garis miring, angka di atas garis. Rantai dari benda ke luar: bukaan, as, total. Jaraknya 6,5 mm, atau 7,5 mm kalau rantai di sebelahnya punya angka yang terdorong keluar. Level dalam meter, tiga angka di belakang titik, selalu berpasangan: FFL lantai jadi dan SFL beton.
+
+## Warna
+
+Beton abu-abu solid, kaca biru pucat, kedap air dan arah air biru, besi merah tua, taman hijau pucat. Pipa: air bersih biru tua, air panas merah, air bekas biru muda, air kotor coklat, vent hijau, air hujan ungu, freon oranye, LED kuning. Warna selain itu tidak dipakai, dan artinya selalu sama di denah, potongan, isometri, dan legenda.
 
 ## Kode bahan
-Segitiga = dinding (W, KD), ujungnya menunjuk permukaan. Segi enam = lantai (F). Lingkaran = plafon (C). Kotak = atap (R). Lingkaran tebal = kusen (P, J, BV). Nomor kode mengikuti kode di RAB, jadi gambar dan RAB bisa dicocokkan langsung.
 
-## Hatch potongan
-Beton abu solid · hebel diagonal · bata merah silang · batu kali batu acak · aanstamping batu tegak · pasir titik jarang · plur titik rapat · tanah anyaman · kayu diagonal rapat · baja hitam.
+Segitiga = dinding (W, KD), ujungnya menunjuk permukaan. Segi enam = lantai (F). Lingkaran = plafon (C). Kotak = atap (R). Lingkaran tebal = kusen (P, J, BV). Sanitair dan alat: CL kloset, WT wastafel, SW shower, JW semprotan, KR kran, FD floor drain, RD roof drain, WH pemanas air. Nomornya mengikuti RAB, jadi gambar dan RAB bisa dicocokkan langsung.
 
-## Cara pakai di proyek baru
-1. Salin `SGK Template A3.layout`, isi kop.
-2. Di SketchUp, buat scene dengan `sgk_scene.rb` (contoh: `Gambar Kerja/_script/rpc_scene.rb` di folder Rumah Pegawai Cisarua).
-3. Simpan SKP, lalu susun lembar dengan skrip (contoh: `rpc_lembar.rb`) atau manual dengan scrapbook.
+## Arsir potongan
 
-Hatch dan dimensi yang dibuat skrip tidak ikut berubah kalau model diubah. Jalankan ulang skrip lembar setelah model disimpan. `sgk_lembar.rb` cuma mengganti isi layer standar di lembar yang dibuat ulang, jadi editan di layer `MANUAL` aman. Skrip lembar lama per proyek menulis ulang seluruh file.
+Beton abu solid · hebel diagonal, plester polos di sisinya · bata merah silang · batu kali batu acak · lantai kerja abu muda · pasir titik · tanah anyaman · kayu diagonal rapat · baja hitam · kedap air garis biru menerus.

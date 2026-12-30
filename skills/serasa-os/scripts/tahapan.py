@@ -15,8 +15,9 @@ Bahan: denah, skp, dwg, ded, struktur, mep, rab, bangun (sedang atau sudah diban
 Aturan: butir "otomatis" dinilai dari data, tidak bisa ditandai tangan. Butir tidak bisa ditandai lulus selama tahap sebelumnya
 belum lulus atau ditunda atas nama orang. Semua yang ditunda harus beres sebelum tahap 5, karena gambar kerja dipakai membangun.
 Kalau elemen disiplin yang dipakai butir itu berubah di model, butirnya minta dicek ulang.
+Butir 1.15, 2.12, 2.13, dan 3.9 memakai cek_logika.cjs, yang dijalankan sendiri dari sini tiap modelnya berubah.
 """
-import argparse, datetime, hashlib, json, os, re, sys
+import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys
 
 BAHAN = ("denah", "skp", "dwg", "ded", "struktur", "mep", "rab", "bangun", "renovasi")
 STR_RX = re.compile(r"^(K\d|K-|B\d|B-|BL-|RB-|SL-|PL-|TG-|PD-|BP)")
@@ -40,6 +41,8 @@ TAHAP = [
   ("1.14", "ai", "Nama ruang", "semua ruang yang kebaca dari model punya nama; nama ikut denah, yang tidak ada di denah pakai usulan AI", "Isi nama ruang dari denah, lalu beri nama usulan buat sisanya tanpa bertanya. Sebutkan ke PA nama mana yang usulan.", {}),
   ("1.10", "ai", "As, level, tangga, dan tinggi bebas", "as dan level dikunci; injakan tangga nyaman (2R+T 60-65 cm, tanjakan maks 18 cm); tinggi bebas minimal 2,0 m", "Cek as, level, dan tangga di model.", {}),
   ("1.11", "ai", "Tebal dinding dan kolom rata", "tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol", "Hitung susunan lapisan dinding per lantai dari lebar kolom.", {}),
+  ("1.15", "otomatis", "Kusen dimodel sekali", "tidak ada pintu atau jendela yang dihitung dua kali, misalnya versi terbuka dan tertutup", "Pilih satu versi yang dihitung, pindahkan yang satu lagi ke tag tanpa kode.", {}),
+  ("1.16", "ai", "Arsitektur bisa dibangun", "model sudah dilihat lewat potongan di tangga, toilet, talang, fasad, dan plafon: atap bertemu pas di nok dan jurai, talang dan penutupnya ada, plafon punya rangka, penggantung, dan tepi, toilet dan ruang luar turun 50 mm, shower lebih rendah lagi, dan sanitairnya muat menurut gambar pabrik", "Potong model di titik-titik itu, bandingkan satu per satu dengan logika konstruksi. Yang belum ada dimodelkan sekarang, jangan ditunda ke gambar.", {}),
   ("1.12", "pa", "Arsitektur dikunci", "PA menyatakan denah dan 3D ini yang dipakai", "Denah dan 3D ini sudah final buat lanjut ke struktur?", {}),
   ("1.13", "ai", "Analisis lingkungan", "matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja tanpa tag struktur dan MEP, tidak ada ruang yang bocor, dan ruang yang panas, gelap, atau pengap sudah ditunjukkan ke PA", "Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. Tunjukkan temuannya ke PA; kalau desain berubah, butir arsitektur dicek ulang.", {"lewat": True, "opsional": True}),
  ]),
@@ -53,6 +56,8 @@ TAHAP = [
   ("2.6", "ai", "Rangka atap", "rangka tertutup segitiga, semua batang bertemu di buhul, penyaluran ke kolom atau ring balok jelas", "Modelkan rangka atap dan tumpuannya.", {"lewat": True}),
   ("2.7", "otomatis", "Pondasi dan tangga", "tulangan.cjs menyatakan semua pile cap, tiang, telapak, dan tangga lulus, dan tidak ada data yang masih ditanyakan", "Jawab yang ditanyakan tulangan.cjs, perbesar yang gagal, lalu hitung ulang.", {"kecuali": True}),
   ("2.8", "ai", "Struktur cocok dengan arsitektur", "tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas", "Cek struktur terhadap bukaan dan ruang di 3D.", {}),
+  ("2.12", "otomatis", "Dinding, lantai, dan tangga menyatu dengan beton", "dinding naik dari beton sampai balok, plat, atau atap; semua yang diinjak punya beton di bawahnya; beton yang dicor bareng tidak bercelah", "Perbaiki di model menurut daftar temuannya, lalu sync. Yang memang disengaja dicatat atas nama PA.", {}),
+  ("2.13", "otomatis", "Variasi besi dibatasi", "ukuran beton yang sama paling banyak punya tiga macam besi", "Samakan besi elemen yang mirip ke yang lebih kuat, lalu hitung ulang.", {}),
   ("2.9", "ai", "Bagian yang belum dihitung otomatis", "yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan", "Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya.", {}),
   ("2.11", "ai", "Hasil lolos dua hitungan terpisah", "daftar beban dicocokkan ulang ke model (dinding, tangga, tandon, tanaman, atap), lalu elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui", "Cocokkan daftar beban ke model dulu, karena dua hitungan dengan daftar yang sama bisa sama-sama salah. Lalu hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu.", {}),
  ]),
@@ -64,20 +69,22 @@ TAHAP = [
   ("3.5", "ai", "Ukuran sesuai kebutuhan", "diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat", "Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model.", {}),
   ("3.6", "ai", "Jalur dan titik sesuai aturan", "lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter; level dan susunan titik sama dengan gambar dan enak dilihat di 3D", "Periksa tiap jalur dan titik di model terhadap gambar, ambil screenshot sebelum bilang beres.", {}),
   ("3.7", "ai", "Jalur tersambung", "tiap titik tersambung sampai sumber atau pembuangannya, arah alirannya benar, dan pipa buangan miring ke arah buang", "Telusuri tiap titik sampai ujung sistemnya, cek arah aliran dan beda tinggi kedua ujung pipa buangan.", {}),
-  ("3.8", "pa", "MEP diterima", "PA sudah melihat jalurnya di 3D", "Jalur MEP di 3D ini sudah oke?", {}),
+  ("3.9", "otomatis", "Ujung pipa dan saringan", "tiap ujung pipa berakhir di kran, alat, floor drain, roof drain, bak kontrol, atau saluran kota; floor drain ada di sudut dan dekat sanitairnya; tiap dak, talang, dan atap datar punya roof drain; ujung vent cukup tinggi", "Perbaiki di model menurut daftar temuannya. Floor drain dan roof drain dimodel sebagai benda, bukan cuma ujung pipa.", {}),
+  ("3.10", "ai", "Titik pipa ikut gambar pabrik", "jarak lubang kloset ke dinding jadi, tinggi titik air, dan ukuran meja cocok dengan gambar teknis alat yang dipakai", "Buka gambar teknis pabrik tiap alat, lalu cocokkan jaraknya di model. Produk yang belum dipilih diisi yang setara dulu, dengan sumber dan tanggalnya, lalu disebutkan ke PA.", {}),
+  ("3.8", "pa", "MEP diterima", "PA sudah melihat jalurnya di 3D, atau sudah bilang cukup melihatnya di gambar kerja", "Jalur MEP-nya mau lu lihat di 3D, atau cukup di gambar kerja nanti?", {}),
  ]),
  (4, "Cek bentrok semua disiplin", "model ARS, STR, dan MEP yang sudah lulus", "daftar bentrok nol", "*", [
   ("4.1", "otomatis", "Bentrok nol", "QA memeriksa STR, ARS, dan MEP, semua pasangan sempat dicek, dan tidak ada bentrok tersisa", "Isi clash_disiplin \"STR|ARS|MEP\" di serasa.json, jalankan `cek`, bereskan temuannya.", {}),
   ("4.2", "ai", "Tembusan diperiksa", "tiap pipa yang menembus balok atau pelat punya posisi dan selongsong yang aman", "Daftar tembusan pipa di balok dan pelat, cek satu per satu.", {"lewat": True}),
   ("4.3", "ai", "Elemen yang tidak bisa dicek otomatis", "tiap pasangan yang belum pasti sudah dilihat di 3D dan diputuskan bentrok atau bukan, termasuk kusen, kaca, AC, dan alat tanpa kode", "Buka daftar perlu_dilihat di laporan QA dan lihat satu per satu di model. Jangan melaporkan bentrok nol sebelum daftar ini habis.", {}),
-  ("4.4", "pa", "Hasil gabungan diterima", "PA sudah melihat model gabungan", "Model gabungan arsitektur, struktur, dan MEP ini sudah oke buat dijadikan gambar?", {}),
+  ("4.4", "pa", "Hasil gabungan diterima", "PA sudah melihat model gabungan, atau sudah bilang cukup melihatnya di gambar kerja", "Model gabungannya mau lu lihat dulu, atau langsung dibikin gambar kerjanya?", {}),
  ]),
  (5, "Gambar kerja dan detail", "model gabungan yang sudah lulus", "PDF gambar kerja", "*", [
-  ("5.1", "ai", "Lembar arsitektur", "denah, tampak, potongan, pola lantai, plafon, kusen, dan kamar mandi lengkap", "Susun lembar arsitektur dari model. Lembar yang belum didukung skrip dikerjakan di LayOut.", {}),
-  ("5.2", "ai", "Lembar struktur", "denah tiap level, pondasi, dan detail penulangan sama dengan tulangan.json", "Susun lembar struktur, cocokkan tiap tipe dengan tulangan.json.", {}),
-  ("5.3", "ai", "Lembar MEP", "denah air, buangan, dan listrik per lantai sama dengan model", "Susun lembar MEP dari model.", {}),
+  ("5.1", "ai", "Lembar arsitektur", "semua lembar arsitektur di daftar gambar ada: situasi, denah, atap, tampak, potongan, dinding, lantai, plafon, toilet, dapur, tangga, kusen, fasad, produk, dan detailnya", "Gambar ulang dari ukuran di model dengan pustaka gambar Serasa. Irisan model yang dirapikan tidak dipakai. Jenis lembar yang belum ada contohnya digambar satu dulu dan tampil di halaman progres, lalu koreksinya dipakai di semua lembar sejenis.", {}),
+  ("5.2", "ai", "Lembar struktur", "denah tiap level, pondasi, detail penulangan, dan daftar potong bengkok besi (BBS) sama dengan tulangan.json; tabel tipenya di lembar yang sama", "Gambar lembar struktur, cocokkan tiap tipe dengan tulangan.json.", {}),
+  ("5.3", "ai", "Lembar MEP", "denah air, buangan, dan listrik per lantai sama dengan model, dan tiap sistem punya isometri atau diagramnya", "Gambar lembar MEP di atas denah pucat, satu sistem satu warna.", {}),
   ("5.4", "pa", "Detail khusus", "detail yang butuh keputusan arsitek (fasad, kanopi, sambungan) sudah masuk model dan gambar", "Ada detail khusus yang mau lu kembangin sendiri, misalnya fasad atau kanopi?", {"lewat": True}),
-  ("5.5", "ai", "QA gambar", "semua kode di gambar ada di legenda, garis penunjuk tidak bersilang, jadwal kusen sama dengan jumlah bukaan", "Periksa PDF per lembar.", {}),
+  ("5.5", "otomatis", "Gambar lulus pemeriksa", "semua lembar lulus pemeriksa gambar, nilai gampang dipahami dan cocok teknis masing-masing minimal 8 dari 10 dari penilai yang bukan penggambarnya, semua isi wajib terjawab, dan gambarnya dari model yang sekarang", "Jalankan pemeriksa gambar sampai kosong, minta dinilai sesi lain yang cuma dikasih gambarnya, jawab semua isi wajib, lalu kirim sebagai set lengkap.", {}),
   ("5.6", "pa", "Gambar diterima", "PA sudah memeriksa PDF", "Gambar kerjanya sudah oke?", {}),
  ]),
  (6, "Finalisasi model, spek, dan tampilan", "gambar kerja yang sudah diterima", "model terkunci dan spek lengkap", "*", [
@@ -90,7 +97,7 @@ TAHAP = [
   ("7.1", "ai", "RAB lama diaudit", "beda uraian dan volume terhadap model tercatat; RAB lama cuma pembanding", "Bandingkan RAB lama dengan volume model.", {"bila": "rab"}),
   ("7.2", "otomatis", "RAB lengkap", "RAB ada, semua tipe punya baris, dan tidak ada baris asumsi", "Jalankan `rab`, lengkapi baris yang asumsi atau belum ada.", {}),
   ("7.5", "ai", "Harga masih berlaku", "tiap harga punya sumber dan tanggal; yang lebih tua dari 3 bulan sudah diperbarui atau ditandai", "Cek sumber dan tanggal tiap harga, perbarui yang lebih tua dari 3 bulan.", {}),
-  ("7.3", "ai", "Volume cocok dengan model", "selisih volume utama dan besi maks 2% atau alasannya tercatat", "Cocokkan volume RAB dan besi dengan model.", {}),
+  ("7.3", "ai", "Volume cocok dengan model", "tiap baris dilacak ke benda di model yang benar-benar diukurnya, dan selisih volume utama dan besi maks 2% atau alasannya tercatat", "Buka benda yang diukur tiap baris dan pastikan itu memang barang yang ditulis di uraiannya, jangan percaya nama elemennya. Lalu cocokkan volume dan besinya.", {}),
   ("7.4", "pa", "RAB diterima", "PA sudah memeriksa; fee desain tidak dicampur", "RAB finalnya sudah oke?", {}),
  ]),
 ]
@@ -114,6 +121,36 @@ def disiplin(e):
     return x if x in ("STR", "MEP") else "ARS"
 
 
+SINI = os.path.dirname(os.path.abspath(__file__))
+
+
+def sidik_logika(d):
+    """rumusnya sama dengan sidik di cek_logika.cjs"""
+    b = b""
+    for f in ("viewport/elemen.json", "struktur.json", "ruang.json", "logika_boleh.json"):
+        if os.path.exists(os.path.join(d, f)): b += open(os.path.join(d, f), "rb").read()
+    return hashlib.md5(b).hexdigest()[:12]
+
+
+def sidik_model(d):
+    """dicatat kirim() di serasa-gambar waktu gambarnya lulus"""
+    try: return hashlib.md5(open(os.path.join(d, "viewport", "elemen.json"), "rb").read()).hexdigest()[:12]
+    except OSError: return None
+
+
+def logika(d):
+    """temuan cek_logika.cjs untuk data yang sekarang. Kalau basi atau belum ada, dijalankan di sini, supaya tidak ada yang bisa lupa"""
+    s = sidik_logika(d); skrip = next((p for p in (os.path.join(SINI, "cek_logika.cjs"), os.path.expanduser("~/serasa-skills/skills/serasa-os/scripts/cek_logika.cjs")) if os.path.exists(p) and os.path.exists(os.path.join(os.path.dirname(p), "..", "..", "..", "web", "src", "ruang.js"))), None)
+    segar = lambda j: j and j.get("sidik") == s and (not skrip or j.get("skrip") in (None, hashlib.md5(open(skrip, "rb").read()).hexdigest()[:12]))
+    j = rd(d, "logika.json")
+    if segar(j): return j
+    node = shutil.which("node") or next((p for p in ("/opt/homebrew/bin/node", "/usr/local/bin/node") if os.path.exists(p)), None)
+    if not (skrip and node and os.path.exists(os.path.join(d, "viewport", "model.json"))): return None
+    try: subprocess.run([node, skrip, d], capture_output=True, timeout=180)
+    except (OSError, subprocess.SubprocessError): return None
+    j = rd(d, "logika.json"); return j if segar(j) else None
+
+
 class Data:
     def __init__(s, d):
         s.p = rd(d, "project.json") or {}; me = rd(d, "model_elements.json") or {}; s.E = me.get("elements") or s.p.get("elemen") or []
@@ -122,7 +159,12 @@ class Data:
         s.per = {k: [e for e in s.E if disiplin(e) == k] for k in ("ARS", "STR", "MEP")}
         f = lambda e: [e.get("kode"), e.get("tipe"), [round(v) for v in e.get("bbox") or []], round(e.get("vol") or 0, 3), e.get("sys"), e.get("D")]
         s.sidik = {k: cap(sorted(json.dumps(f(e)) for e in v)) for k, v in s.per.items()}
-        s.sidik["*"] = cap(s.sidik)
+        s.sidik["*"] = cap(s.sidik); s.d = d; s._lg = 0
+
+    @property
+    def lg(s):
+        if s._lg == 0: s._lg = logika(s.d)
+        return s._lg
 
 
 # ---------------------------------------------------------------- penilaian otomatis: (True lulus | False gagal | None belum ada data, keterangan)
@@ -223,7 +265,30 @@ def a_rab(D):
     return not a and not k, f"{a} baris asumsi, {len(k)} tipe tanpa baris RAB"
 
 
-OTOMATIS = {"1.8": a_kode, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "2.7": a_bawah, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
+# sebutan temuan cek_logika di checklist
+LOGIKA = {"beton": "lantai atau tangga tanpa beton", "dinding": "dinding tidak sampai balok atau plat", "ngambang": "dinding ngambang", "alas": "lantai yang dindingnya mulai di atas keramik", "celah": "beton bercelah", "fd": "masalah floor drain", "rd": "masalah roof drain", "pipa": "ujung pipa tanpa sambungan", "vent": "ujung vent kurang tinggi", "besi": "ukuran beton dengan besi lebih dari 3 macam", "ganda": "kusen dimodel dua kali"}
+
+
+def a_logika(*jenis):
+    def f(D):
+        if not D.lg: return None, "model belum diperiksa logika konstruksinya"
+        t = [x for x in D.lg.get("temuan") or [] if x.get("jenis") in jenis]; b = [x for x in t if not x.get("boleh")]; n = {j: sum(x["jenis"] == j for x in b) for j in jenis}
+        k = ", ".join(f"{v} {LOGIKA[j]}" for j, v in n.items() if v) or "tidak ada temuan"; c = "; ".join(f"{x['ruang'] + ': ' if x.get('ruang') else ''}{x['ket']}" for x in b[:3])
+        return not b, k + (f". Yang pertama: {c}" if c else "") + (f". {len(t) - len(b)} lagi sengaja begitu atas nama orangnya" if len(t) > len(b) else "")
+    return f
+
+
+def a_gambar(D):
+    g = rd(D.d, "periksa_gambar.json")
+    if not g: return None, "set gambar belum dikirim lewat pemeriksa"
+    L = g.get("lembar") or []
+    if not g.get("lulus"): return False, f"{len(L)} lembar masih draf, belum lulus pemeriksa"
+    if not g.get("lengkap"): return False, f"baru {len(L)} lembar yang dikirim, belum satu set lengkap"
+    if D.ve and g.get("sidik") != sidik_model(D.d): return False, "model berubah sesudah gambarnya dikirim, cek lagi lembar yang kena"
+    return True, f"{len(L)} lembar lulus, nilai terendah {min([min(x.get('paham', 0), x.get('teknis', 0)) for x in L] or [0])} dari 10"
+
+
+OTOMATIS = {"1.8": a_kode, "1.15": a_logika("ganda"), "2.12": a_logika("beton", "dinding", "ngambang", "alas", "celah"), "2.13": a_logika("besi"), "3.9": a_logika("pipa", "fd", "rd", "vent"), "5.5": a_gambar, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "2.7": a_bawah, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
 BATAS_TUNDA = 5   # butir yang ditunda harus beres sebelum tahap ini
 LEWAT_QA = {"1.8": "ARS", "4.1": "*"}   # butir yang membaca laporan QA -> disiplin yang tidak boleh berubah sesudahnya
 
@@ -276,10 +341,11 @@ AWAM = {
  "2.5": "Hitung ulang kekuatan dan tulangan. Yang gagal diperbesar atau dibantu balok dan kolom tambahan.",
  "2.7": "Lengkapi data yang ditanyakan, perbesar yang gagal, lalu hitung ulang.",
  "2.9": "Hitung terpisah bagian yang belum tercakup hitungan otomatis, lalu simpan hasilnya.",
+ "2.12": "Perbaiki di model menurut daftar temuannya, lalu kirim ulang datanya. Yang memang disengaja dicatat atas nama PA.",
  "3.4": "Isi diameter di tiap ruas pipa.",
  "4.1": "Periksa bentrok struktur, arsitektur, dan MEP sekaligus, lalu bereskan temuannya.",
  "4.3": "Cek elemen yang tidak bisa diperiksa otomatis lewat potongan 3D.",
- "5.2": "Susun lembar struktur, cocokkan tiap tipe dengan hasil hitungan tulangan.",
+ "5.2": "Gambar lembar struktur, cocokkan tiap tipe dengan hasil hitungan tulangan.",
  "6.1": "Lengkapi spek tipe yang belum ada di katalog.",
  "6.2": "Bandingkan model dengan gambar kerja, lalu bereskan selisihnya.",
  "7.2": "Hitung RAB, lalu lengkapi baris yang masih asumsi atau belum ada.",

@@ -2,9 +2,10 @@
 # Pakai di Ruby Console SketchUp: load '<folder>/script/sgk_lembar.rb'
 #   SGKLembar.scene('<lembar.json>')                    proyek baru: bikin scene GK- yang belum ada di model yang sedang dibuka, lalu simpan modelnya
 #   SGKLembar.buat('<lembar.json>', '<hasil.layout>')   bikin atau perbarui lembar. SKP dibaca dari file tersimpan, tidak perlu dibuka dan tidak diubah
-# Kalau file hasil sudah ada, yang digambar ulang cuma lembar yang ada di JSON, dan cuma isi 8 layer standar. Benda di layer lain
+# Kalau file hasil sudah ada, yang digambar ulang cuma lembar yang ada di JSON, dan cuma isi layer standar (LAYERS di sgk.rb). Benda di layer lain
 # (pakai layer MANUAL untuk editan tangan) dibiarkan. File yang sudah diedit tangan disalin dulu ke _arsip.
 require 'json'
+require 'digest'
 require 'fileutils'
 %w[sgk sgk_simbol sgk_notasi sgk_aset sgk_scene].each { |n| f = File.join(File.dirname(File.expand_path(__FILE__)), "#{n}.rb"); load f if File.exist?(f) }
 
@@ -69,6 +70,10 @@ module SGK
   def catatan_kop(cat, y = 13.0)
     lapis('TEKS') { cat.each_with_index { |c, i| bungkus_mm("#{i + 1}. #{c}", 39, 1.45).each_with_index { |s, j| teks(s, j.zero? ? 371 : 373, y, 1.45); y += 3.4 } } }; y
   end
+  def draf # stempel di kolom catatan kop, jadi tidak pernah nutupin gambar
+    lapis('KOP') { grup { m = [198, 40, 40]; x0, y0, x1, y1 = KX + 4, 32.0, BINGKAI[2] - 4, 52.0; kotak(x0, y0, x1, y1, TB[:tebal], c: m); c = (x0 + x1) / 2
+      teks('DRAF', c, y0 + 7.4, 5.2, j: :cc, b: true, c: m); teks('BELUM LULUS PERIKSA', c, y0 + 15.2, 2.3, j: :cc, b: true, c: m) } }
+  end
   def pakai(hal, nama); @pg = hal; @pg.name = nama; @ly = 'NOTASI'; @kump = nil; mulai_cek; @pg; end
   def denah_kunci(x, y, ruang, potong) # ruang [[x0, y0, x1, y1, di_dalam], ...] mm kertas dari pojok kiri bawah; potong = isian garis_potong
     lapis('NOTASI') { ruang.each { |a, b, c, d, dalam| dalam ? kotak(x + a, y - d, x + c, y - b, TB[:potong], isi: 225) : kotak(x + a, y - d, x + c, y - b, TB[:tipis]) }; garis_potong(*potong); teks('DENAH KUNCI', x - 34, y - 2, TX[:label]) }
@@ -92,6 +97,8 @@ module SGKLembar
     end
   end
   def cek; { silang: SGK.silang.map { |a, b| [a[0], a[1].map(&:round), b[0], b[1].map(&:round)] }, tumpuk: SGK.tumpuk }; end
+  # cap dari gerbang periksa.py. Capnya sidik isi lembar, jadi lembar yang tidak lewat gerbang atau diubah sesudahnya keluar dengan stempel DRAF
+  def lulus?(l); g = l['gerbang'] and g['cap'] == Digest::SHA1.hexdigest(JSON.generate(l['isi'])); end
   MANUAL = 'MANUAL'
   def catatan_hasil(json); json.sub(/\.json\z/i, '') + '-hasil.json'; end
   def diedit?(json, file) # file LayOut berubah sejak terakhir dibuat skrip
@@ -108,13 +115,13 @@ module SGKLembar
       if diedit?(json, file)
         ar = File.join(File.dirname(file), '_arsip'); FileUtils.mkdir_p(ar); s = File.join(ar, "#{File.basename(file, '.layout')} #{File.mtime(file).strftime('%Y%m%d-%H%M%S')}.layout"); FileUtils.cp(file, s); r['disimpan_dulu'] = s
       end
-      SGK.buka(file); SGK::LAYERS.each { |n| SGK.doc.layers.find { |l| l.name == n } || SGK.doc.layers.add(n, false) }; SGK.doc.layers.each { |l| l.locked = false if SGK::LAYERS.include?(l.name) && l.locked? }
+      SGK.buka(file); SGK::LAYERS.each_with_index { |n, i| q = SGK.doc.layers.find { |l| l.name == n } || SGK.doc.layers.add(n, false); SGK.doc.layers.reorder(q, i) }; SGK.doc.layers.each { |l| l.locked = false if SGK::LAYERS.include?(l.name) && l.locked? }
     else SGK.baru end
     SGK.doc.layers.add(MANUAL, false) unless SGK.doc.layers.any? { |l| l.name == MANUAL }
     d['lembar'].each_with_index do |l, i|
       t = Time.now; nama = "#{l['no']} #{l['judul']}"; h = ada ? SGK.doc.pages.find { |q| q.name.start_with?("#{l['no']} ") } : nil
       if h then kosongkan(h); SGK.pakai(h, nama) else SGK.halaman(nama, ada || i > 0) end
-      SGK.kop(ubah(l['kop'])); isi(l['isi']); r[l['no']] = cek.merge(detik: (Time.now - t).round(1))
+      SGK.kop(ubah(l['kop'])); SGK.draf unless lulus?(l); isi(l['isi']); r[l['no']] = cek.merge(detik: (Time.now - t).round(1), draf: !lulus?(l))
     end
     urut = SGK.doc.pages.to_a.sort_by(&:name); urut.each_with_index { |q, i| SGK.doc.pages.reorder(q, i) } if SGK.doc.pages.to_a.map(&:name) != urut.map(&:name)
     FileUtils.mkdir_p(File.dirname(file)); SGK.doc.save(file); pdf = file.sub(/\.layout\z/i, '.pdf'); SGK.doc.export(pdf)

@@ -34,5 +34,5 @@ load File.join(__dir__, '..', 'sgk', 'script', 'sgk_lembar.rb')
 module SGK; def jendela(skp, scene, skala, bingkai, jangkar); raise 'scene kosong' if scene.to_s.empty?; raise "bingkai #{bingkai}" unless bingkai[2] > bingkai[0] && bingkai[3] > bingkai[1]; Benda.new; end
   def pandang(skp, scene, skala, bingkai, tiga, dua, klip = nil); jendela(skp, scene, skala, bingkai, [tiga, dua]); end; end
 d = JSON.parse(File.read(ARGV[0], encoding: 'UTF-8')); SGK.baru; r = {}
-d['lembar'].each_with_index { |l, i| SGK.halaman("#{l['no']} #{l['judul']}", i > 0); SGK.kop(SGKLembar.ubah(l['kop'])); SGKLembar.isi(l['isi']); r[l['no']] = { silang: SGK.silang.map { |a, b| [a[0], a[1], a[2], b[0], b[1], b[2]] }, tumpuk: SGK.tumpuk } }
+d['lembar'].each_with_index { |l, i| SGK.halaman("#{l['no']} #{l['judul']}", i > 0); SGK.kop(SGKLembar.ubah(l['kop'])); SGKLembar.isi(l['isi']); r[l['no']] = { silang: SGK.silang.map { |a, b| [a[0], a[1], a[2], b[0], b[1], b[2]] }, tumpuk: SGK.tumpuk, cap: !!SGKLembar.lulus?(l) }; SGK.draf unless SGKLembar.lulus?(l) }
 puts r.to_json

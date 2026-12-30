@@ -59,6 +59,11 @@ class RantaiData(unittest.TestCase):
             json.dump(m, open(f, "w")); PY(os.path.join(OS_, "scripts", "paket.py"), d); e = json.load(open(os.path.join(d, "viewport", "elemen.json")))
             self.assertEqual([x["c"] for x in e if not x["k"]], ["perabot", "perabot", "lain", "keramik"])   # kayu di tag arsitektur bukan perabot
 
+    def test_ujung_pipa_dan_beton_tangga(self):
+        """kode tambahan di logika-konstruksi.md: kalau kelasnya salah, cek_logika.cjs menganggap pipanya berakhir di udara dan tangganya tanpa beton"""
+        s = importlib.util.spec_from_file_location("paket", os.path.join(OS_, "scripts", "paket.py")); p = importlib.util.module_from_spec(s); s.loader.exec_module(p)
+        self.assertEqual([p.kelas(k, "", {}) for k in ("PB-FD", "PB-RD", "PB-SK", "PB-BK", "TG-B1")], ["plumbing"] * 4 + ["tangga"])
+
     def test_paket_dua_lantai_urut_per_level(self):
         with tempfile.TemporaryDirectory() as d:
             rumah(d, 2); PY(os.path.join(OS_, "scripts", "paket.py"), d); e = json.load(open(os.path.join(d, "viewport", "elemen.json"))); th = lambda c, lv: next(x["th"] for x in e if x["c"] == c and x["lv"] == lv)
