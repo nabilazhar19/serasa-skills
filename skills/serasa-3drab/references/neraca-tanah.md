@@ -30,6 +30,8 @@ Gunakan satuan tagih yang diambil dari AHS di G. Tautkan H ke kuantitas Neraca T
 
 ## Galian dan rongga urugan kembali
 
+Bila survei topografi tidak tersedia, cek dahulu keputusan datum dalam prompt atau catatan proyek. Jika belum dijawab, tanyakan “Patokan ±0,00 tanah eksisting di titik mana, dan berapa selisihnya terhadap ±0,00 lantai rencana?” Catat lokasi fisik, elevasi relatif, satuan, arah positif, sumber dan zona. Jangan otomatis menyamakan tanah dengan as jalan, origin model atau lantai jadi. Satu patokan belum membuktikan semua zona datar. Sebelum jelas, kosongkan hanya galian, timbunan, angkutan dan koreksi tertanam yang bergantung padanya. Lanjutkan hitungan independen. Saat dijawab, perbarui seluruh turunan dan saldo.
+
 Tentukan muka tanah eksisting per zona dan elevasi dasar galian. Ukur dimensi galian dari geometri elemen dan kelonggaran aktual. Pisahkan kelompok berikut.
 
 | Galian | Dasar hitung |

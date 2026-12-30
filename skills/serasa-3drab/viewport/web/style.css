@@ -107,6 +107,8 @@ table.rab { width: 100%; border-collapse: collapse; font-size: 13px; }
   color: var(--muted); padding: 8px 12px; border-bottom: .5px solid var(--line); }
 .rab td { padding: 8px 12px; border-bottom: .5px solid var(--hair); vertical-align: top; }
 .rab tr.row { cursor: pointer; transition: background .15s var(--ease); }
+.rab tr.proposed:not(.pending) td:not(.est), .rab tr.proposed.pending td:nth-child(2) { background: #e6dcff; color: #382466; }
+.material-note { background: #e6dcff; color: #382466; padding: 10px; margin: 8px 0; border-radius: 6px; }
 .rab tr.row:hover td { background: var(--bg); }
 .rab tr.sel td { background: rgba(0, 113, 227, .08) !important; }
 .rab tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }

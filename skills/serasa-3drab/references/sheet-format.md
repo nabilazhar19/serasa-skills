@@ -23,7 +23,7 @@ Untuk setiap baris yang punya [padanan AHS lengkap](analisa.md#cari-padanan-ahs-
 ## Bab & urutan pekerjaan (tab template `urutan pekerjaan`)
 Urutan bab, subjudul, dan nama pekerjaan (kolom B) mengikuti tab `urutan pekerjaan` di template. Baca sekali tiap proyek. Gunakan [11 rincian wajib Bab I](../SKILL.md#paket-standar-bab-i--pekerjaan-persiapan) dan [susunan subbab JRM untuk Bab II](neraca-tanah.md#susunan-bab-ii). Ringkasnya:
 I Persiapan · II Tanah, Galian & Urugan · III Struktur (kelompok elevasi, jenis elemen, dimensi) · IV Dinding, Plester & Acian (pasangan, roster, partisi, plester, acian, openingan kusen, profil) · V Kusen, Pintu & Jendela · VI Atap & Kanopi (rangka, penutup, insulasi, nok dan flashing, lisplank, talang, kanopi, skylight) · VII Plumbing & Sanitari · VIII Listrik & Sistem Pendukung · IX Finishing Arsitektur · X Luar & Lanskap · XI Kolam.
-- Bab III memakai paket [beton bertulang terpasang](kubikasi-beton.md) per m³. Kolom C memuat jumlah per baris, dengan format `N elemen model` atau `N titik` untuk borepile. Pisahkan baris pembesian, bekisting, atau curing bila pengguna meminta format terurai dan harga paket sudah disesuaikan.
+- Bab III merinci [setiap elemen beton bertulang](kubikasi-beton.md) menjadi Bekisting, Besi ulir, Besi polos, dan Beton saja. Cantumkan jumlah di C sebagai `N elemen model` atau `N titik` untuk borepile bila sesuai sumber. Jangan tagih paket gabungan lagi.
 - Pertahankan rincian Bab I serta judul subbab Bab II. Untuk kelompok lain, lewati pekerjaan di luar lingkup. Gunakan [status volume](quantity-reconciliation.md#estimasi-dan-pending) setelah memeriksa model, DED, dan arahan.
 - Waterproofing (KM, balkon, dak/kanopi) masuk bab IX, bukan bab atap. Openingan kusen masuk bab IV.
 
@@ -36,6 +36,10 @@ I Persiapan · II Tanah, Galian & Urugan · III Struktur (kelompok elevasi, jeni
 - Untuk MEP, kelompokkan per sistem dan bedakan jalur, fitting/perangkat, dan pengujian bila cakupannya berbeda. Untuk kusen, kelompokkan tipe bukaan sesuai desain, termasuk daun kamuflase dan jalusi berkusen. Letakkan item paket utuh pada satu bab.
 - Beri setiap bab warna header yang berbeda dengan teks terbaca, warna subjudul serumpun, serta warna detail berselang putih dan tint bab. Terapkan sampai kolom K, termasuk H. Ambil palet dari template atau RAB aktif dan bawa warna bab yang sama ke Rekap. Batasi aturan format ke rentang bab. Hilangkan warna manual penanda review setelah pengguna menyatakan review selesai dan meminta pemulihan warna.
 - Urutan prioritas tampilan untuk kolom H adalah pending, estimasi aktif, lalu warna bab. Setelah volume dikonfirmasi, kembalikan H ke warna baris sesuai bab. Pada kolom I, harga yang belum tersedia mengikuti penanda harga. Warna fase hanya pada kolom fase. Buang baris tanpa isi ketika pengguna meminta penghapusan. Pertahankan baris judul, subtotal, dan pilihan format yang masih digunakan.
+
+### Warna material FRS
+
+Ungu muda **#E6DCFF** menandai usulan bahan dan ditampilkan lewat aturan bersyarat milik FRS. Pada pending, B–F berwarna ungu dan sel lainnya mempertahankan kuning muda. H estimasi dan seluruh kolom I tetap memakai warna asal agar penanda harga tidak tertutup. Taruh aturan palet bab di bawah aturan FRS. Saat bahan diputuskan melalui prompt, cabut hanya label usulan yang terkait dan pertahankan format dasar serta status volume atau harga. Lihat [format input](input-format.md).
 
 ## Fase dan versi spesifikasi
 

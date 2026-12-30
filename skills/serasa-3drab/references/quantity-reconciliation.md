@@ -25,6 +25,7 @@ Simpan angka mentah sebelum pembulatan: elemen/bidang induk, ruang, pita elevasi
 
 | Status | Pengisian | Verifikasi |
 |---|---|---|
+| Bahan usulan | Warna ungu muda sesuai [aturan FRS](frs.md) | Status bahan terpisah dari ketelitian volume, pending dan ketersediaan harga. |
 | Terukur | Volume numerik atau rumus ke sumber, warna bab | Cantumkan ruang, elevasi dan asal angka. Cocokkan batas bidang atau rute dengan model/DED. |
 | Estimasi | Volume sementara, H **#FFD966** | Catat asumsi, satuan dan pengaruh ke turunan. Setelah data dikonfirmasi sebagai terukur, perbarui dependensi dan pulihkan warna bab. |
 | Pending volume | Baris **#FFF2CC**, E `-`, F `PENDING - alasan singkat`, H/I/J kosong | Audit D memuat nomor baris live, ruang/elevasi, objek sekitar sebagai acuan, data yang hilang, dan keputusan yang diperlukan. Tunjukkan [screenshot terarah dari model](incremental-edit.md#penelusuran-nomor-baris-ke-model) saat melaporkan pending yang menyangkut area atau objek. |

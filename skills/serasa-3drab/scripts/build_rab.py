@@ -83,6 +83,16 @@ class Builder:
         # src/loc: asal angka & lokasi di input -> dipakai viewport (koreksi, sorotan 3D); tidak ditulis ke Sheet
         self.rows.append({"c": cells, "k": kind, "dv": dv, "src": getattr(self, "_src", None), "loc": getattr(self, "_loc", None)})
 
+    def mark_material(self, source, start=None):
+        detail = source.get("material_proposal")
+        if detail is None:
+            return
+        if not isinstance(detail, str) or not detail.strip():
+            raise ValueError("material_proposal memerlukan rincian material usulan")
+        for row in self.rows[start if start is not None else len(self.rows)-1:]:
+            if row["k"] in ("ahs", "audit", "kusen", "pending", "note"):
+                row["material_proposal"] = detail.strip()
+
     def mark_estimated(self, source, start=None):
         """Propagasi estimasi ke hasil turunan; tidak mengubah volume atau harga."""
         if not source.get("estimated"): return
@@ -154,6 +164,7 @@ class Builder:
                 if not sp: continue
                 self._src = (w.get("src") or {}).get(t); self._loc = ["wall", wi, t, which, layer]
                 self.ahs_row(title, self._lab(w, t), w["lantai"], sp, a)
+                self.mark_material({"material_proposal": w.get("material_proposals", {}).get(which, {}).get(t)})
                 self.mark_estimated({"estimated": w.get("estimated", False) or t in w.get("estimated_parts", []),
                                      "quantity_note": w.get("quantity_note", "Ukuran dinding perlu diisi manual.")})
         self._loc = None
@@ -180,6 +191,7 @@ class Builder:
             self.audit_used.setdefault(code, []).append(r)
             self._push(["", o["jenis"], o["ruang"], o["lantai"], code, o["spec"], o.get("sat", "unit"), o.get("vol", 1),
                         ("AUDIT", code), f"=I{r}*H{r}"], "kusen")
+            self.mark_material(o)
             self.mark_estimated(o)
             self._last_ur = None
 
@@ -199,6 +211,8 @@ class Builder:
                 elif t == "pending": self.pending(it["uraian"], it.get("ruang", ""), it.get("lantai", ""), it.get("reason", "menunggu data (belum ada di SKP)"))
                 elif t == "openings": self.openings()
                 else: raise ValueError("row type tidak dikenal: " + t)
+                if t not in ("wall_plaster", "wall_aci", "wall_finish", "openings"):
+                    self.mark_material(it, first)
                 self.mark_estimated(it, first)
         self._loc = None; self.close()
         self.total_row = self.r(); self._push(["Total", "", "", "", "", "", "", "", f"=SUM(K{DS}:K{self.total_row - 1})"], "total")
@@ -268,11 +282,15 @@ def build_audit(spec, b, tab, start=1):
             rows.append([f"F{rr}", ur, ruang, "", "", "", "", "", reason])
     estimates = [(DS + i, row) for i, row in enumerate(b.rows) if row.get("estimated")]
     notes = spec.get("audit_notes", [])
-    if estimates or notes:
+    proposals = [(DS+i,r) for i,r in enumerate(b.rows) if r.get("material_proposal")]
+    if estimates or notes or proposals:
         rows += [[""], ["E. CATATAN VOLUME DAN CAKUPAN"],
                  ["Kuning pekat pada Volume = estimasi, wajib diisi manual. Kuning muda seluruh baris = pending."]]
         for rr, row in estimates:
             rows.append([f"H{rr}", row["c"][2], "", "", "", "", "", "", row["quantity_note"]])
+        for rr, row in proposals:
+            rows.append([f"F{rr}", row["c"][2], "", "", "", "", "", "",
+                         "Ungu muda • Usulan material — " + row["material_proposal"]])
         for note in notes:
             rows.append(["", "", "", "", "", "", "", "", note])
     return [x + [""] * (9 - len(x)) for x in rows], price
@@ -299,7 +317,46 @@ COLF = [dict(h="RIGHT"), dict(wrap="OVERFLOW_CELL"), dict(h="LEFT", wrap="WRAP")
         dict(h="LEFT", wrap="WRAP"), dict(h="CENTER"), dict(h="CENTER", num="#,##0.00"), dict(h="CENTER", num=RP),
         dict(h="CENTER", num=RP), dict(h="CENTER", num=RP, bold=True)]
 
-def rab_requests(sid, b, header, audit_tab, price):
+# Overlay keeps the underlying chapter/manual fill intact, including when a
+# prompt confirms an unchanged spec and plan_patch detects no value changes.
+PROPOSAL_BG = {"red": 230/255, "green": 220/255, "blue": 1}
+PROPOSAL_RULE = '="FRS_MATERIAL_V1"="FRS_MATERIAL_V1"'
+
+
+def material_requests(sid, b, existing=()):
+    owned = []
+    for i, rule in enumerate(existing):
+        cond = rule.get("booleanRule", {}).get("condition", {})
+        if cond.get("type") == "CUSTOM_FORMULA" and cond.get("values") == [{"userEnteredValue": PROPOSAL_RULE}]:
+            owned.append(i)
+    ranges = []
+    for i, row in enumerate(b.rows, DS-1):
+        if not row.get("material_proposal"):
+            continue
+        # Keep pending quantities, estimates and missing prices visible.
+        if row["k"] == "pending":
+            segments = [(1,6)]
+        else:
+            stop = 7 if row["k"] == "note" or row.get("estimated") else 8
+            segments = [(0,stop),(9,11)]
+        for start, end in segments:
+            if (ranges and ranges[-1]["endRowIndex"] == i and
+                    ranges[-1]["startColumnIndex"] == start and ranges[-1]["endColumnIndex"] == end):
+                ranges[-1]["endRowIndex"] += 1
+            else:
+                ranges.append(_rng(sid,i,i+1,start,end))
+    reqs = [{"deleteConditionalFormatRule": {"sheetId":sid,"index":i}} for i in reversed(owned)]
+    if ranges:
+        rule = {"ranges": ranges, "booleanRule": {
+            "condition": {"type":"CUSTOM_FORMULA","values":[{"userEnteredValue":PROPOSAL_RULE}]},
+            "format": {"backgroundColor": PROPOSAL_BG}}}
+        if owned == [0] and existing[0] == rule:
+            return []
+        reqs.append({"addConditionalFormatRule": {"index":0, "rule":rule}})
+    return reqs
+
+
+def rab_requests(sid, b, header, audit_tab, price, existing=()):
     reqs = [{"updateCells": {"range": _rng(sid, 0, len(header), 0, 3), "rows": [{"values": [{"userEnteredValue": _val(v)} for v in r]} for r in header], "fields": "userEnteredValue"}},
             {"updateCells": {"range": _rng(sid, HR - 1, HR, 0, 10), "rows": [{"values": [{"userEnteredValue": _val(v)} for v in COLS]}], "fields": "userEnteredValue"}}]
     out = []
@@ -322,7 +379,7 @@ def rab_requests(sid, b, header, audit_tab, price):
     reqs.append({"updateCells": {"range": _rng(sid, DS - 1, DS - 1 + len(out), 0, 11), "rows": out,
                                  "fields": "userEnteredValue,userEnteredFormat,dataValidation"}})
     reqs.append({"updateSheetProperties": {"properties": {"sheetId": sid, "gridProperties": {"frozenRowCount": HR}}, "fields": "gridProperties.frozenRowCount"}})
-    return reqs
+    return reqs + material_requests(sid, b, existing)
 
 def audit_requests(asid, rows):
     out = []; secC = False
@@ -379,7 +436,7 @@ def push(a, spec, ahs_items_cb):
     errs = [e for e in b.errors if not e.startswith("PERINGATAN")]
     for e in b.errors: print(e)
     if errs: sys.exit("BERHENTI: perbaiki error di atas dulu")
-    meta = S.get(spreadsheetId=ID, fields="sheets(properties(sheetId,title,index,gridProperties),merges)").execute()
+    meta = S.get(spreadsheetId=ID, fields="sheets(properties(sheetId,title,index,gridProperties),merges,conditionalFormats)").execute()
     sh = {s["properties"]["title"]: s for s in meta["sheets"]}
     tab = spec["project"]["tab"]
     atab = spec["project"].get("audit_tab", "Audit")
@@ -414,7 +471,7 @@ def push(a, spec, ahs_items_cb):
     arows, price = build_audit(spec, b, tab)
     need = b.total_row + 15
     batch([{"updateSheetProperties": {"properties": {"sheetId": sid, "gridProperties": {"rowCount": max(need, 50)}}, "fields": "gridProperties.rowCount"}}]
-          + audit_requests(asid, arows) + rab_requests(sid, b, build_header(spec), atab, price))
+          + audit_requests(asid, arows) + rab_requests(sid, b, build_header(spec), atab, price, src.get("conditionalFormats", [])))
     cell = f"'{tab}'!A{b.total_row + 3}"
     S.values().update(spreadsheetId=ID, range=cell, valueInputOption="USER_ENTERED", body={"values": [[check_formula(b)]]}).execute()
     chk = S.values().get(spreadsheetId=ID, range=cell).execute()["values"][0][0]
@@ -466,18 +523,33 @@ def patch(a, spec):
         for e in errs: print(e)
         sys.exit("BERHENTI: perbaiki error di atas dulu")
     tab = spec["project"]["tab"]; atab = spec["project"].get("audit_tab", "Audit")
-    meta = S.get(spreadsheetId=ID, fields="sheets(properties(sheetId,title,gridProperties))").execute()
+    meta = S.get(spreadsheetId=ID, fields="sheets(properties(sheetId,title,gridProperties),conditionalFormats)").execute()
     sh = {x["properties"]["title"]: x["properties"] for x in meta["sheets"]}
     if tab not in sh or atab not in sh: sys.exit(f"tab '{tab}' / '{atab}' tidak ada — pakai --prepare template/clone")
     sid, asid = sh[tab]["sheetId"], sh[atab]["sheetId"]
     live = S.values().get(spreadsheetId=ID, range=f"'{tab}'!A{DS}:K{DS + len(b.rows) + 60}", valueRenderOption="FORMULA").execute().get("values", [])
     arows, price = build_audit(spec, b, tab)
-    same, changed, _ = plan_patch(b, live, atab, price)
+    same, changed, want = plan_patch(b, live, atab, price)
     if not same or len(live) > len(b.rows) + 3:
         print("STRUKTUR BERUBAH: jumlah/posisi baris RAB beda dengan tab live -> perlu --prepare none (bangun ulang)")
         sys.exit(3)
     full = rab_requests(sid, b, build_header(spec), atab, price)[2]["updateCells"]["rows"]
-    reqs = [{"updateCells": {"range": _rng(sid, DS - 1 + i, DS + i, 0, 11), "rows": [full[i]], "fields": "userEnteredValue,userEnteredFormat,dataValidation"}} for i in changed]
+    rules = next(x.get("conditionalFormats",[]) for x in meta["sheets"] if x["properties"]["sheetId"] == sid)
+    reqs = material_requests(sid, b, rules)
+    for i in changed:
+        old = (list(live[i]) if i < len(live) else []) + [""] * 11
+        # Replacing a spec in an already priced row must not erase manual fills.
+        priced = b.rows[i]["k"] in ("ahs","audit","kusen") and str(old[9]).startswith("=")
+        if priced and _norm(old[7]) == _norm(want[i][7]):
+            for j, value in enumerate(want[i]):
+                if _norm(value) == _norm(old[j]):
+                    continue
+                fields = "userEnteredValue" + (",dataValidation" if j == 5 else "")
+                reqs.append({"updateCells":{"range":_rng(sid,DS-1+i,DS+i,j,j+1),
+                    "rows":[{"values":[full[i]["values"][j]]}],"fields":fields}})
+        else:
+            reqs.append({"updateCells":{"range":_rng(sid,DS-1+i,DS+i,0,11),
+                "rows":[full[i]],"fields":"userEnteredValue,userEnteredFormat,dataValidation"}})
     hdr = build_header(spec)
     live_h = S.values().get(spreadsheetId=ID, range=f"'{tab}'!A1:C{len(hdr)}", valueRenderOption="FORMULA").execute().get("values", [])
     for i, r in enumerate(hdr):
