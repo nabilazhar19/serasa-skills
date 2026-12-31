@@ -74,6 +74,7 @@ Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pa
 | Besi selalu di dalam beton dengan selimutnya, dan ujungnya masuk ke beton sebelah. Di lipatan tangga, besi bawah kedua sisi saling silang | besi bawah tangga digambar di luar betonnya | L |
 | Tanjakan cor pertama dan terakhir beda dari yang lain, supaya sesudah bahan jadi dipasang semuanya sama tinggi | | L |
 | Letak sambungan cor, sparing pipa, dan stek ditentukan sebelum cor. Pipa tidak lewat kolom | | L |
+| Besi yang dilem ke beton lama dihitung sekuat lemnya di dalam segitu, bukan sampai leleh. Selimutnya ikut dalam lubangnya: 30 mm + 0,06 x dalam, atau 0,02 x kalau bornya pakai penuntun lurus ([ETA-17/1056, tabel B5.1](https://www.dibt.de/pdf_storage/2020/ETA-17!1056(8.06.01-80!20)e.pdf)) | kaki sengkang pembungkus sloof masuk 150 mm dianggap leleh, padahal cuma dapat seperempatnya | L |
 | Struktur yang mengganggu ruang, tangga, atau bukaan mengalah duluan ("Prioritas rancangan" di `aturan.md`) | kolom berdiri di jalur tangga | L |
 
 ## MEP
@@ -93,6 +94,8 @@ Yang ditelusuri selalu perjalanan airnya, dari titik jatuh sampai keluar persil.
 | Titik lampu dan AC dicek ke rangka plafon dan balok, dan alat di atas plafon punya lubang kontrol | | L |
 | Lampu, kipas, AC, dan alat yang menggantung punya kode sendiri. Tanpa kode, bendanya kelihatan di 3D tapi hilang dari gambar, beban listrik, dan RAB | kipas plafon ada di model tanpa kode, jadi tidak ada di denah lampu dan RAB | M |
 | Kode cocok dengan bentuk dan ukuran bendanya. Kepala shower di dalam area shower, bukan di atas kloset | kode shower dan pemanas air tertukar di dua toilet, jadi pemanas di atas kloset terbaca sebagai kepala shower | L |
+| Kipas plafon digantung ke beton, dan balingnya minimal 2,3 m dari lantai jadi ([buku pasang MT.EDMA](https://www.mtedma.com/assets/file/GENERAL-FAN-SF-M-172-INDONESIA.pdf)). Rangkanya digambar | kipas di model tidak punya gantungan | L |
+| Pipa atau kabel yang baru muncul di lembar detail tetap dicek ke beton di model, termasuk pembungkus dan plat yang belum dicor | selongsong kabel pompa kolam digambar lewat di dalam pembungkus sloof | L |
 | Pipa dan freon tidak lewat di titik kasau atau kuda-kuda bertumpu di balok | freon Ø52 di dalam tebal atap, persis di tumpuan rusuknya | M, L |
 | Unit dalam AC depannya bebas: tidak di dalam lemari atau rak, tidak di balik kisi. Ruang samping dan atasnya ikut pabrik. Diputuskan waktu desain, sebelum lemarinya digambar (Nabil, 31 Des 2026, buat proyek berikutnya) | dua unit di balik kisi kayu, ruang sampingnya 94 mm padahal pabrik minta 120 | L |
 

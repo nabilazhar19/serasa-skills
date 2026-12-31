@@ -147,12 +147,14 @@ Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: hitu
 
 1. Tandai dulu mana yang sudah jadi. Ukuran dan besinya dari lapangan, bukan dari gambar.
 2. Stek lama: ada berapa batang, diameternya, panjang nongolnya. Panjang lewatannya dari tulangan.json, kira-kira 40 sampai 50 x diameter buat fy 400.
-3. Tidak ada stek: lubang bor + lem. Dalamnya mulai dari 16 x diameter, lalu dicek ke panduan lemnya karena jarak ke tepi beton ikut menentukan.
-4. Gambar letak besi lama, lalu cek lubang barunya tidak kena. Besi lama tidak boleh dipotong.
-5. Cek bisa dikerjakan: ruang buat mesin bor kira-kira 350 mm + panjang mata bor, dan ruang gerak besinya minimal sepanjang yang harus masuk.
-6. Tulis urutannya: gali, cari besi lama, bor, bersihkan, lem, tunggu keras, rakit, bekisting, cor.
+3. Tidak ada stek: lubang bor + lem. Dalamnya mulai dari 16 x diameter, lalu dicek ke panduan lemnya karena jarak ke tepi beton ikut menentukan. Selimutnya minimal 30 mm + 0,06 x dalam lubang, atau 30 mm + 0,02 x dalam kalau bornya pakai penuntun lurus (besi di bawah D25, ETA-17/1056).
+4. Besi yang dilem dihitung sekuat lemnya di dalam segitu, bukan sampai leleh. Kaki sengkang D10 yang masuk 150 mm cuma dapat 4 sampai 6 kN, padahal hitungan biasa menganggapnya 23,6 kN. Geser dan sambungannya dihitung ulang pakai angka lem.
+5. Semua muka beton lama yang ketemu beton baru dikasarkan 6 mm, kolom juga, bukan cuma sloof.
+6. Gambar letak besi lama, lalu cek lubang barunya tidak kena. Besi lama tidak boleh dipotong.
+7. Cek bisa dikerjakan: ruang buat mesin bor kira-kira 350 mm + panjang mata bor, dan ruang gerak besinya minimal sepanjang yang harus masuk.
+8. Tulis urutannya: gali, cari besi lama, bor, bersihkan, lem, tunggu keras, rakit, bekisting, cor.
 
-Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: sengkang U buat pembungkus sloof digambar rapi, padahal kakinya tidak bisa masuk karena ruang geraknya cuma 90 mm.
+Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: sengkang U buat pembungkus sloof digambar rapi, padahal kakinya tidak bisa masuk karena ruang geraknya cuma 90 mm, dan hitungannya menganggap kaki yang cuma masuk 150 mm itu leleh penuh.
 
 ### S4. Urutan cor dan bekisting
 
