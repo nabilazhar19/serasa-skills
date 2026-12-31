@@ -17,6 +17,7 @@ const SEL = 5;                                                           // cm, 
 const BETON = ['plat', 'balok', 'sloof', 'kolom', 'pondasi', 'ring', 'latei', 'tangga beton'];
 const PADAT = [...BETON, 'dinding', 'lantai', 'keramik', 'atap', 'rangka', 'luar', 'lain', 'tangga'];
 const FD = /^(PB-)?FD\b|^SF1$|floor ?drain|saringan lantai/i, RD = /^(PB-)?RD\b|^SR2$|roof ?drain/i;
+const RANGKA = 12, DEK = 40;                                             // cm. RANGKA: kasau C75 + reng 30 di antara kepala dinding dan penutup atap. DEK: jarak tumpuan papan decking
 const BASAH = /^SN-(KD|KJ|SH)\b|kloset|closet|jongkok|shower/i;
 const JUDUL = {
   beton: 'Lantai, dak, atau tangga tanpa beton di bawahnya', dinding: 'Dinding tidak sampai balok, plat, atau atap',
@@ -31,9 +32,13 @@ const m2 = n => n * SEL * SEL / 1e4, tinggi = z => (z < 0 ? '' : '+') + (z / 100
 
 /* E: viewport/elemen.json. T: segitiga per elemen (R.urai). o: {L0, nama: ruang.json, struktur: struktur.json, boleh: logika_boleh.json} */
 function periksa(E, T, o = {}) {
-  const kelas = E.map(e => !e ? '' : e.c === 'tangga' && /beton|^TG-B|^PL-TG/i.test((e.t || '') + ' ' + (e.n || '')) ? 'tangga beton' : e.c);
+  const kelas = E.map(e => !e ? '' : e.c === 'tangga' && /beton|^TG-B|^PL-TG/i.test((e.t || '') + ' ' + (e.n || '')) ? 'tangga beton'
+    : ['lantai', 'luar', 'lain'].includes(e.c) && /\b(talang|plat|rabat|tumpuan|bak|umpak) beton\b/i.test(e.n || '') ? 'plat' : /^F-LL\b/.test(e.t || '') ? 'luar' : e.c);
   // satu objek yang bahannya campur dipecah per bahan ("W-DL-L000-1 · keramik"), jadi disatukan lagi lewat kode dasarnya
   const dasar = E.map(e => e ? String(e.k || e.n || '').split(' · ')[0] : ''), berdinding = new Set(E.map((e, i) => e && !e.t && e.c === 'dinding' ? dasar[i] : '').filter(Boolean));
+  // model yang sudah berkode: bidang tanpa kode dan tanpa tebal itu gambar bantu, bukan bagian bangunan. Yang punya tebal tetap diperiksa
+  const padatan = E.filter(e => e && e.b && PADAT.includes(e.c)), berkode = padatan.length > 12 && padatan.filter(e => e.t).length / padatan.length > .8;
+  const bantu = i => berkode && !E[i].t && [0, 1, 2].some(k => E[i].b[k + 3] - E[i].b[k] < .5);
   const beton = i => BETON.includes(kelas[i]), atap = i => ['atap', 'rangka'].includes(kelas[i]) || /^R-/.test(E[i].t || '');
   const dinding = i => E[i].t ? /^W/.test(E[i].t) : berdinding.has(dasar[i]) && ['dinding', 'keramik', 'luar'].includes(kelas[i]);
   const injak = i => ['lantai', 'keramik', 'plat', 'dinding', 'luar'].includes(kelas[i]) && !/^(KD|KL|PF|R|TC|ST|MD|SN|PB|E)-/.test(E[i].t || '');
@@ -54,7 +59,7 @@ function periksa(E, T, o = {}) {
   const X = p => x0 + (p % w + .5) * SEL, Y = p => y0 + (Math.floor(p / w) + .5) * SEL, petak = (x, y) => { const a = Math.floor((x - x0) / SEL), b = Math.floor((y - y0) / SEL); return a < 0 || b < 0 || a >= w || b >= h ? -1 : b * w + a; };
   const batas = (v, a, n) => [Math.max(0, Math.floor((Math.min(...v) - a) / SEL)), Math.min(n - 1, Math.floor((Math.max(...v) - a) / SEL))];
   for (const [i, t] of T) {
-    if (!E[i] || !PADAT.includes(kelas[i])) continue;
+    if (!E[i] || !PADAT.includes(kelas[i]) || bantu(i)) continue;
     for (let k = 0; k < t.length; k += 9) {
       const a = [t[k + 3] - t[k], t[k + 4] - t[k + 1], t[k + 5] - t[k + 2]], b = [t[k + 6] - t[k], t[k + 7] - t[k + 1], t[k + 8] - t[k + 2]];
       const d = a[0] * b[1] - b[0] * a[1], n = Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], d);
@@ -92,7 +97,9 @@ function periksa(E, T, o = {}) {
     papan.set(p, out); return out;
   };
   const sekitar = p => [p, p - 1, p + 1, p - w, p + w, p - w - 1, p - w + 1, p + w - 1, p + w + 1];
-  const kusen = E.filter(e => e && e.b && e.c === 'kusen'), bukaan = (x, y, a, b) => kusen.some(e => dalam(e.b, x, y, 8) && e.b[2] < b - 1 && e.b[5] > a + 1);
+  const kusen = E.filter(e => e && e.b && e.c === 'kusen'), lubang = E.filter(e => e && e.b && (e.c === 'kusen' || /^P-|^PA\d/.test(e.t || '')));
+  // kusen dan pintu akses sering duduk di satu muka dinding, jadi arah tebalnya dilonggarkan 20 cm, arah panjangnya tetap 8
+  const bukaan = (x, y, a, b) => lubang.some(e => { const t = e.b[3] - e.b[0] < e.b[4] - e.b[1], sx = t ? 20 : 8, sy = t ? 8 : 20; return x >= e.b[0] - sx && x <= e.b[3] + sx && y >= e.b[1] - sy && y <= e.b[4] + sy && e.b[2] < b - 1 && e.b[5] > a + 1; });
 
   /* petak bertanda yang bersebelahan jadi satu temuan. V: petak -> [z, nilai, i] */
   const kumpul = (V, dz = 25) => {
@@ -112,12 +119,14 @@ function periksa(E, T, o = {}) {
 
   /* ---------- 1. yang diinjak punya beton ---------- */
   const lapis = () => Z.map(() => new Map()), kosong = lapis(), dak = new Map();
+  // papan decking memikul dirinya di antara tumpuan, jadi betonnya cukup ada dalam 40 cm. Kepala dinding rendah, bangku, dan meja (sampai 75 cm) yang menyatu dengan dinding bukan lantai
+  const dek = i => /^F-DK\b/.test(E[i].t || '') || /decking/i.test(E[i].n || ''), duduk = (p, b) => { const r = DEK / SEL; for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) if (a * a + c * c <= r * r && datar[p + a * w + c] && padat(p + a * w + c).some(q => beton(q[2]) && q[0] < b + 2 && q[1] > b - 35)) return true; return false; };
   for (let p = 0; p < datar.length; p++) {
     if (!datar[p].length) continue; const S = padat(p);
     for (const q of S) {
       const [, b, i] = q; if (!injak(i)) continue; const lain = S.filter(r => r !== q), lega = kelas[i] === 'dinding' ? 180 : 150;
       if (lain.some(r => r[1] > b + 1 && r[0] < b + lega)) continue;
-      if (!S.some(r => beton(r[2]) && r[0] < b + 2 && r[1] > b - 35) && !(kelas[i] === 'luar' && b < (Z[0] || 0) + 60)) kosong[tkt(b)].set(p, [b, 0, i]);
+      if (!S.some(r => beton(r[2]) && r[0] < b + 2 && r[1] > b - (kelas[i] === 'dinding' ? 82 : 36)) && !(kelas[i] === 'luar' && b < (Z[0] || 0) + 60) && !(dek(i) && duduk(p, b))) kosong[tkt(b)].set(p, [b, 0, i]);
       if (b > (Z[0] || 0) + 200 && !lain.some(r => r[1] > b + 1)) dak.set(p, [b, 0, i]);
     }
   }
@@ -130,7 +139,7 @@ function periksa(E, T, o = {}) {
     for (const q of near) { for (const r of padat(q)) if (beton(r[2]) || atap(r[2])) S.push(r); if (tegak.has(q)) for (const r of dindingDi(q)) D.push(r); }
     for (const [a, b, i] of W) {
       if (b - a < 20) continue; const lain = [...S, ...D.filter(r => r[0] < a - 1 || r[1] > b + 1)];
-      if (!lain.some(r => r[0] <= b + 3 && r[1] > b + 1)) { const n = lain.filter(r => r[0] > b + 3).sort((r, t) => r[0] - t[0])[0]; if (n && !dinding(n[2]) && n[0] - b <= 120 && !bukaan(x, y, b, n[0])) pendek[tkt(b - 150)].set(p, [b, n[0] - b, i]); }
+      if (!lain.some(r => r[0] <= b + 3 && r[1] > b + 1)) { const n = lain.filter(r => r[0] > b + 3).sort((r, t) => r[0] - t[0])[0]; if (n && !dinding(n[2]) && n[0] - b <= 120 && !(atap(n[2]) && n[0] - b <= RANGKA) && !S.some(r => beton(r[2]) && Math.abs(r[1] - b) <= 6 && r[0] < b - 8) && !bukaan(x, y, b, n[0])) pendek[tkt(b - 150)].set(p, [b, n[0] - b, i]); }
       if (!lain.some(r => r[1] >= a - 3 && r[0] < a - 1)) { const n = lain.filter(r => r[1] < a - 3).sort((r, t) => t[1] - r[1])[0]; if (n && !dinding(n[2]) && a - n[1] <= 30 && !bukaan(x, y, n[1], a)) (beton(n[2]) && a - n[1] <= 12 ? alas : gantung)[tkt(a)].set(p, [a, a - n[1], i]); }
     }
   }
@@ -139,7 +148,7 @@ function periksa(E, T, o = {}) {
   sama(pendek, g => lapor('dinding', g.x, g.y, g.z, `sekitar ${g.m} m berhenti di ${tinggi(g.z)}, kurang ${g.cm} cm`, { m: g.m, cm: Math.round(g.hi), el: g.el }, tkt(g.z - 150)));
   sama(gantung, g => lapor('ngambang', g.x, g.y, g.z, `sekitar ${g.m} m mulai di ${tinggi(g.z)}, celah ${g.cm} cm di bawahnya`, { m: g.m, cm: Math.round(g.hi), el: g.el }));
   const A = {}; garis(alas, g => { const a = A[tkt(g.z)] = A[tkt(g.z)] || { ...g, pj: 0 }; a.pj += g.pj / 2; });       // sebabnya satu, dilaporkan sekali per lantai
-  for (const g of Object.values(A)) lapor('alas', g.x, g.y, g.z, `${Math.round(g.pj / 100)} m dinding di lantai ini mulai ${Math.round(g.v)} cm di atas betonnya`, { m: Math.round(g.pj / 100), cm: Math.round(g.v) });
+  for (const g of Object.values(A)) if (g.pj >= 100) lapor('alas', g.x, g.y, g.z, `${Math.round(g.pj / 100)} m dinding di lantai ini mulai ${Math.round(g.v)} cm di atas betonnya`, { m: Math.round(g.pj / 100), cm: Math.round(g.v) });
 
   /* ---------- 3. beton yang dicor bareng ketemu pas ---------- */
   const B = E.map((e, i) => [e, i]).filter(([e, i]) => e && e.b && beton(i));

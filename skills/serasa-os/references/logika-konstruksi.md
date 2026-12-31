@@ -17,6 +17,19 @@ Wajib dibaca sebelum memodel, menghitung struktur, menyusun MEP, menggambar, men
 node ~/serasa-skills/skills/serasa-os/scripts/cek_logika.cjs "<proyek>/_serasa" --lihat
 ```
 
+Yang sah dan sengaja tidak dilaporkan, supaya daftarnya berisi masalah betulan:
+
+| Keadaan | Batasnya | Kenapa sah |
+|---|---|---|
+| Kepala dinding di bawah penutup atap | celah sampai 12 cm | tempat kasau C75 dan reng 30. Celahnya ditutup lisplang atau papan, dan itu digambar di detail atap |
+| Dinding yang kepalanya ring balok | selisih muka atas sampai 6 cm | dindingnya sudah dipegang balok di situ |
+| Papan decking | tumpuan beton dalam 40 cm | papannya memikul di antara tumpuan |
+| Bangku, meja, dan kepala dinding rendah yang menyatu dengan dinding | sampai 75 cm dari lantai | bukan lantai yang diinjak |
+| Kusen dan pintu akses yang duduk di satu muka dinding | 20 cm ke arah tebal dinding | bukaannya tetap di dinding itu |
+| Bidang tanpa kode dan tanpa tebal | cuma kalau modelnya sudah berkode | gambar bantu. Dinding tanpa kode yang punya tebal tetap diperiksa |
+
+Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pasangannya yang salah tetap ketangkap. Melonggarkan batas cuma supaya daftarnya kosong itu dilarang.
+
 - `tahapan.py` menjalankannya sendiri tiap model berubah. Selama ada temuan, butir 1.15, 2.12, 2.13, dan 3.9 tidak lulus, jadi tahap sesudahnya ikut tertahan.
 - Temuannya daftar buat dilihat, bukan vonis. Buka letaknya di model dulu.
 - Yang memang disengaja dicatat atas nama orang yang memutuskan: `--boleh "dinding 2:867,1633" --oleh Rani --bukti "parapet jemuran"`. AI tidak bisa mengizinkan sendiri.

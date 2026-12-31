@@ -51,6 +51,23 @@ T('kusen terbuka dan tertutup', () => ada('ganda', M => { M['P1-1b'] = ['kusen',
 const tipe = n => ({ tipe: Object.fromEntries([...Array(n)].map((_, i) => ['K1-' + i, { g: 'kolom', b: 150, h: 300, n: 6 + 2 * i, d: 13, sk: [8, 150, 200] }])) });
 T('tiga variasi besi boleh, empat tidak', () => { ada([], () => {}, { struktur: tipe(3) }); ada('besi', () => {}, { struktur: tipe(4) }); ada([], () => {}, { struktur: tipe(4), boleh: { besi: { 'kolom 150x300': 'disetujui PA' } } }); });
 T('tipe yang tidak dipasang tidak dihitung', () => ada([], () => {}, { struktur: { ...tipe(4), batang: [{ s: 'K1-0' }, { s: 'x' }], penampang: { x: { tipe: 'K1-1' } } } }));
+/* ---------- yang sah tidak boleh dilaporkan, dan pasangannya yang salah tetap harus ketangkap ---------- */
+const atap = z => M => { M['W-9'] = ['dinding', 'W-HB10', [0, 0, 322, 400, 10, 422]]; M['R-1'] = ['atap', 'R-AT', [-20, -20, z, 420, 14, z + 4]]; };
+T('kepala dinding di bawah genteng: setebal rangkanya boleh, lebih dari itu celah', () => { ada([], atap(432)); ada('dinding', atap(444)); });
+T('dinding yang kepalanya ring balok sudah selesai di situ', () => { const M = b => m => { m['W-5'][2][5] = 260; if (b) m['B-6'] = ['balok', 'B2', [150, 15, 245, 165, 285, 260]]; }; ada([], M(1)); ada('dinding', M(0)); });
+const dek = n => M => { M['DK-1'] = ['lantai', 'F-DK', [430, 40, 2, 630, 240, 5]]; for (let i = 0; i < n; i++) M['TB-' + i] = ['plat', 'PL-TB', [430 + i * 63, 40, -10, 441 + i * 63, 240, 2]]; };
+T('decking di atas tumpuan beton boleh, tanpa tumpuan tidak', () => { ada([], dek(4)); ada('beton', dek(0)); });
+const rak = z => M => { M['W-1 · kayu'] = ['dinding', 'W-HB10', [165, 15, z, 385, z > 60 ? 285 : 75, z + 5]]; };
+T('bangku yang menyatu dengan dinding bukan lantai, lantai di 85 cm tanpa beton iya', () => { ada([], rak(30)); assert.ok(jenis(cek(rak(80))).includes('beton')); });
+const tirai = t => M => { M['X-1'] = ['dinding', undefined, [250, 150, 0, 350, 150 + t, 200]]; };
+T('bidang tanpa kode dan tanpa tebal diabaikan, dinding tanpa kode tetap diperiksa', () => { ada([], tirai(0)); ada('dinding', tirai(10)); });
+const akses = p => M => { M['W-5'][2][5] = 210; M['W-5b'] = ['dinding', 'W-HB10', [150, 15, 210, 165, 100, 280]]; M['W-5c'] = ['dinding', 'W-HB10', [150, 160, 210, 165, 285, 280]]; if (p) M['P-LK-1'] = ['lain', 'P-LK', [150, 100, 210, 152.5, 160, 280]]; };
+T('pintu akses di satu muka dinding dihitung bukaan', () => { ada([], akses(1)); ada('dinding', akses(0)); });
+T('dinding mulai dari lantai jadi cuma dilaporkan kalau panjangnya 1 m lebih', () => ada([], M => { M['W-5'][2][4] = 225; M['W-5b'] = ['dinding', 'W-HB10', [150, 225, 0, 165, 285, 280]]; }));
+const talang = n => M => { M[n] = ['lantai', 'F-TL', [430, 40, 200, 480, 200, 215]]; M['K9'] = ['kolom', 'K1', [430, 40, -90, 445, 55, 200]]; };
+T('talang beton menopang dirinya, talang seng tidak', () => { ada([], talang('Talang beton 1')); ada('beton', talang('Talang seng 1')); });
+T('taman dan jalan di luar tidak butuh plat', () => ada([], M => { M['F-LL-1'] = ['lantai', 'F-LL', [430, 40, -20, 630, 240, -15]]; }));
+
 T('yang disetujui PA tetap dicatat tapi tidak dihitung', () => { const M = M => { M['W-5'][2][5] = 260; }, r = ada('dinding', M), l = r.temuan[0].letak; ada([], M, { boleh: { dinding: { [l]: 'sekat rendah' } } }); assert.strictEqual(cek(M, { boleh: { dinding: { [l]: 'sekat rendah' } } }).temuan.length, 1); });
 
 T('satu jenis diizinkan semua, misalnya rumah kayu', () => ada([], M => { M['PL-0'][2] = [0, 0, -17, 165, 300, -5]; M['SL-3'] = ['sloof', 'SL-1', [385, 0, -35, 400, 285, -5]]; }, { boleh: { beton: { '*': 'rumah kayu' }, dinding: { '*': 'x' }, ngambang: { '*': 'x' }, alas: { '*': 'x' } } }));
