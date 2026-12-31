@@ -43,11 +43,11 @@ ANALISIS = [
   "Buka gambar teknis pabriknya, simpan alamat atau berkasnya.", "Tulis tiga angka: ukuran badan, jarak titik pipa dari dinding JADI, dan ruang buat memasang dan merawatnya.", "Ukur yang sama di model. Beda lebih dari 10 mm berarti modelnya diperbaiki.",
   "Kalau pipanya sudah terpasang di lapangan, alatnya yang dicarikan tipe lain.", "Unit dalam AC: depannya bebas. Tidak di dalam lemari atau rak, dan tidak di balik kisi. Ruang samping dan atasnya ikut pabrik. Diputuskan waktu desain, sebelum lemarinya digambar."], "lubang kloset di model 387 mm dari dinding, tipenya butuh 470", dict(hitung=1)),
  ("S1", 2, "Jejak beban sampai tanah", "tandon, bak tanaman, tangga, dan kolom yang berdiri di balok", [
-  "Hitung beratnya: air 1000, tanah basah 1800, beton 2400 kg/m3.", "Sebut urutan yang memikul: plat atau balok, lalu kolom, lalu pondasi, dengan kodenya.", "Buka struktur.json bagian titik dan dinding. Bebannya harus ada di situ dengan angka yang sama.", "Tidak ada atau beda jauh: masukkan, jalankan rangka_beton.py dan tulangan.cjs lagi."],
+  "Hitung beratnya: air 1000, tanah basah 1800, beton 2400 kg/m3.", "Sebut urutan yang memikul: plat atau balok, lalu kolom, lalu pondasi, dengan kodenya.", "Buka struktur.json. Beban titik ditulis [nomor simpul, kN], beban dinding [nomor batang, tinggi m, panjang m]. Bebannya harus ada di situ dengan angka yang sama.", "Tidak ada atau beda jauh: masukkan, jalankan rangka_beton.py dan tulangan.cjs lagi."],
   "beban tandon dan bak tanaman sempat tidak ikut dihitung", dict(hitung=1, kedua=1)),
  ("S2", 2, "Hitungan tangan elemen terberat", "selalu, dan diulang tiap struktur berubah", [
   "Jangan buka hasil mesin dulu. Hitung dengan cara sendiri.", "Kolom: N = luas yang dipikul x jumlah lantai x q. Rumah dua lantai q total sekitar 10 sampai 12 kN/m2 per lantai, sudah termasuk dinding.", "Balok: M = q x L^2 / 8 kalau ujungnya bebas berputar, q x L^2 / 10 kalau menerus. Balok pinggir ditambah berat dinding di atasnya.",
-  "Plat: M = q x Lx^2 / 10 per meter lebar. Besi perlu = M x 10^6 / (0,9 x fy x 0,9 x d) mm2 per meter.", "Tiang: beban kolom dibagi jumlah tiang, bandingkan dengan daya dukung dari sondir.", "Baru buka hasil mesin. Beda lebih dari 20 persen harus ketemu sebabnya, bukan dimaklumi."],
+  "Plat: M = q x Lx^2 / 10 per meter lebar. Besi perlu = M x 10^6 / (0,9 x fy x 0,9 x d) mm2 per meter.", "Tiang: beban kolom dibagi jumlah tiang, bandingkan dengan daya dukung dari sondir.", "Baru buka hasil mesin di tulangan.json, isinya besi dan rasio tiap tipe. Belum ada: jalankan node tulangan.cjs <folder _serasa> dulu, karena struktur.json cuma masukannya.", "Beda lebih dari 20 persen harus ketemu sebabnya, bukan dimaklumi. Ukuran penampang di struktur.json juga dicocokkan ke bendanya di model."],
   "hitungan lama lolos karena bebannya kurang, bukan karena strukturnya kuat", dict(hitung=1, kedua=1)),
  ("S3", 2, "Beton baru ketemu beton lama", "ada bagian yang sudah dicor atau rumah lama yang disambung", [
   "Tandai dulu mana yang sudah jadi. Ukuran dan besinya dari lapangan, bukan dari gambar.", "Stek lama: ada berapa batang, diameternya, panjang nongolnya. Panjang lewatannya dari tulangan.json, kira-kira 40 sampai 50 x diameter buat fy 400.", "Tidak ada stek: lubang bor + lem. Dalamnya mulai dari 16 x diameter, lalu dicek ke panduan lemnya karena jarak ke tepi beton ikut menentukan.",
@@ -138,18 +138,29 @@ def jarak(a, b): return math.hypot(max(b[0] - a[3], 0, a[0] - b[3]), max(b[1] - 
 
 
 # ---------------------------------------------------------------- pemilih benda: satu fungsi per analisis
+def puncak(D, e):
+    """atas susunan kusen yang bertumpuk. Boven di atas jendela juga bukaan, jadi dinding yang tersisa dihitung dari atasnya"""
+    b = list(e["b"])
+    while True:
+        n = [k["b"][5] for k in D.c["kusen"] if k is not e and BUKAAN.match(tipe(k)) and kena(k["b"], b, 3) and b[2] + 20 < k["b"][2] < b[5] + 15 and k["b"][5] > b[5] + 5]
+        if not n: return b[5]
+        b[5] = max(n)
+
+
 def c_a1(D):
-    K = [e for c in ("balok", "ring", "latei", "plat") for e in D.c[c]]; G = {}
+    K = [e for c in ("balok", "ring", "latei", "plat") for e in D.c[c]]; G = {}; lebar = lambda b: max(b[3] - b[0], b[4] - b[1])
     for e in D.c["kusen"]:
         b = e["b"]; w = max(b[3] - b[0], b[4] - b[1])
         if not BUKAAN.match(tipe(e)) or w < 90 or b[5] - b[2] < 40: continue
+        a = puncak(D, e)
+        if any(k is not e and BUKAAN.match(tipe(k)) and lebar(k["b"]) >= 90 and k["b"][2] < b[2] - 20 and kena(k["b"], b, 3) and puncak(D, k) == a for k in D.c["kusen"]): continue   # boven ikut baris jendela di bawahnya
         q = 0 if b[3] - b[0] > b[4] - b[1] else 1; pas = lambda k: min(k["b"][q + 3], b[q + 3]) - max(k["b"][q], b[q]) > .8 * w
-        A = sorted([k for k in K if kena(k["b"], b, 3) and k["b"][2] > b[5] - 15 and pas(k)], key=lambda k: k["b"][2]); c = A[0]["b"][2] - b[5] if A else None
+        A = sorted([k for k in K if kena(k["b"], b, 3) and k["b"][2] > a - 15 and pas(k)], key=lambda k: k["b"][2]); c = A[0]["b"][2] - a if A else None
         if c is not None and c <= 8: continue
-        G.setdefault((tipe(e), None if c is None else round(c / 5)), []).append((e, A[0] if A else None, c))
+        G.setdefault((tipe(e), None if c is None else round(c / 5)), []).append((e, A[0] if A else None, c, a))
     for (t, _), L in sorted(G.items(), key=str):
-        e, k, c = L[0]; b = e["b"]
-        yield baris("A1", "+".join(kode(x[0]) for x in L[:6]), letak(D, b), "Bukaan %s lebar %s m. %s Siapa yang menahan dinding di atasnya?" % (t, m(max(b[3] - b[0], b[4] - b[1])), "Balok terdekat %s, %d cm di atas kusen." % (kode(k), c) if k else "Tidak ada balok atau plat yang pas di atasnya."), kotak(x[0] for x in L))
+        e, k, c, a = L[0]; b = e["b"]
+        yield baris("A1", "+".join(kode(x[0]) for x in L[:6]), letak(D, b), "Bukaan %s lebar %s m. %s Siapa yang menahan dinding di atasnya?" % (t, m(max(b[3] - b[0], b[4] - b[1])), "%s terdekat %s, %d cm di atas %s." % ("Plat" if k["c"] == "plat" else "Balok", kode(k), c, "boven-nya" if a > b[5] + 5 else "kusen") if k else "Tidak ada balok atau plat yang pas di atasnya."), kotak(x[0] for x in L))
 
 
 def c_a2(D):
@@ -247,9 +258,17 @@ def c_s1(D):
     for k, L in sorted(G.items()): yield baris("S1", "kolom di " + k, letak(D, L[0]["b"]), "Kolom %s berdiri di balok %s, bukan di kolom. Beban kolomnya berapa, dan baloknya dihitung dengan beban itu?" % (", ".join(kode(e) for e in L[:6]), k), kotak(L))
 
 
+def bentang(D, e):
+    """jarak bersih terpanjang antar tumpuan balok ini, cm. Tumpuan: kolom, atau balok melintang yang sama atau lebih dalam. Ujung tanpa tumpuan dihitung sampai ujung baloknya"""
+    b = e["b"]; q = 0 if b[3] - b[0] > b[4] - b[1] else 1; p, o = b[q], 0; lintang = lambda k: k[q + 3] - k[q] < k[4 - q] - k[1 - q]
+    T = [k["b"] for k in D.c["kolom"] if not praktis(k) and k["b"][2] < b[2] and k["b"][5] > b[2] - 10] + [k["b"] for c in PIKUL for k in D.c[c] if k is not e and lintang(k["b"]) and k["b"][2] <= b[2] + 1 and k["b"][5] > b[2]]
+    for k in sorted((k for k in T if kena(k, b, 2)), key=lambda k: k[q]): o = max(o, k[q] - p); p = max(p, k[q + 3])
+    return max(o, b[q + 3] - p)
+
+
 def c_s2(D):
     s = D.st; pj = [e for e in D.c["balok"] + D.c["ring"] if e["b"][5] - e["b"][2] > 12]; u = lambda e: max(e["b"][3] - e["b"][0], e["b"][4] - e["b"][1])
-    if pj: e = max(pj, key=u); b = e["b"]; yield baris("S2", "balok " + kode(e), letak(D, b), "Balok terpanjang %s, %s m, ukuran %d x %d mm. Momen dan besi bawahnya berapa menurut hitungan tangan, dan berapa menurut mesin?" % (kode(e), m(u(e)), round(min(b[3] - b[0], b[4] - b[1]) * 10), round((b[5] - b[2]) * 10)), kotak([e]))
+    if pj: e = max(pj, key=lambda e: (bentang(D, e), u(e))); b = e["b"]; yield baris("S2", "balok " + kode(e), letak(D, b), "Bentang terpanjang ada di balok %s, %s m bersih antar tumpuan (panjang bendanya %s m), ukuran %d x %d mm. Momen dan besi bawahnya berapa menurut hitungan tangan, dan berapa menurut mesin?" % (kode(e), m(bentang(D, e)), m(u(e)), round(min(b[3] - b[0], b[4] - b[1]) * 10), round((b[5] - b[2]) * 10)), kotak([e]))
     P = sorted(s.get("panel") or [], key=lambda p: -min(p.get("lx") or 0, p.get("ly") or 0))[:1]
     for p in P: yield baris("S2", "plat " + p["n"], "%s x %s m" % (p["lx"], p["ly"]), "Panel plat terbesar %s. Momen per meter dan jarak besinya berapa menurut hitungan tangan, dan berapa menurut mesin?" % p["n"], p)
     K = [e for e in D.c["kolom"] if e["b"][2] < D.Z[0] + 60 and e["b"][5] - e["b"][2] > 150 and not praktis(e)]
@@ -480,15 +499,15 @@ def ramai(D, L, n, petak=100):
     return o
 
 
-def bersih(D, s, v):
-    """geser letak potongan sampai tidak lewat kolom, karena potongan yang lewat kolom menutupi isinya"""
+def bersih(D, s, v, b=None):
+    """geser letak potongan sampai tidak lewat kolom, karena potongan yang lewat kolom menutupi isinya. b: benda yang harus tetap kepotong"""
     K = [k["b"] for k in D.c["kolom"]]
-    return min((v + g for g in range(-60, 61, 5)), key=lambda q: (sum(k[s] < q < k[s + 3] for k in K) * 40 + abs(q - v)))
+    return min((v + g for g in range(-60, 61, 5) if not g or not b or b[s] + 5 < v + g < b[s + 3] - 5), key=lambda q: (sum(k[s] < q < k[s + 3] for k in K) * 40 + abs(q - v)))
 
 
 def titik(D, n):
     """(nama, sumbu, letak, kotak) titik potongan tahap n"""
-    zb, za = D.Z[0], max([e["b"][5] for e in D.E if e["c"] in BETON] or [600]); o = []; j = lambda b, s, nm, z0, z1, l=320: o.append((nm, "xy"[s], bersih(D, s, tgh(b)[s]), (tgh(b)[1 - s] - l, z0, tgh(b)[1 - s] + l, z1)))
+    zb, za = D.Z[0], max([e["b"][5] for e in D.E if e["c"] in BETON] or [600]); o = []; j = lambda b, s, nm, z0, z1, l=320: o.append((nm, "xy"[s], bersih(D, s, tgh(b)[s], b), (tgh(b)[1 - s] - l, z0, tgh(b)[1 - s] + l, z1)))
     basah = []
     for e in sorted(D.c["sanitair"], key=lambda e: not re.search(r"^SN-K|kloset|closet", tipe(e) + str(e.get("n")), re.I)):
         if all(jarak(e["b"], q["b"]) > 200 or D.lt(e["b"][2] - 100) != D.lt(q["b"][2] - 100) for q in basah): basah.append(e)
@@ -545,6 +564,9 @@ def angka(t):
     return h(ast.parse(t.strip(), mode="eval").body)
 
 
+RENCANA = re.compile(r"\bbelum (di|ada|selesai)|^\W*(usul|rencana|nanti|akan|tanya)\b|\bmenunggu\b|\btodo\b", re.I); AI_ = re.compile(r"\bkata (ai|claude|gpt|gemini|model|agen|agent|sesi|subagen)\b", re.I)
+
+
 def cek_hitung(t):
     """hitungan ditulis "3,2 x 2,8 x 165 = 1478; 1478 / 100 = 14,8". Tiap tanda sama dengan dihitung ulang di sini"""
     S = [q for q in re.split(r"[;\n]", str(t or "")) if "=" in q]
@@ -576,7 +598,10 @@ def cek(D, r, j, semua):
         if not p: K.append("bukti gambarnya belum ada. Pakai --potong, lihat gambarnya, lalu tulis nama berkasnya di bukti")
     elif not cek_bukti(D, j.get("bukti")): K.append("buktinya belum jelas. Isi kode elemen di model, berkas yang ada, alamat halaman pabrik, atau \"kata <nama> <tanggal>\"")
     if f.get("baru") and len(str(j.get("baru") or "").strip()) < 40: K.append("hal yang belum ada aturannya belum ditulis. Kalau tidak ada, sebutkan apa saja yang sudah dicek")
-    if j.get("temuan") and len(str(j.get("tindak") or "").strip()) < 20: K.append("temuannya belum dibereskan: %s" % str(j["temuan"])[:90])
+    if j.get("temuan"):
+        h = str(j.get("selesai") or "").strip()
+        if len(str(j.get("tindak") or "").strip()) < 20: K.append("temuannya belum dibereskan: %s" % str(j["temuan"])[:90])
+        elif len(h) < 20 or RENCANA.search(h) or not (re.search(r"\d", h) and not AI_.search(h)): K.append("temuannya belum dibereskan, baru rencana: %s. Isi selesai kalau sudah: apa yang berubah dan ukurannya sekarang, atau \"kata <nama> <tanggal>\" kalau PA memutuskan dibiarkan" % str(j["temuan"])[:90])
     if f.get("kedua") and not K:
         q = j.get("dibaca") or {}
         if len(str(q.get("hasil") or "").strip()) < 20: K.append("belum dibaca orang atau sesi kedua")
@@ -629,7 +654,7 @@ def cetak(B, semua=False, maks=12):
     return "\n".join(o)
 
 
-CONTOH = {"S1 PB-TO-L900-E2": {"jawab": "Tandon 1.038 kg duduk di plat S-1 L+900, turun ke balok B1-L900-E2 lalu kolom K2-L630-E2 sampai pile cap P1. Di struktur.json bebannya 1,96 kN di simpul 416, harusnya 10,2 kN.", "hitung": "1,038 x 1000 = 1038 kg; 1038 x 9,81 / 1000 = 10,2 kN", "bukti": "struktur.json; PB-TO-L900-E2", "temuan": "beban tandon kurang 8,2 kN", "tindak": "beban di simpul 416 diganti jadi 10,2 kN, tulangan.cjs dijalankan lagi, semua masih lulus"},
+CONTOH = {"S1 PB-TO-L900-E2": {"jawab": "Tandon 1.038 kg duduk di plat S-1 L+900, turun ke balok B1-L900-E2 lalu kolom K2-L630-E2 sampai pile cap P1. Di struktur.json bebannya 1,96 kN di simpul 416, harusnya 10,2 kN.", "hitung": "1,038 x 1000 = 1038 kg; 1038 x 9,81 / 1000 = 10,2 kN", "bukti": "struktur.json; PB-TO-L900-E2", "temuan": "beban tandon kurang 8,2 kN", "tindak": "beban di simpul 416 diganti, tulangan.cjs dijalankan lagi", "selesai": "simpul 416 sekarang 10,2 kN, tulangan.cjs lulus semua, rasio tertinggi 0,71"},
           "K3 ruang basah Toilet lantai 1": {"jawab": "lima benda, masing-masing: bahan, ukuran, nempel ke mana, dipasang sesudah apa, airnya ke mana ...", "bukti": "analisis/K3_ruang_basah_Toilet_lantai_1 0a1b2c3d4e.png", "baru": "hal yang janggal dan belum ada aturannya, atau apa saja yang sudah dicek sampai yakin tidak ada"}}
 
 
@@ -661,7 +686,7 @@ python3 $S "<proyek>/_serasa" --dibaca cek.json --oleh "sesi pemeriksa"
 
 1. Skrip memilih bendanya dari model. Yang mengerjakan tidak boleh menambah alasan buat melewati satu baris. Barisnya hilang sendiri kalau bendanya memang sudah tidak ada.
 2. Tiap baris dijawab sendiri: angkanya, sumbernya, dan temuannya kalau ada. Jawaban "aman" atau "sudah dicek" ditolak. Hitungan dihitung ulang sama skrip.
-3. Temuan ditulis di `temuan`, dan baru beres kalau `tindak` terisi. Yang mengubah desain ditanyakan ke PA dulu.
+3. Temuan ditulis di `temuan`, rencananya di `tindak`. Barisnya baru beres kalau `selesai` terisi: apa yang sudah berubah dan ukurannya sekarang. Rencana atau usul tidak menutup baris. Yang mengubah desain ditanyakan ke PA dulu, dan kalau PA memutuskan dibiarkan, `selesai` diisi `kata <nama> <tanggal>: <keputusannya>`.
 4. Baris bertanda pembaca kedua dibuka sesi lain yang cuma dapat model dan pertanyaannya, tanpa jawaban yang pertama. Dia menghitung sendiri, baru dibandingkan.
 5. `tahapan.py` menolak menutup tahap selama ada baris kosong, basi, atau temuannya belum dibereskan. Semua baris tanpa satu temuan pun juga dianggap mencurigakan dan minta dibaca ulang.
 
@@ -718,7 +743,7 @@ def main():
         T = {r["id"]: r for n in (1, 2, 3, 4) if a.tahap in (None, n) for r in susun(d, n)[2]}; asing = [k for k in q if k not in T]
         for k, v in q.items():
             if k in asing: continue
-            if a.isi: S.setdefault("jawab", {})[k] = {**{x: v.get(x) for x in ("jawab", "hitung", "bukti", "temuan", "tindak", "baru") if v.get(x)}, "oleh": a.oleh, "tgl": tgl, "sidik": T[k]["sidik"]}
+            if a.isi: S.setdefault("jawab", {})[k] = {**{x: v.get(x) for x in ("jawab", "hitung", "bukti", "temuan", "tindak", "selesai", "baru") if v.get(x)}, "oleh": a.oleh, "tgl": tgl, "sidik": T[k]["sidik"]}
             elif k in (S.get("jawab") or {}): S["jawab"][k]["dibaca"] = dict(hasil=v if isinstance(v, str) else v.get("hasil"), oleh=a.oleh, tgl=tgl)
         simpan(d, S); D = Data(d); semua = list((S.get("jawab") or {}).values()); buruk = 0
         for k in q:

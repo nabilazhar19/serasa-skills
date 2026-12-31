@@ -78,6 +78,8 @@ Yang ditelusuri selalu perjalanan airnya, dari titik jatuh sampai keluar persil.
 | Vent berakhir 15 cm di atas atap, atau 200 cm kalau atapnya dipakai orang, dan 3 m dari bukaan atau 60 cm di atasnya (SNI 8153:2015, 6.13.2) | | M, L |
 | Tinggi stopkontak, saklar, dan kran diukur dari lantai jadi ruangnya sendiri | tinggi lantai 2 ditulis dari lantai 1 | L |
 | Titik lampu dan AC dicek ke rangka plafon dan balok, dan alat di atas plafon punya lubang kontrol | | L |
+| Kepala shower ada di dalam area shower, bukan di atas kloset, dan kaca atau sekatnya di antara dua itu | kepala shower di model tepat di atas kloset, sekatnya di belakang shower | L |
+| Pipa dan freon tidak lewat di titik kasau atau kuda-kuda bertumpu di balok | freon Ø52 di dalam tebal atap, persis di tumpuan rusuknya | M, L |
 | Unit dalam AC depannya bebas: tidak di dalam lemari atau rak, tidak di balik kisi. Ruang samping dan atasnya ikut pabrik. Diputuskan waktu desain, sebelum lemarinya digambar (Nabil, 31 Des 2026, buat proyek berikutnya) | dua unit di balik kisi kayu, ruang sampingnya 94 mm padahal pabrik minta 120 | L |
 
 SNI 8153:2015 dibaca dari [salinan pindaian di archive.org](https://archive.org/details/SNI81532015SistemPlambingPadaBangunanGedung). Sebelum angkanya dikutip ke gambar atau laporan, cocokkan sekali lagi ke halaman aslinya.

@@ -34,7 +34,7 @@ class Alur(unittest.TestCase):
         """isi lembar kerja analisis wajib satu tahap dengan jawaban yang sah"""
         import analisis as A; g = os.path.join(s.d, "potongan.png"); open(g, "w").close(); PY(SK("analisis.py"), s.d, "--tahap", str(tahap)); D, S, B = A.susun(s.d, tahap)
         J = {r["id"]: dict(jawab=f"Baris {r['id']} sudah dilihat: ukurannya 150 x 300 mm, dipikul balok di bawahnya, dan sisanya 40 mm. " * 2, hitung="0,15 x 0,3 x 2400 = 108", bukti="potongan.png", baru="sudah dicek sambungan, tinggi, arah air, dan urutan pasangnya, tidak ada yang baru") for r in B}
-        k = next(iter(J), None); k and J[k].update(temuan="baloknya kurang 20 mm", tindak="balok diperbesar, sudah disimpan di model")
+        k = next(iter(J), None); k and J[k].update(temuan="baloknya kurang 20 mm", tindak="balok diperbesar lalu disimpan di model", selesai="balok sekarang 150 x 320 mm, diukur lagi di model")
         s.w("jawab.json", J); PY(SK("analisis.py"), s.d, "--tahap", str(tahap), "--isi", os.path.join(s.d, "jawab.json"), "--oleh", "Rani"); s.w("baca.json", {i: "dihitung ulang dari awal, hasilnya sama" for i in J}); PY(SK("analisis.py"), s.d, "--tahap", str(tahap), "--dibaca", os.path.join(s.d, "baca.json"), "--oleh", "Doni")
         r, k = A.nilai(s.d, tahap); s.assertTrue(r or len(B) == 0, k)
     def isi(s, tahap, kecuali=()):

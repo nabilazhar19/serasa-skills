@@ -24,6 +24,8 @@ class Analisis(unittest.TestCase):
     # --- memilih benda
     def test_bukaan_tanpa_penahan(s): s.pas("A1", [e("J4-1", "J4", "kusen", 100, 0, 90, 400, 12, 220)], [e("J4-1", "J4", "kusen", 100, 0, 90, 400, 12, 278)], BALOK)
     def test_bukaan_sempit_tidak_ditagih(s): s.isi(BALOK, e("J1-1", "J1", "kusen", 100, 0, 90, 170, 12, 220)); s.assertEqual(s.id("A1"), [])
+    def test_boven_dihitung_dari_atasnya(s):
+        s.isi(BALOK, e("J4-1", "J4", "kusen", 100, 0, 90, 400, 12, 200), e("J4-1b", "J4", "kusen", 100, 0, 202, 300, 12, 250), e("J4-1c", "J4", "kusen", 302, 0, 202, 400, 12, 250)); r = list(A.c_a1(A.Data(s.d))); s.assertEqual([x["benda"] for x in r], ["J4-1"]); s.assertIn("30 cm di atas boven-nya", r[0]["tanya"])
     def test_ujung_menggantung(s): s.pas("A3", [dict(PLAT, b=[0, 0, 316, 1000, 600, 328])], [PLAT], *K, BALOK, e("B1-2", "B1", "balok", 0, 585, 280, 800, 600, 328))
     def test_atap_menjorok_tanpa_tumpuan(s):
         """bidang atap 7 derajat: tepi depannya 160 cm di depan dinding ditagih, yang nempel dinding tidak"""
@@ -37,6 +39,9 @@ class Analisis(unittest.TestCase):
     def test_tandon_di_atap_ditagih_bebannya(s): s.isi(PLAT, e("PB-TO-1", "PB-TO", "plumbing", 100, 100, 330, 200, 200, 470, v=1.04)); r = list(A.c_s1(A.Data(s.d))); s.assertIn("1040 kg", r[0]["tanya"])
     def test_kolom_di_atas_balok(s): s.pas("S1", [e("K2-9", "K2", "kolom", 400, 0, 328, 415, 15, 600)], [e("K2-9", "K2", "kolom", 0, 0, 328, 15, 30, 600)], *K, BALOK)
     def test_hitungan_tangan_selalu_ada(s): s.isi(PLAT, BALOK, *K); s.assertEqual([x.split()[0] for x in s.id("S2")], ["balok", "kolom"]); s.isi(); s.assertEqual(s.id("S2"), ["belum ada rangka"])
+    def test_bentang_dari_kolom_ke_kolom(s):
+        s.isi(PLAT, *K, e("B9-1", "B9", "balok", 0, 900, 280, 1200, 915, 328), *[e("K9-%d" % i, "K9", "kolom", x, 900, 0, x + 15, 915, 280) for i, x in enumerate((0, 500, 1185))]); r = list(A.c_s2(A.Data(s.d)))[0]; s.assertIn("6,70 m bersih", r["tanya"]); s.assertIn("12,00 m", r["tanya"])
+        L = [PLAT, *K, e("B9-1", "B9", "balok", 0, 900, 280, 1200, 915, 328), *[e("B8-%d" % x, "B8", "balok", x, 500, z, x + 15, 1000, 328) for x, z in ((0, 280), (400, 300), (800, 270), (1185, 280))]]; s.isi(*L); s.assertEqual(A.bentang(A.Data(s.d), next(q for q in A.Data(s.d).E if q["k"] == "B9-1")), 785)   # yang di 400 lebih dangkal, jadi bukan tumpuan
     def test_beton_lama(s):
         L = (e("SL-1", "SL-TB1", "sloof", 0, 0, -35, 800, 15, -5), *K); s.isi(*L, tahapan=dict(punya=["skp"])); s.assertEqual(s.id("S3"), [])
         s.isi(*L, tahapan=dict(punya=["bangun"])); s.assertEqual(s.id("S3")[0], "tandai yang sudah jadi"); s.assertIn("kolom 150 x 200 sampai 400", s.id("S3"))
@@ -58,6 +63,13 @@ class Analisis(unittest.TestCase):
         s.assertEqual(coba()[0], 0, coba()[1])
         for x, k in ((dict(jawab="aman"), "kependekan"), (dict(jawab="Dindingnya ditahan sama balok yang ada di atasnya jadi kuat"), "tidak menyebut satu angka"), (dict(hitung="0,1 x 0,6 x 600 = 50"), "salah"), (dict(bukti="pasti"), "buktinya belum jelas"), (dict(temuan="belum ada penahannya"), "belum dibereskan")): c, o = coba(**x); s.assertEqual(c, 1); s.assertIn(k, o)
         s.assertIn("siapa yang menjawab", s.j("--isi", os.path.join(s.d, "q.json"))[1])
+    def test_rencana_bukan_beres(s):
+        """model lain di effort medium menulis "BELUM DIKERJAKAN" di tindak dan barisnya kehitung beres (31 Des 2026)"""
+        s.isi(PLAT, BALOK, e("J4-1", "J4", "kusen", 100, 0, 90, 400, 12, 220)); D = A.Data(s.d); r = next(A.PILIH["A1"](D)); j = dict(jawab="Dinding 60 cm di atas J4 tidak ada yang menahan, janggutan beton 80 x 600 mm.", hitung="0,1 x 0,6 x 600 = 36", bukti="B1-1", temuan="dinding 60 cm tanpa penahan", tindak="BELUM DIKERJAKAN: usul janggutan beton 80 x 600 mm")
+        for x in ({}, dict(selesai="usul janggutan 80 x 600 mm"), dict(selesai="belum dimodel, menunggu 2 hari"), dict(selesai="kata Claude 31 Des dibiarkan saja")): s.assertIn("baru rencana", " ".join(A.cek(D, r, {**j, **x}, [j])))
+        for x in ("janggutan 80 x 600 mm sudah di model, digantung ke B1-1", "kata Rani 31 Des: dibiarkan, dindingnya diganti kaca"): s.assertEqual(A.cek(D, r, dict(j, selesai=x), [j]), [])
+    def test_potongan_ruang_basah_kena_klosetnya(s):
+        s.isi(PLAT, BALOK, *K, e("K8-1", "K8", "kolom", 108, 90, 0, 128, 110, 300), e("SN-KD-1", "SN-KD", "sanitair", 100, 100, 0, 140, 170, 80)); v = [q[2] for q in A.titik(A.Data(s.d), 1) if q[0].startswith("ruang basah")]; s.assertTrue(v and 100 < v[0] < 140, v)
     def test_benda_berubah_kebuka_lagi(s):
         s.test_jawaban_ngasal_ditolak(); J = json.load(open(os.path.join(s.d, "analisis.json")))["jawab"]["A1 J4-1"]; s.isi(BALOK, e("J4-1", "J4", "kusen", 100, 0, 90, 460, 12, 220)); r = next(A.PILIH["A1"](A.Data(s.d))); s.assertIn("berubah sejak dijawab", A.cek(A.Data(s.d), r, J, [J])[0])
     def test_pembaca_kedua_orang_lain(s):

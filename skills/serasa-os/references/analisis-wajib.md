@@ -15,7 +15,7 @@ python3 $S "<proyek>/_serasa" --dibaca cek.json --oleh "sesi pemeriksa"
 
 1. Skrip memilih bendanya dari model. Yang mengerjakan tidak boleh menambah alasan buat melewati satu baris. Barisnya hilang sendiri kalau bendanya memang sudah tidak ada.
 2. Tiap baris dijawab sendiri: angkanya, sumbernya, dan temuannya kalau ada. Jawaban "aman" atau "sudah dicek" ditolak. Hitungan dihitung ulang sama skrip.
-3. Temuan ditulis di `temuan`, dan baru beres kalau `tindak` terisi. Yang mengubah desain ditanyakan ke PA dulu.
+3. Temuan ditulis di `temuan`, rencananya di `tindak`. Barisnya baru beres kalau `selesai` terisi: apa yang sudah berubah dan ukurannya sekarang. Rencana atau usul tidak menutup baris. Yang mengubah desain ditanyakan ke PA dulu, dan kalau PA memutuskan dibiarkan, `selesai` diisi `kata <nama> <tanggal>: <keputusannya>`.
 4. Baris bertanda pembaca kedua dibuka sesi lain yang cuma dapat model dan pertanyaannya, tanpa jawaban yang pertama. Dia menghitung sendiri, baru dibandingkan.
 5. `tahapan.py` menolak menutup tahap selama ada baris kosong, basi, atau temuannya belum dibereskan. Semua baris tanpa satu temuan pun juga dianggap mencurigakan dan minta dibaca ulang.
 
@@ -121,7 +121,7 @@ Butir 2.14 di `tahapan.py`.
 
 1. Hitung beratnya: air 1000, tanah basah 1800, beton 2400 kg/m3.
 2. Sebut urutan yang memikul: plat atau balok, lalu kolom, lalu pondasi, dengan kodenya.
-3. Buka struktur.json bagian titik dan dinding. Bebannya harus ada di situ dengan angka yang sama.
+3. Buka struktur.json. Beban titik ditulis [nomor simpul, kN], beban dinding [nomor batang, tinggi m, panjang m]. Bebannya harus ada di situ dengan angka yang sama.
 4. Tidak ada atau beda jauh: masukkan, jalankan rangka_beton.py dan tulangan.cjs lagi.
 
 Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: beban tandon dan bak tanaman sempat tidak ikut dihitung.
@@ -135,7 +135,8 @@ Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: beba
 3. Balok: M = q x L^2 / 8 kalau ujungnya bebas berputar, q x L^2 / 10 kalau menerus. Balok pinggir ditambah berat dinding di atasnya.
 4. Plat: M = q x Lx^2 / 10 per meter lebar. Besi perlu = M x 10^6 / (0,9 x fy x 0,9 x d) mm2 per meter.
 5. Tiang: beban kolom dibagi jumlah tiang, bandingkan dengan daya dukung dari sondir.
-6. Baru buka hasil mesin. Beda lebih dari 20 persen harus ketemu sebabnya, bukan dimaklumi.
+6. Baru buka hasil mesin di tulangan.json, isinya besi dan rasio tiap tipe. Belum ada: jalankan node tulangan.cjs <folder _serasa> dulu, karena struktur.json cuma masukannya.
+7. Beda lebih dari 20 persen harus ketemu sebabnya, bukan dimaklumi. Ukuran penampang di struktur.json juga dicocokkan ke bendanya di model.
 
 Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: hitungan lama lolos karena bebannya kurang, bukan karena strukturnya kuat.
 
