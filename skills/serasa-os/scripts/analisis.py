@@ -41,7 +41,7 @@ ANALISIS = [
   "Lendutan ujung = q x L^4 / (8 x E x I), batasnya L/180.", "Cek yang menarik ke belakang: siapa yang menahan supaya tidak menjungkit."], "atap depan menggantung tanpa batang yang menahannya, ketahuan waktu dihitung", dict(hitung=1, kedua=1)),
  ("A4", 1, "Alat cocok dengan gambar pabrik", "tiap tipe sanitair, tangki, pompa, AC, dan alat dapur", [
   "Buka gambar teknis pabriknya, simpan alamat atau berkasnya.", "Tulis tiga angka: ukuran badan, jarak titik pipa dari dinding JADI, dan ruang buat memasang dan merawatnya.", "Ukur yang sama di model. Beda lebih dari 10 mm berarti modelnya diperbaiki.",
-  "Kalau pipanya sudah terpasang di lapangan, alatnya yang dicarikan tipe lain."], "lubang kloset di model 387 mm dari dinding, tipenya butuh 470", dict(hitung=1)),
+  "Kalau pipanya sudah terpasang di lapangan, alatnya yang dicarikan tipe lain.", "Unit dalam AC: depannya bebas. Tidak di dalam lemari atau rak, dan tidak di balik kisi. Ruang samping dan atasnya ikut pabrik. Diputuskan waktu desain, sebelum lemarinya digambar."], "lubang kloset di model 387 mm dari dinding, tipenya butuh 470", dict(hitung=1)),
  ("S1", 2, "Jejak beban sampai tanah", "tandon, bak tanaman, tangga, dan kolom yang berdiri di balok", [
   "Hitung beratnya: air 1000, tanah basah 1800, beton 2400 kg/m3.", "Sebut urutan yang memikul: plat atau balok, lalu kolom, lalu pondasi, dengan kodenya.", "Buka struktur.json bagian titik dan dinding. Bebannya harus ada di situ dengan angka yang sama.", "Tidak ada atau beda jauh: masukkan, jalankan rangka_beton.py dan tulangan.cjs lagi."],
   "beban tandon dan bak tanaman sempat tidak ikut dihitung", dict(hitung=1, kedua=1)),

@@ -99,6 +99,7 @@ Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: atap
 2. Tulis tiga angka: ukuran badan, jarak titik pipa dari dinding JADI, dan ruang buat memasang dan merawatnya.
 3. Ukur yang sama di model. Beda lebih dari 10 mm berarti modelnya diperbaiki.
 4. Kalau pipanya sudah terpasang di lapangan, alatnya yang dicarikan tipe lain.
+5. Unit dalam AC: depannya bebas. Tidak di dalam lemari atau rak, dan tidak di balik kisi. Ruang samping dan atasnya ikut pabrik. Diputuskan waktu desain, sebelum lemarinya digambar.
 
 Wajib: jawab, bukti, hitung. Pernah kejadian: lubang kloset di model 387 mm dari dinding, tipenya butuh 470.
 
