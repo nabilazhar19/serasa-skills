@@ -173,7 +173,7 @@ Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: seng
 **Penting waktu:** tiap lantai yang dicor, dan tiap dua balok yang jaraknya di bawah 200 mm.
 
 1. Sebut yang dicor bareng dan letak sambungan cornya (di sepertiga tengah bentang, bukan di tumpuan).
-2. Daftar yang harus tertanam sebelum cor: selongsong pipa, stek, angkur kusen, pipa kabel di plat.
+2. Daftar yang harus tertanam sebelum cor: selongsong pipa, stek, angkur kusen, pipa kabel, dan kotak lampu. Tiap benda bernomor di lembar struktur elemen itu, bukan cuma di lembar listrik atau pipanya.
 3. Cek papan bekisting dan penggetar bisa masuk. Celah di bawah 200 mm: gabung jadi satu balok.
 4. Beton di atas plat yang sudah jadi (undakan, talang, dudukan kaca) ditulis kapan dicornya.
 
@@ -199,9 +199,10 @@ Butir 3.11 di `tahapan.py`.
 2. Miring: panjang mendatar x 2 persen (1 persen paling sedikit). Bandingkan dengan beda tinggi kedua ujungnya di model.
 3. Cek diameternya tidak mengecil ke hilir dan belokannya bisa dirojok.
 4. Vent: tiap kloset dan rangkaian panjang punya udara.
-5. Berhenti di tengah atau naik ke hilir = temuan.
+5. Muka saringan lantai, taman, dan atap rata atau di bawah permukaan di sekelilingnya, dan di bawah ambang pintu terdekat.
+6. Berhenti di tengah atau naik ke hilir = temuan.
 
-Wajib: jawab, bukti, hitung. Pernah kejadian: satu cabang pipa kotor 1,16 m tidak ke mana-mana, dan buangan AC satu kamar menanjak.
+Wajib: jawab, bukti, hitung. Pernah kejadian: satu cabang pipa kotor 1,16 m tidak ke mana-mana, buangan AC satu kamar menanjak, dan saringan taman 100 mm di atas tanah sehingga airnya baru masuk waktu sudah setinggi ambang pintu dapur.
 
 ### M2. Pipa muat di tempatnya
 
@@ -233,9 +234,10 @@ Wajib: jawab, bukti, hitung. Pernah kejadian: tangki air hujan di RAB ternyata s
 1. Pakai watt MASUK dari pelat nama alat, bukan watt keluaran motornya.
 2. Jumlahkan yang wajar menyala bersamaan, bagi 0,85 jadi VA.
 3. Bandingkan dengan daya PLN yang direncanakan. Lewat 80 persen berarti ditawarkan naik daya ke PA.
-4. Pompa, pemanas air, dan AC punya grup sendiri. Yang dekat air lewat ELCB.
+4. Pompa, pemanas air, dan AC punya grup sendiri.
+5. Semua stop kontak biasa, alat dekat air, dan lampu kamar mandi lewat ELCB 30 mA. Lampu dan stop kontak beda ELCB, supaya satu bocor rumahnya tidak gelap semua.
 
-Wajib: jawab, bukti, hitung. Pernah kejadian: pompa ditulis 125 W, padahal watt masuknya 330.
+Wajib: jawab, bukti, hitung. Pernah kejadian: pompa ditulis 125 W, padahal watt masuknya 330, dan 20 stop kontak kamar tidak lewat ELCB.
 
 ### M5. Alat yang harus bisa dibuka
 
@@ -244,8 +246,9 @@ Wajib: jawab, bukti, hitung. Pernah kejadian: pompa ditulis 125 W, padahal watt 
 1. Daftar yang ketutup: stop kran, pompa, kotak sambung, exhaust, unit AC, filter, sambungan pemanas air.
 2. Tiap satu disebut lubang kontrolnya: letak, ukuran bersih, dan bahannya.
 3. Bayangkan tangan orang yang mengganti alatnya. Minimal 450 x 450 mm buat orang, 300 x 300 buat tangan.
+4. Alat di luar rumah: tukang servisnya naik lewat mana, berdiri di mana, dan tidak menginjak lembar atap.
 
-Wajib: jawab, bukti. Pernah kejadian: saf air tidak punya pintu periksa.
+Wajib: jawab, bukti. Pernah kejadian: saf air tidak punya pintu periksa, dan tiga unit luar AC di atas skylight tidak punya tempat berdiri.
 
 ### K3. Keliling bebas MEP
 
