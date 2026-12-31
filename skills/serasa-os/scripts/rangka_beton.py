@@ -366,6 +366,9 @@ def satukan_tiang(R, pel):
     dihubungkan batang kaku ke sana, dan momennya dipikul sloof. Tanpa ini dua tumpuan terpisah menahan momen yang sebenarnya tidak bisa ditahan satu tiang."""
     P, per = R["simpul"], defaultdict(list)
     for t in R["tumpuan"]: per[t[5]].append(t)
+    for e, L in per.items():   # satu pile cap di dua tempat berjauhan = nomor elemennya dobel di model, beban beberapa tiang kejumlah jadi satu
+        r = max(math.dist(u[2:4], w[2:4]) for u in L for w in L)
+        if r > 250: raise SystemExit(f"Pile cap elemen {e} dipakai {len(L)} tumpuan yang berjauhan sampai {r / 100:.1f} m. Beri kode sendiri untuk tiap pile cap di model, ekspor lagi, baru jalankan ini.")
     baru, n = [], 0
     for e, L in per.items():
         p = pel.get(e) or {}; xy = p.get("tiang_xy") or []

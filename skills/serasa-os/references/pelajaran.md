@@ -9,6 +9,9 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Ruby LayOut hanya bisa export PDF, JPG, dan PNG. DWG/DXF lewat menu File › Export.
 - Viewport LayOut bergeser ke pusat kamera scene saat dijangkar. Buat ulang viewport dengan bingkai lebih besar. `Layout::Group` tidak punya `layer_instance`; periksa anak-anaknya.
 - Kode plugin diperiksa sintaksnya di Ruby 2.7, 3.2, dan 3.4 (SketchUp 2021, 2024, 2027).
+- LayOut dari skrip dikerjakan satu lembar tiap giliran timer (`SGKLembar.buat`, lalu tanya `SGKLembar.kabar`). Sekali jalan untuk banyak lembar bikin SketchUp kelihatan mati dan panggilan MCP-nya putus (31 Des 2026).
+- SketchUp yang tidak menjawab belum tentu macet. Tunggu dan lihat pemakaian prosesornya dulu, bisa jadi masih menyelesaikan perintah terakhir. Jangan pernah dimatikan dari luar, pekerjaan yang belum disimpan milik orangnya (31 Des 2026).
+- Sebelum mengerjakan model, cek lagi file yang terbuka. Pemiliknya bisa pindah proyek di tengah hari (31 Des 2026).
 - MCP SketchUp: panggilan pertama tiap sesi kadang "Method not found", ulangi sekali. Batas waktu bawaan 15 detik; kerja berat dijalankan di belakang lalu dipantau.
 
 ## Model manual
@@ -26,6 +29,7 @@ Hal yang sudah pernah salah atau makan waktu. Baca sebelum menyentuh SketchUp, L
 - Posisi objek di dalam grup bersarang sempat salah terbaca, sehingga satu pipa yang menembus kolom lolos dari cek bentrok. Hitung posisi dengan transformasi semua induknya.
 - `clash_check` bawaannya cuma memeriksa `STR|ARS`. Isi `"clash_disiplin": "STR|ARS|MEP"` di bagian `qa` pada `serasa.json` supaya MEP ikut. Irisannya berhenti di 400 pasangan pertama (`qa.clash_maks`). `bentrok_cakupan` di laporan QA menyebut apa yang benar-benar diperiksa.
 - Di Andara dilaporkan sisa 2 bentrok, padahal stopkontak menabrak kusen dan kaca karena bendanya tanpa kode atau bukan solid (29 Des 2026). Sejak plugin 0.8 benda seperti itu keluar di `perlu_dilihat`, dibandingkan lewat kotak batasnya. Itu daftar untuk dilihat, bukan jumlah bentrok.
+- Kipas plafon ada di model, tapi komponennya tanpa kode, jadi hilang dari denah lampu, beban listrik, dan RAB. Baru ketahuan waktu fotonya dilihat sesudah semua lembar listrik jadi (31 Des 2026). Sekarang `cek_logika.cjs` mencari benda tanpa kode yang menggantung. Sebelum menggambar, buka juga daftar benda tanpa kode dan cocokkan ke foto 3D tiap ruang.
 - Pompa di model cuma 1 padahal diagram DED 5, pipa buangan datar, dan dua aliran terbalik. Semuanya kelihatan dari diagram sistem kalau dibaca sebelum memodel. (Andara, 29 Des 2026)
 
 ## Gambar kerja (rev0 Andara, 29-30 Des 2026)

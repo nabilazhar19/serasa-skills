@@ -68,6 +68,12 @@ const talang = n => M => { M[n] = ['lantai', 'F-TL', [430, 40, 200, 480, 200, 21
 T('talang beton menopang dirinya, talang seng tidak', () => { ada([], talang('Talang beton 1')); ada('beton', talang('Talang seng 1')); });
 T('taman dan jalan di luar tidak butuh plat', () => ada([], M => { M['F-LL-1'] = ['lantai', 'F-LL', [430, 40, -20, 630, 240, -15]]; }));
 
+const lepas = (n, c, b, x = {}) => M => { M[n] = [c, null, b, { k: null, n: n + ' (belum berkode)', ...x }]; };
+T('kipas yang menggantung tanpa kode ketangkap, apa pun kelas tebakannya', () => { for (const c of ['lain', 'lantai', 'rangka']) { const r = ada('gantung', lepas('kipas', c, [200, 80, 240, 340, 220, 270])); assert.strictEqual(r.temuan.length, 1); assert.ok(/140 x 140 x 30 cm di \+2.40, 240 cm di atas lantai/.test(r.temuan[0].ket), r.temuan[0].ket); } });
+T('lampu berkode, kap yang nempel ke titik berkode, kursi, dan bidang tipis bukan temuan', () => ada([], M => {
+  M['E40-1'] = ['listrik', 'E40', [200, 80, 240, 340, 220, 270]]; M['E17-1'] = ['listrik', 'E17', [60, 120, 276, 72, 132, 280]]; lepas('kap', 'lain', [56, 116, 230, 76, 136, 276])(M);
+  lepas('kursi', 'lain', [300, 200, 0, 345, 245, 90])(M); lepas('garis', 'lain', [200, 60, 250, 340, 60, 270])(M); }));
+
 T('yang disetujui PA tetap dicatat tapi tidak dihitung', () => { const M = M => { M['W-5'][2][5] = 260; }, r = ada('dinding', M), l = r.temuan[0].letak; ada([], M, { boleh: { dinding: { [l]: 'sekat rendah' } } }); assert.strictEqual(cek(M, { boleh: { dinding: { [l]: 'sekat rendah' } } }).temuan.length, 1); });
 
 T('satu jenis diizinkan semua, misalnya rumah kayu', () => ada([], M => { M['PL-0'][2] = [0, 0, -17, 165, 300, -5]; M['SL-3'] = ['sloof', 'SL-1', [385, 0, -35, 400, 285, -5]]; }, { boleh: { beton: { '*': 'rumah kayu' }, dinding: { '*': 'x' }, ngambang: { '*': 'x' }, alas: { '*': 'x' } } }));

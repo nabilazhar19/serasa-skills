@@ -23,6 +23,7 @@ const JUDUL = {
   beton: 'Lantai, dak, atau tangga tanpa beton di bawahnya', dinding: 'Dinding tidak sampai balok, plat, atau atap',
   ngambang: 'Dinding ngambang', alas: 'Dinding mulai dari lantai jadi, harusnya dari atas beton', celah: 'Beton bercelah',
   fd: 'Floor drain', rd: 'Roof drain', pipa: 'Ujung pipa tidak berakhir di benda', vent: 'Ujung pipa vent', besi: 'Variasi besi kebanyakan', ganda: 'Kusen dimodel dua kali',
+  gantung: 'Benda menggantung tanpa kode, tidak masuk gambar, beban listrik, dan RAB',
 };
 const cocok = (rx, e) => rx.test(e.t || '') || rx.test(e.k || '') || rx.test(e.n || '');
 const dalam = (b, x, y, s = 0) => x >= b[0] - s && x <= b[3] + s && y >= b[1] - s && y <= b[4] + s;
@@ -203,6 +204,27 @@ function periksa(E, T, o = {}) {
   const B9 = (o.boleh || {}).besi || {}; for (const [u, b] of Object.entries(U)) if (Object.keys(b).length > 3) H.push({ jenis: 'besi', letak: '', ruang: '', ket: `${u} punya ${Object.keys(b).length} variasi besi, maksimal 3`, ...(B9[u] || B9['*'] ? { boleh: 1 } : {}) });
   const G = {}; for (const e of kusen) if (e.t) { const s = ((e.r || '') + ' ' + (e.n || '')).match(/\((terbuka|tertutup)\)/i); if (s) (G[e.t] = G[e.t] || {})[s[1].toLowerCase()] = e; }
   for (const [t, g] of Object.entries(G)) if (g.terbuka && g.tertutup) lapor('ganda', ...tengah(g.tertutup), `${t} ada dua, terbuka dan tertutup. Yang dihitung satu, satunya lagi dipindah ke tag tanpa kode`);
+  /* ---------- 7. lampu, kipas, dan alat yang menggantung tanpa kode. Potongan yang bersambung disatukan jadi satu benda, lalu diukur jaraknya ke lantai di bawahnya ---------- */
+  if (berkode) {
+    const satu = n => { const p = Array.from({ length: n }, (_, i) => i), cari = a => { while (p[a] !== a) a = p[a] = p[p[a]]; return a; }; return [cari, (a, b) => { a = cari(a); b = cari(b); if (a !== b) p[a] = b; }]; };
+    const lebar = (b, c) => { for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], c[j]); b[j + 3] = Math.max(b[j + 3], c[j + 3]); } return b; }, P = [];
+    for (const [i, t] of T) {
+      if (!E[i] || !E[i].b || E[i].k || E[i].t) continue; const n = t.length / 9, [cari, ikat] = satu(n), titik = new Map(), B = new Map();
+      for (let q = 0; q < n; q++) for (let s = 0; s < 9; s += 3) { const k = `${Math.round(t[q * 9 + s])},${Math.round(t[q * 9 + s + 1])},${Math.round(t[q * 9 + s + 2])}`; if (titik.has(k)) ikat(titik.get(k), q); else titik.set(k, q); }
+      for (let q = 0; q < n; q++) for (let s = 0; s < 9; s += 3) { const v = [t[q * 9 + s], t[q * 9 + s + 1], t[q * 9 + s + 2]], a = cari(q); B.set(a, lebar(B.get(a) || [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], [...v, ...v])); }
+      for (const b of B.values()) if (Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) >= 3) P.push([b, i]);
+    }
+    P.sort((a, b) => a[0][0] - b[0][0]); const kena = (a, b, s) => [0, 1, 2].every(j => a[j] - s <= b[j + 3] && b[j] - s <= a[j + 3]), [cari, ikat] = satu(P.length), S = new Map();
+    for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length && P[b][0][0] <= P[a][0][3] + 2; b++) if (kena(P[a][0], P[b][0], 2)) ikat(a, b);
+    P.forEach(([b, i], a) => { a = cari(a); const g = S.get(a) || { b: [...b], i }; lebar(g.b, b); S.set(a, g); });
+    const alat = E.filter(e => e && e.b && e.t && ['listrik', 'plumbing', 'sanitair', 'ac'].includes(e.c));
+    for (const { b, i } of S.values()) {
+      const u = [0, 1, 2].map(j => b[j + 3] - b[j]); if (Math.min(...u) < .5 || alat.some(e => kena(e.b, b, 2))) continue;      // bidang tipis itu gambar bantu. Yang nempel ke titik berkode sudah terwakili kodenya
+      let z = -1e9; for (let y = b[1]; y <= b[4] + SEL; y += SEL) for (let x = b[0]; x <= b[3] + SEL; x += SEL) for (const [q, j] of datar[petak(Math.min(x, b[3]), Math.min(y, b[4]))] || []) if (q <= b[2] + 1 && q > z && (E[j].k || E[j].t) && (injak(j) || beton(j))) z = q;
+      if (z < -1e8 || b[2] - z < 180) continue;
+      lapor('gantung', (b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2], `benda ${u.map(Math.round).join(' x ')} cm di ${tinggi(b[2])}, ${Math.round(b[2] - z)} cm di atas lantai, belum punya kode (${E[i].n})`, {}, tkt(z + 10));
+    }
+  }
   return { temuan: H, lantai: Z.map(z => Math.round(z)), drain: { fd, rd }, dak: kumpul(dak).filter(g => m2(g.n) >= 1).map(g => ({ letak: `${tkt(g.z) + 1}:${Math.round(g.x)},${Math.round(g.y)}`, z: g.z, m2: +m2(g.n).toFixed(1) })) };
 }
 

@@ -72,7 +72,7 @@ TAHAP = [
   ("3.5", "ai", "Ukuran sesuai kebutuhan", "diameter, kemiringan, daya, dan jumlah grup dihitung dari beban alat", "Hitung kebutuhan air, buangan, dan listrik, cocokkan dengan ukuran di model.", {}),
   ("3.6", "ai", "Jalur dan titik sesuai aturan", "lewat shaft, plafon, atau tertanam di dinding; tidak menembus kolom, tidak melayang, tidak di luar dinding perimeter; level dan susunan titik sama dengan gambar dan enak dilihat di 3D", "Periksa tiap jalur dan titik di model terhadap gambar, ambil screenshot sebelum bilang beres.", {}),
   ("3.7", "ai", "Jalur tersambung", "tiap titik tersambung sampai sumber atau pembuangannya, arah alirannya benar, dan pipa buangan miring ke arah buang", "Telusuri tiap titik sampai ujung sistemnya, cek arah aliran dan beda tinggi kedua ujung pipa buangan.", {}),
-  ("3.9", "otomatis", "Ujung pipa dan saringan", "tiap ujung pipa berakhir di kran, alat, floor drain, roof drain, bak kontrol, atau saluran kota; floor drain ada di sudut dan dekat sanitairnya; tiap dak, talang, dan atap datar punya roof drain; ujung vent cukup tinggi", "Perbaiki di model menurut daftar temuannya. Floor drain dan roof drain dimodel sebagai benda, bukan cuma ujung pipa.", {}),
+  ("3.9", "otomatis", "Ujung pipa, saringan, dan alat gantung", "tiap ujung pipa berakhir di kran, alat, floor drain, roof drain, bak kontrol, atau saluran kota; floor drain ada di sudut dan dekat sanitairnya; tiap dak, talang, dan atap datar punya roof drain; ujung vent cukup tinggi; lampu, kipas, dan alat yang menggantung punya kode", "Perbaiki di model menurut daftar temuannya. Floor drain dan roof drain dimodel sebagai benda, bukan cuma ujung pipa. Benda tanpa kode tidak masuk gambar, beban listrik, dan RAB.", {}),
   ("3.10", "ai", "Titik pipa ikut gambar pabrik", "jarak lubang kloset ke dinding jadi, tinggi titik air, dan ukuran meja cocok dengan gambar teknis alat yang dipakai", "Buka gambar teknis pabrik tiap alat, lalu cocokkan jaraknya di model. Produk yang belum dipilih diisi yang setara dulu, dengan sumber dan tanggalnya, lalu disebutkan ke PA.", {}),
   ("3.11", "otomatis", "Analisis wajib MEP", "jejak air tiap alat, tempat pipa, tangki dalam tanah, daya listrik, dan lubang kontrol dijawab di lembar kerja analisis.py tahap 3", "Jalankan analisis.py --tahap 3 dengan effort tertinggi, jawab barisnya satu per satu.", {}),
   ("3.8", "pa", "MEP diterima", "PA sudah melihat jalurnya di 3D, atau sudah bilang cukup melihatnya di gambar kerja", "Jalur MEP-nya mau lu lihat di 3D, atau cukup di gambar kerja nanti?", {}),
@@ -272,7 +272,7 @@ def a_rab(D):
 
 
 # sebutan temuan cek_logika di checklist
-LOGIKA = {"beton": "lantai atau tangga tanpa beton", "dinding": "dinding tidak sampai balok atau plat", "ngambang": "dinding ngambang", "alas": "lantai yang dindingnya mulai di atas keramik", "celah": "beton bercelah", "fd": "masalah floor drain", "rd": "masalah roof drain", "pipa": "ujung pipa tanpa sambungan", "vent": "ujung vent kurang tinggi", "besi": "ukuran beton dengan besi lebih dari 3 macam", "ganda": "kusen dimodel dua kali"}
+LOGIKA = {"beton": "lantai atau tangga tanpa beton", "dinding": "dinding tidak sampai balok atau plat", "ngambang": "dinding ngambang", "alas": "lantai yang dindingnya mulai di atas keramik", "celah": "beton bercelah", "fd": "masalah floor drain", "rd": "masalah roof drain", "pipa": "ujung pipa tanpa sambungan", "vent": "ujung vent kurang tinggi", "besi": "ukuran beton dengan besi lebih dari 3 macam", "ganda": "kusen dimodel dua kali", "gantung": "benda menggantung tanpa kode"}
 
 
 def a_logika(*jenis):
@@ -300,7 +300,7 @@ def a_analisis(n):
     return f
 
 
-OTOMATIS = {"1.17": a_analisis(1), "2.14": a_analisis(2), "3.11": a_analisis(3), "4.5": a_analisis(4), "1.8": a_kode, "1.15": a_logika("ganda"), "2.12": a_logika("beton", "dinding", "ngambang", "alas", "celah"), "2.13": a_logika("besi"), "3.9": a_logika("pipa", "fd", "rd", "vent"), "5.5": a_gambar, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "2.7": a_bawah, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
+OTOMATIS = {"1.17": a_analisis(1), "2.14": a_analisis(2), "3.11": a_analisis(3), "4.5": a_analisis(4), "1.8": a_kode, "1.15": a_logika("ganda"), "2.12": a_logika("beton", "dinding", "ngambang", "alas", "celah"), "2.13": a_logika("besi"), "3.9": a_logika("pipa", "fd", "rd", "vent", "gantung"), "5.5": a_gambar, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "2.7": a_bawah, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
 BATAS_TUNDA = 5   # butir yang ditunda harus beres sebelum tahap ini
 LEWAT_QA = {"1.8": "ARS", "4.1": "*"}   # butir yang membaca laporan QA -> disiplin yang tidak boleh berubah sesudahnya
 
