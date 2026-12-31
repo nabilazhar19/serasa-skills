@@ -687,8 +687,9 @@ python3 $S "<proyek>/_serasa" --dibaca cek.json --oleh "sesi pemeriksa"
 1. Skrip memilih bendanya dari model. Yang mengerjakan tidak boleh menambah alasan buat melewati satu baris. Barisnya hilang sendiri kalau bendanya memang sudah tidak ada.
 2. Tiap baris dijawab sendiri: angkanya, sumbernya, dan temuannya kalau ada. Jawaban "aman" atau "sudah dicek" ditolak. Hitungan dihitung ulang sama skrip.
 3. Temuan ditulis di `temuan`, rencananya di `tindak`. Barisnya baru beres kalau `selesai` terisi: apa yang sudah berubah dan ukurannya sekarang. Rencana atau usul tidak menutup baris. Yang mengubah desain ditanyakan ke PA dulu, dan kalau PA memutuskan dibiarkan, `selesai` diisi `kata <nama> <tanggal>: <keputusannya>`.
-4. Baris bertanda pembaca kedua dibuka sesi lain yang cuma dapat model dan pertanyaannya, tanpa jawaban yang pertama. Dia menghitung sendiri, baru dibandingkan.
-5. `tahapan.py` menolak menutup tahap selama ada baris kosong, basi, atau temuannya belum dibereskan. Semua baris tanpa satu temuan pun juga dianggap mencurigakan dan minta dibaca ulang.
+4. Sebelum menjawab, cocokkan kode ke ukuran bendanya. Kode yang tertukar bikin analisisnya salah arah: 31 Des 2026 pemanas air 37 liter di atas kloset terbaca sebagai kepala shower karena kodenya tertukar.
+5. Baris bertanda pembaca kedua dibuka sesi lain yang cuma dapat model dan pertanyaannya, tanpa jawaban yang pertama. Dia menghitung sendiri, baru dibandingkan.
+6. `tahapan.py` menolak menutup tahap selama ada baris kosong, basi, atau temuannya belum dibereskan. Semua baris tanpa satu temuan pun juga dianggap mencurigakan dan minta dibaca ulang.
 
 ## Kapan dikerjakan
 
