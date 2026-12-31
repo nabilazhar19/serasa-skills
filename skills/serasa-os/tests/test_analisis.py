@@ -36,6 +36,9 @@ class Analisis(unittest.TestCase):
             try: return [r["tanya"] for r in A.c_a3(D)]
             finally: A.segitiga = asli
         s.assertIn("1,60 m", " ".join(M(0))); s.assertEqual(M(150), [])
+    def test_jendela_rendah(s):
+        """sisi bawah 50 cm dari lantai atas ditagih, 90 cm tidak. Pintu geser bukan jendela"""
+        s.pas("A5", [e("J4-1", "J4", "kusen", 100, 0, 378, 440, 12, 508)], [e("J4-1", "J4", "kusen", 100, 0, 418, 440, 12, 548), e("JP3-1", "JP3", "kusen", 100, 200, 328, 500, 210, 598)], PLAT); s.isi(PLAT, e("J4-1", "J4", "kusen", 100, 0, 378, 440, 12, 508)); s.assertIn("sekitar 50 cm", list(A.c_a5(A.Data(s.d)))[0]["tanya"])
     def test_tandon_di_atap_ditagih_bebannya(s): s.isi(PLAT, e("PB-TO-1", "PB-TO", "plumbing", 100, 100, 330, 200, 200, 470, v=1.04)); r = list(A.c_s1(A.Data(s.d))); s.assertIn("1040 kg", r[0]["tanya"])
     def test_kolom_di_atas_balok(s): s.pas("S1", [e("K2-9", "K2", "kolom", 400, 0, 328, 415, 15, 600)], [e("K2-9", "K2", "kolom", 0, 0, 328, 15, 30, 600)], *K, BALOK)
     def test_hitungan_tangan_selalu_ada(s): s.isi(PLAT, BALOK, *K); s.assertEqual([x.split()[0] for x in s.id("S2")], ["balok", "kolom"]); s.isi(); s.assertEqual(s.id("S2"), ["belum ada rangka"])

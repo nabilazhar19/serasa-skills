@@ -104,6 +104,18 @@ Wajib: jawab, bukti, hitung, dibaca orang atau sesi kedua. Pernah kejadian: atap
 
 Wajib: jawab, bukti, hitung. Pernah kejadian: lubang kloset di model 387 mm dari dinding, tipenya butuh 470.
 
+### A5. Jendela rendah dan tepi jatuh
+
+**Penting waktu:** jendela yang sisi bawahnya kurang dari 80 cm dari lantai.
+
+1. Ukur dari lantai jadi: sisi bawah kaca, dan sisi bawah bagian yang bisa dibuka. Rak, dipan, atau meja rendah di depannya ikut dihitung, karena anak naik dari situ.
+2. Lihat di luarnya turun berapa: tanah, dak, bak tanaman, atau void.
+3. Kaca yang mulai kurang dari 80 cm dari lantai pakai tempered atau laminasi.
+4. Di lantai atas, bagian bukanya dibatasi 10 cm pakai kunci, dinaikkan, atau dipagar. Yang mana, itu keputusan PA karena mengubah cara jendelanya dipakai.
+5. Sekalian cek void, tangga, dan atap yang bisa dinaiki: pagarnya minimal 100 cm, celahnya kurang dari 10 cm, dan tidak ada pijakan di depannya.
+
+Wajib: jawab, bukti. Pernah kejadian: jendela geser kamar anak di lantai dua mulai 55 cm dari lantai, di depannya ada rak 40 cm.
+
 ### K1. Keliling bebas arsitektur
 
 **Penting waktu:** selalu: tangga, ruang basah, bukaan terbesar, dan fasad.

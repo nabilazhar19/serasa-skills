@@ -42,6 +42,9 @@ ANALISIS = [
  ("A4", 1, "Alat cocok dengan gambar pabrik", "tiap tipe sanitair, tangki, pompa, AC, dan alat dapur", [
   "Buka gambar teknis pabriknya, simpan alamat atau berkasnya.", "Tulis tiga angka: ukuran badan, jarak titik pipa dari dinding JADI, dan ruang buat memasang dan merawatnya.", "Ukur yang sama di model. Beda lebih dari 10 mm berarti modelnya diperbaiki.",
   "Kalau pipanya sudah terpasang di lapangan, alatnya yang dicarikan tipe lain.", "Unit dalam AC: depannya bebas. Tidak di dalam lemari atau rak, dan tidak di balik kisi. Ruang samping dan atasnya ikut pabrik. Diputuskan waktu desain, sebelum lemarinya digambar."], "lubang kloset di model 387 mm dari dinding, tipenya butuh 470", dict(hitung=1)),
+ ("A5", 1, "Jendela rendah dan tepi jatuh", "jendela yang sisi bawahnya kurang dari 80 cm dari lantai", [
+  "Ukur dari lantai jadi: sisi bawah kaca, dan sisi bawah bagian yang bisa dibuka. Rak, dipan, atau meja rendah di depannya ikut dihitung, karena anak naik dari situ.", "Lihat di luarnya turun berapa: tanah, dak, bak tanaman, atau void.", "Kaca yang mulai kurang dari 80 cm dari lantai pakai tempered atau laminasi.",
+  "Di lantai atas, bagian bukanya dibatasi 10 cm pakai kunci, dinaikkan, atau dipagar. Yang mana, itu keputusan PA karena mengubah cara jendelanya dipakai.", "Sekalian cek void, tangga, dan atap yang bisa dinaiki: pagarnya minimal 100 cm, celahnya kurang dari 10 cm, dan tidak ada pijakan di depannya."], "jendela geser kamar anak di lantai dua mulai 55 cm dari lantai, di depannya ada rak 40 cm", {}),
  ("S1", 2, "Jejak beban sampai tanah", "tandon, bak tanaman, tangga, dan kolom yang berdiri di balok", [
   "Hitung beratnya: air 1000, tanah basah 1800, beton 2400 kg/m3.", "Sebut urutan yang memikul: plat atau balok, lalu kolom, lalu pondasi, dengan kodenya.", "Buka struktur.json. Beban titik ditulis [nomor simpul, kN], beban dinding [nomor batang, tinggi m, panjang m]. Bebannya harus ada di situ dengan angka yang sama.", "Tidak ada atau beda jauh: masukkan, jalankan rangka_beton.py dan tulangan.cjs lagi."],
   "beban tandon dan bak tanaman sempat tidak ikut dihitung", dict(hitung=1, kedua=1)),
@@ -240,6 +243,14 @@ def c_a4(D):
     for e in D.E:
         if e["c"] == "sanitair" or cocok(TANGKI, e) or cocok(LISTRIK_BESAR, e): G[tipe(e) or kode(e)].append(e)
     for t, L in sorted(G.items()): b = L[0]["b"]; yield baris("A4", t, "%d buah, yang pertama %s" % (len(L), letak(D, b)), "%s di model %d x %d x %d mm. Produknya apa, dan ukuran badan, titik pipa, serta ruang servisnya cocok dengan gambar pabrik?" % (L[0].get("n") or t, *[round((b[i + 3] - b[i]) * 10) for i in range(3)]), kotak(L))
+
+
+def c_a5(D):
+    G = collections.defaultdict(list)
+    for e in D.c["kusen"]:
+        b = e["b"]; l = D.lt(b[2]); h = b[2] - D.Z[l]
+        if re.match(r"^J\d", tipe(e)) and -20 < h < 80 and max(b[3] - b[0], b[4] - b[1]) > 30 and b[5] - b[2] > 40: G[(tipe(e), l)].append((e, h))
+    for (t, l), L in sorted(G.items()): e, h = L[0]; yield baris("A5", "%s lantai %d" % (t, l + 1), letak(D, e["b"]), "Jendela %s mulai sekitar %d cm dari plat lantai %d. Dari lantai jadinya, bagian bukanya mulai berapa, di depannya ada pijakan atau tidak, di luarnya turun berapa, dan kacanya apa?" % (t, round(h), l + 1), kotak(x[0] for x in L))
 
 
 def c_s1(D):
@@ -543,7 +554,7 @@ def c_keliling(n):
     return f
 
 
-PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
+PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, A5=c_a5, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
 
 # ---------------------------------------------------------------- memeriksa jawaban
 OP = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
