@@ -101,6 +101,8 @@ Urutannya tetap. Laporan "sudah dicek" harus menyebut langkah mana yang dijalank
 5. **Jejak rupiah.** Tiap baris RAB dibuka bendanya di model, dan tiap benda di model dicari barisnya.
 6. **Jejak gambar.** Kode, ukuran, dan level yang sama dibandingkan di denah, potongan, detail, tabel, model, dan RAB.
 
+7. **Analisis wajib.** `analisis.py --tahap n` buat tahap yang sedang dikerjakan. Langkah 2 sampai 4 di atas dijawab di lembar kerjanya, per benda, jadi tidak ada yang bisa dilewati. Caranya di `analisis-wajib.md`.
+
 Temuan ditulis per sebab, bukan per titik: letaknya di mana saja, apa yang salah, akibatnya di lapangan, dan cara membetulkannya.
 
 ### Yang dibetulkan sendiri dan yang ditanyakan

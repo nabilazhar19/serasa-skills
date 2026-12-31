@@ -16,6 +16,7 @@ Aturan: butir "otomatis" dinilai dari data, tidak bisa ditandai tangan. Butir ti
 belum lulus atau ditunda atas nama orang. Semua yang ditunda harus beres sebelum tahap 5, karena gambar kerja dipakai membangun.
 Kalau elemen disiplin yang dipakai butir itu berubah di model, butirnya minta dicek ulang.
 Butir 1.15, 2.12, 2.13, dan 3.9 memakai cek_logika.cjs, yang dijalankan sendiri dari sini tiap modelnya berubah.
+Butir 1.17, 2.14, 3.11, dan 4.5 membaca lembar kerja analisis.py: hal yang belum ada aturannya, hitungan tangan, dan bentrok yang harus dilihat orang.
 """
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys
 
@@ -43,6 +44,7 @@ TAHAP = [
   ("1.11", "ai", "Tebal dinding dan kolom rata", "tebal hebel, plester, dan aci dihitung dari lebar kolom; kolom tidak menonjol", "Hitung susunan lapisan dinding per lantai dari lebar kolom.", {}),
   ("1.15", "otomatis", "Kusen dimodel sekali", "tidak ada pintu atau jendela yang dihitung dua kali, misalnya versi terbuka dan tertutup", "Pilih satu versi yang dihitung, pindahkan yang satu lagi ke tag tanpa kode.", {}),
   ("1.16", "ai", "Arsitektur bisa dibangun", "model sudah dilihat lewat potongan di tangga, toilet, talang, fasad, dan plafon: atap bertemu pas di nok dan jurai, talang dan penutupnya ada, plafon punya rangka, penggantung, dan tepi, toilet dan ruang luar turun 50 mm, shower lebih rendah lagi, dan sanitairnya muat menurut gambar pabrik", "Potong model di titik-titik itu, bandingkan satu per satu dengan logika konstruksi. Yang belum ada dimodelkan sekarang, jangan ditunda ke gambar.", {}),
+  ("1.17", "otomatis", "Analisis wajib arsitektur", "tiap baris di lembar kerja analisis.py tahap 1 dijawab dengan angka dan bukti, temuannya sudah dibereskan, dan titik kelilingnya sudah dilihat di potongan", "Jalankan analisis.py --tahap 1, jawab barisnya satu per satu.", {}),
   ("1.12", "pa", "Arsitektur dikunci", "PA menyatakan denah dan 3D ini yang dipakai", "Denah dan 3D ini sudah final buat lanjut ke struktur?", {}),
   ("1.13", "ai", "Analisis lingkungan", "matahari, suhu, cahaya, dan angin dihitung dari model arsitektur saja tanpa tag struktur dan MEP, tidak ada ruang yang bocor, dan ruang yang panas, gelap, atau pengap sudah ditunjukkan ke PA", "Jalankan serasa-env dari model arsitektur. Tag STR dan MEP masuk exclude_tags. Pelat yang jadi satu-satunya lantai atau atap tetap diikutkan supaya ruangnya tertutup. Tunjukkan temuannya ke PA; kalau desain berubah, butir arsitektur dicek ulang.", {"lewat": True, "opsional": True}),
  ]),
@@ -58,6 +60,7 @@ TAHAP = [
   ("2.8", "ai", "Struktur cocok dengan arsitektur", "tidak ada kolom atau balok yang memotong bukaan, tangga, atau tinggi bebas", "Cek struktur terhadap bukaan dan ruang di 3D.", {}),
   ("2.12", "otomatis", "Dinding, lantai, dan tangga menyatu dengan beton", "dinding naik dari beton sampai balok, plat, atau atap; semua yang diinjak punya beton di bawahnya; beton yang dicor bareng tidak bercelah", "Perbaiki di model menurut daftar temuannya, lalu sync. Yang memang disengaja dicatat atas nama PA.", {}),
   ("2.13", "otomatis", "Variasi besi dibatasi", "ukuran beton yang sama paling banyak punya tiga macam besi", "Samakan besi elemen yang mirip ke yang lebih kuat, lalu hitung ulang.", {}),
+  ("2.14", "otomatis", "Analisis wajib struktur", "jejak beban, hitungan tangan, sambungan ke beton lama, ujung yang menggantung, dan urutan cor dijawab di lembar kerja analisis.py tahap 2, dan baris berisikonya dibaca sesi kedua", "Jalankan analisis.py --tahap 2 dengan effort tertinggi, jawab barisnya satu per satu.", {}),
   ("2.9", "ai", "Bagian yang belum dihitung otomatis", "yang tertulis di belum_dihitung di tulangan.json dihitung terpisah atau dinyatakan tidak ada, hitungannya disimpan", "Hitung yang ada di daftar belum_dihitung di tulangan.json dan simpan hitungannya.", {}),
   ("2.11", "ai", "Hasil lolos dua hitungan terpisah", "daftar beban dicocokkan ulang ke model (dinding, tangga, tandon, tanaman, atap), lalu elemen paling berat dan tiap jenis tumpuan dihitung ulang dengan cara yang tidak memakai mesin yang sama; bedanya kecil atau sebabnya sudah diketahui", "Cocokkan daftar beban ke model dulu, karena dua hitungan dengan daftar yang sama bisa sama-sama salah. Lalu hitung ulang dengan cara lain sebelum rencana struktur ditunjukkan ke PA. Kalau hasilnya beda, cari sebabnya dulu.", {}),
  ]),
@@ -71,12 +74,14 @@ TAHAP = [
   ("3.7", "ai", "Jalur tersambung", "tiap titik tersambung sampai sumber atau pembuangannya, arah alirannya benar, dan pipa buangan miring ke arah buang", "Telusuri tiap titik sampai ujung sistemnya, cek arah aliran dan beda tinggi kedua ujung pipa buangan.", {}),
   ("3.9", "otomatis", "Ujung pipa dan saringan", "tiap ujung pipa berakhir di kran, alat, floor drain, roof drain, bak kontrol, atau saluran kota; floor drain ada di sudut dan dekat sanitairnya; tiap dak, talang, dan atap datar punya roof drain; ujung vent cukup tinggi", "Perbaiki di model menurut daftar temuannya. Floor drain dan roof drain dimodel sebagai benda, bukan cuma ujung pipa.", {}),
   ("3.10", "ai", "Titik pipa ikut gambar pabrik", "jarak lubang kloset ke dinding jadi, tinggi titik air, dan ukuran meja cocok dengan gambar teknis alat yang dipakai", "Buka gambar teknis pabrik tiap alat, lalu cocokkan jaraknya di model. Produk yang belum dipilih diisi yang setara dulu, dengan sumber dan tanggalnya, lalu disebutkan ke PA.", {}),
+  ("3.11", "otomatis", "Analisis wajib MEP", "jejak air tiap alat, tempat pipa, tangki dalam tanah, daya listrik, dan lubang kontrol dijawab di lembar kerja analisis.py tahap 3", "Jalankan analisis.py --tahap 3 dengan effort tertinggi, jawab barisnya satu per satu.", {}),
   ("3.8", "pa", "MEP diterima", "PA sudah melihat jalurnya di 3D, atau sudah bilang cukup melihatnya di gambar kerja", "Jalur MEP-nya mau lu lihat di 3D, atau cukup di gambar kerja nanti?", {}),
  ]),
  (4, "Cek bentrok semua disiplin", "model ARS, STR, dan MEP yang sudah lulus", "daftar bentrok nol", "*", [
   ("4.1", "otomatis", "Bentrok nol", "QA memeriksa STR, ARS, dan MEP, semua pasangan sempat dicek, dan tidak ada bentrok tersisa", "Isi clash_disiplin \"STR|ARS|MEP\" di serasa.json, jalankan `cek`, bereskan temuannya.", {}),
   ("4.2", "ai", "Tembusan diperiksa", "tiap pipa yang menembus balok atau pelat punya posisi dan selongsong yang aman", "Daftar tembusan pipa di balok dan pelat, cek satu per satu.", {"lewat": True}),
   ("4.3", "ai", "Elemen yang tidak bisa dicek otomatis", "tiap pasangan yang belum pasti sudah dilihat di 3D dan diputuskan bentrok atau bukan, termasuk kusen, kaca, AC, dan alat tanpa kode", "Buka daftar perlu_dilihat di laporan QA dan lihat satu per satu di model. Jangan melaporkan bentrok nol sebelum daftar ini habis.", {}),
+  ("4.5", "otomatis", "Analisis wajib bentrok", "pasangan yang mesin tidak bisa putuskan, tembusan balok, pipa rendah, kode kembar, dan cara memasangnya dijawab di lembar kerja analisis.py tahap 4, dan baris berisikonya dibaca sesi kedua", "Jalankan analisis.py --tahap 4 dengan effort tertinggi, jawab barisnya satu per satu.", {}),
   ("4.4", "pa", "Hasil gabungan diterima", "PA sudah melihat model gabungan, atau sudah bilang cukup melihatnya di gambar kerja", "Model gabungannya mau lu lihat dulu, atau langsung dibikin gambar kerjanya?", {}),
  ]),
  (5, "Gambar kerja dan detail", "model gabungan yang sudah lulus", "PDF gambar kerja", "*", [
@@ -122,6 +127,7 @@ def disiplin(e):
 
 
 SINI = os.path.dirname(os.path.abspath(__file__))
+if SINI not in sys.path: sys.path.insert(0, SINI)
 
 
 def sidik_logika(d):
@@ -288,7 +294,13 @@ def a_gambar(D):
     return True, f"{len(L)} lembar lulus, nilai terendah {min([min(x.get('paham', 0), x.get('teknis', 0)) for x in L] or [0])} dari 10"
 
 
-OTOMATIS = {"1.8": a_kode, "1.15": a_logika("ganda"), "2.12": a_logika("beton", "dinding", "ngambang", "alas", "celah"), "2.13": a_logika("besi"), "3.9": a_logika("pipa", "fd", "rd", "vent"), "5.5": a_gambar, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "2.7": a_bawah, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
+def a_analisis(n):
+    def f(D):
+        import analisis; return analisis.nilai(D.d, n)
+    return f
+
+
+OTOMATIS = {"1.17": a_analisis(1), "2.14": a_analisis(2), "3.11": a_analisis(3), "4.5": a_analisis(4), "1.8": a_kode, "1.15": a_logika("ganda"), "2.12": a_logika("beton", "dinding", "ngambang", "alas", "celah"), "2.13": a_logika("besi"), "3.9": a_logika("pipa", "fd", "rd", "vent"), "5.5": a_gambar, "2.2": a_data, "2.3": a_rangka, "2.4": a_sambung, "2.5": a_tulangan, "2.7": a_bawah, "3.3": a_sistem, "3.4": a_diameter, "4.1": a_bentrok, "6.1": a_katalog, "7.2": a_rab}
 BATAS_TUNDA = 5   # butir yang ditunda harus beres sebelum tahap ini
 LEWAT_QA = {"1.8": "ARS", "4.1": "*"}   # butir yang membaca laporan QA -> disiplin yang tidak boleh berubah sesudahnya
 
@@ -334,6 +346,10 @@ def nilai(d, S=None):
 
 # dashboard dibaca orang: nama perintah dan berkas diganti bahasa biasa. Checklist di terminal tetap memakai yang asli.
 AWAM = {
+ "1.17": "Jawab lembar analisis arsitektur satu per satu, dengan angka dan buktinya.",
+ "2.14": "Jawab lembar analisis struktur satu per satu, dengan angka dan buktinya.",
+ "3.11": "Jawab lembar analisis MEP satu per satu, dengan angka dan buktinya.",
+ "4.5": "Jawab lembar analisis bentrok satu per satu, dengan angka dan buktinya.",
  "1.8": "Beri kode ke elemen yang belum punya, lalu periksa ulang modelnya.",
  "1.13": "Hitung matahari, suhu, cahaya, dan angin dari model arsitektur saja, tanpa struktur dan MEP.",
  "2.1": "Baca tabel tipe dan denah struktur lama, lalu bandingkan dengan hitungan baru.",
@@ -350,7 +366,7 @@ AWAM = {
  "6.2": "Bandingkan model dengan gambar kerja, lalu bereskan selisihnya.",
  "7.2": "Hitung RAB, lalu lengkapi baris yang masih asumsi atau belum ada.",
 }
-BIASA = [("struktur_desain.json atau struktur_ded.json", "data bahan dan lokasi"), ("struktur.json, tulangan.json", "hitungan rangka dan tulangan"), ("struktur.json", "hitungan rangka"), ("tulangan.json", "hitungan tulangan"), ("tulangan.cjs terbaru", "hitungan terbaru"), ("tulangan.cjs", "hitungan"), ("belum_dihitung", "daftar yang belum dihitung"),
+BIASA = [(" di lembar kerja analisis.py tahap 1", " di lembar analisisnya"), (", jalankan analisis.py --tahap 1", ""), (" di lembar kerja analisis.py tahap 2", " di lembar analisisnya"), (", jalankan analisis.py --tahap 2", ""), (" di lembar kerja analisis.py tahap 3", " di lembar analisisnya"), (", jalankan analisis.py --tahap 3", ""), (" di lembar kerja analisis.py tahap 4", " di lembar analisisnya"), (", jalankan analisis.py --tahap 4", ""), (", lalu catat lewat --bersih", ""), ("struktur_desain.json atau struktur_ded.json", "data bahan dan lokasi"), ("struktur.json, tulangan.json", "hitungan rangka dan tulangan"), ("struktur.json", "hitungan rangka"), ("tulangan.json", "hitungan tulangan"), ("tulangan.cjs terbaru", "hitungan terbaru"), ("tulangan.cjs", "hitungan"), ("belum_dihitung", "daftar yang belum dihitung"),
          ("jalankan `cek` lagi dengan plugin terbaru", "periksa ulang dengan plugin terbaru"), ("jalankan `cek` lagi", "periksa ulang"), (", naikkan qa.clash_maks", ""), ("QA", "pemeriksaan model"), ("model ARS, STR, dan MEP", "model arsitektur, struktur, dan MEP"), ("ARS dan STR", "arsitektur dan struktur"), ("STR, ARS, dan MEP", "struktur, arsitektur, dan MEP"), ("model ARS", "model arsitektur"), ("model STR", "model struktur")]
 
 

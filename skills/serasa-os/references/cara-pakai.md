@@ -30,6 +30,7 @@ Ketik di chat Project proyek. Satu kata cukup; agen yang mengurus sisanya.
 | `mulai <proyek>` | cek plugin dan model yang terbuka, audit folder, buat `_serasa/kartu.json`, tanya penanggung jawab dan target | status proyek dan satu langkah berikutnya |
 | `lanjut` | baca kartu dan `_serasa/titik-mulai.md`, lanjut dari langkah terakhir | sama |
 | `tahap` | `tahapan.py`: menilai 7 tahap perencanaan dari data proyek | posisi sekarang, butir yang belum lulus, dan satu pertanyaan atau langkah |
+| `analisis` | `analisis.py --tahap n`: daftar benda yang harus dipikirkan satu per satu, kapan pentingnya, dan caranya | yang belum dijawab, temuan yang belum dibereskan, dan yang butuh pembaca kedua |
 | `harga` | `tanya.py harga`: volume model x harga AHS. Cuma jalan kalau diketik | perkiraan biaya, plus apa yang belum dihitung |
 | `status` | baca kartu saja | 8 baris: modul, angka utama, yang ditunggu |
 | `kode` | beri kode tipe ke elemen (coba dulu tanpa menulis, tulis setelah lu setuju) | daftar elemen yang belum berkode |
@@ -67,6 +68,7 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 | Struktur (serasa-strfast) | jalan untuk rumah sederhana |
 | Gambar (serasa-gambar 3.0, 30 Des) | cara gambar, pustaka simbol, checklist, dan pemeriksanya jadi, dengan contoh denah, atap, potongan, produk sanitair, tangga, dan talang; belum ada contoh tampak, situasi, finishing, plafon, dapur, kusen, struktur, BBS, dan MEP |
 | Pemeriksa logika konstruksi (`cek_logika.cjs`, 30 Des) | jalan sendiri lewat `tahapan.py` tiap model berubah |
+| Analisis wajib (`analisis.py`, 31 Des) | jadi dan diuji di model Andara 29 Des. Pembagian effort medium dan MAX diuji dulu di satu grup lembar proyek berikutnya |
 | Layar 3D baru di os.serasa.cloud (7 tahap, catatan bertitik, log perubahan, lihat dalam, ukur, lapisan, gambar kartu) | terpasang di situs sejak 24 Des; halaman tim belum dicek AI karena di balik login |
 | Viewport lima mode di os.serasa.cloud | jalan sejak 21 Des. Datanya dari `terbit`; dua rilis terakhir disimpan |
 | Viewport lokal (localhost 8765 dan 8766) | tidak dipakai lagi dan tidak ada di menu. Server lokalnya masih dipakai di balik layar untuk hitung RAB (push Sheet) dan menyiapkan analisis Env |

@@ -30,8 +30,16 @@ class Alur(unittest.TestCase):
         E = json.load(open(os.path.join(s.d, "viewport/elemen.json"))); k = T.sidik_struktur(E)
         s.w("struktur_desain.json", dict(bahan=dict(fc=25, fy=420, fys=280, selimut=dict(kolom=40, balok=40, pelat=20)), lokasi=dict(Ss=.7, S1=.3, situs="SD")))
         s.w("struktur.json", dict(sidik=k, batang=[1], catatan=[])); s.w("tulangan.json", dict(sidik=k, lulus=lulus, sistem="khusus", bawah=dict(lulus=True, pondasi={}, tangga={}, tanya=[]), elemen={"B1": dict(lulus=lulus), "K1": dict(lulus=True)})); s.logika()
+    def analisis(s, tahap):
+        """isi lembar kerja analisis wajib satu tahap dengan jawaban yang sah"""
+        import analisis as A; g = os.path.join(s.d, "potongan.png"); open(g, "w").close(); PY(SK("analisis.py"), s.d, "--tahap", str(tahap)); D, S, B = A.susun(s.d, tahap)
+        J = {r["id"]: dict(jawab=f"Baris {r['id']} sudah dilihat: ukurannya 150 x 300 mm, dipikul balok di bawahnya, dan sisanya 40 mm. " * 2, hitung="0,15 x 0,3 x 2400 = 108", bukti="potongan.png", baru="sudah dicek sambungan, tinggi, arah air, dan urutan pasangnya, tidak ada yang baru") for r in B}
+        k = next(iter(J), None); k and J[k].update(temuan="baloknya kurang 20 mm", tindak="balok diperbesar, sudah disimpan di model")
+        s.w("jawab.json", J); PY(SK("analisis.py"), s.d, "--tahap", str(tahap), "--isi", os.path.join(s.d, "jawab.json"), "--oleh", "Rani"); s.w("baca.json", {i: "dihitung ulang dari awal, hasilnya sama" for i in J}); PY(SK("analisis.py"), s.d, "--tahap", str(tahap), "--dibaca", os.path.join(s.d, "baca.json"), "--oleh", "Doni")
+        r, k = A.nilai(s.d, tahap); s.assertTrue(r or len(B) == 0, k)
     def isi(s, tahap, kecuali=()):
-        """tandai semua butir tangan di satu tahap"""
+        """tandai semua butir tangan di satu tahap, sesudah lembar kerja analisisnya dijawab"""
+        if tahap < 5: s.analisis(tahap)
         S, D, L, kini, _ = T.nilai(s.d); b = [x["id"] for x in L[tahap - 1]["butir"] if x["jenis"] != "otomatis" and x["id"] not in kecuali]
         return s.j("--lulus", ",".join(b), "--oleh", "Rani", "--bukti", "dicek di uji")
 

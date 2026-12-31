@@ -71,6 +71,14 @@ Prioritas rancangan kalau ada yang bertabrakan: arsitektur, struktur, MEP, RAB, 
 
 Sebelum memodel apa pun, baca "Model sama dengan lapangan" di file yang sama: 3D harus 1:1 dengan yang dibangun, level dan susunan titik ikut gambar, hasilnya dilihat juga dari sisi desain, dan bentrok dicegah waktu memodel. Lalu baca `references/logika-konstruksi.md`. Pemeriksanya (`scripts/cek_logika.cjs`) dijalankan sendiri oleh `tahapan.py` tiap model berubah, dan tahapnya tidak lulus selama temuannya belum beres.
 
+**Analisis wajib, model apa pun dan effort berapa pun.** Pemeriksa itu cuma menangkap kesalahan yang aturannya sudah ada. Yang belum ada aturannya, hitungan struktur, dan bentrok yang mesin tidak bisa putuskan dikerjakan lewat lembar kerja `scripts/analisis.py`: skrip memilih bendanya dari model, menyebut kapan itu penting dan langkah mengerjakannya, lalu menolak jawaban tanpa angka dan bukti. Baca `references/analisis-wajib.md` sebelum mulai tahap 1 sampai 4, dan jalankan `--tahap n` sebelum menutup tahapnya. Butir 1.17, 2.14, 3.11, dan 4.5 tidak bisa ditandai tangan. Ada kabar lapangan, ganti produk, atau perubahan desain: catat dengan `--kabar`, tiap disiplin menjawab akibatnya.
+
+```bash
+python3 scripts/analisis.py "<proyek>/_serasa" --tahap 2                     # benda yang harus dipikirkan, caranya, dan yang belum dijawab
+python3 scripts/analisis.py "<proyek>/_serasa" --isi jawab.json --oleh "sesi struktur"
+python3 scripts/analisis.py "<proyek>/_serasa" --dibaca baca.json --oleh "sesi kedua"
+```
+
 Arsitektur (analisis lingkungan opsional sesudahnya), struktur, MEP, bentrok, gambar kerja, finalisasi, RAB. Checklist-nya di `references/tahapan.md`, posisinya dinilai dari data:
 
 ```bash
@@ -104,7 +112,7 @@ node ~/serasa-skills/skills/serasa-os/scripts/tulangan.cjs "<proyek>/_serasa" --
 - Pelat ikut dihitung sebagai pengikat gempa dari bentuk aslinya. Kalau `struktur.json` belum punya `petak`, jalankan ulang `rangka_beton.py`. Syarat gambar kerjanya dicetak `tulangan.cjs` dan wajib masuk gambar.
 - Belum dihitung skrip: dinding pengisi. Hitung terpisah dan simpan (butir 2.9).
 - Status tiap rumus terhadap sumbernya ada di `references/rujukan-struktur.md`. Yang berstatus belum tidak boleh disebut "sudah sesuai SNI".
-- Uji: `node skills/serasa-os/tests/test_tulangan.cjs`, `node skills/serasa-os/tests/test_logika.cjs`, `python3 skills/serasa-os/tests/test_web.py`, dan `python3 skills/serasa-os/tests/test_tahapan.py`.
+- Uji: `node skills/serasa-os/tests/test_tulangan.cjs`, `node skills/serasa-os/tests/test_logika.cjs`, `python3 skills/serasa-os/tests/test_web.py`, `python3 skills/serasa-os/tests/test_analisis.py`, dan `python3 skills/serasa-os/tests/test_tahapan.py`.
 
 ## Catatan dan log dari web
 
