@@ -99,7 +99,8 @@ def state(cfg):
 def fingerprint(spec, builder, ahs):
     from core import sheetsync
     B = sheetsync._builder(builder); b = B.Builder(copy.deepcopy(spec), B.Ahs(ahs)).build()
-    payload = {"rows": [{"c": r["c"], "kind": r["k"], "estimated": r.get("estimated"), "note": r.get("quantity_note")} for r in b.rows],
+    payload = {"rows": [{"c": r["c"], "kind": r["k"], "estimated": r.get("estimated"), "note": r.get("quantity_note"),
+                         **({"material_proposal": r["material_proposal"]} if r.get("material_proposal") else {})} for r in b.rows],
                "audit": spec.get("audit"), "notes": spec.get("audit_notes", []), "luasan": spec.get("luasan"), "project": spec["project"]}
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 

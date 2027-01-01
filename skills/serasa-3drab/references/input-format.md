@@ -29,7 +29,7 @@ Urutan `bab` dan nama `uraian` mengikuti tab template `urutan pekerjaan`.
   "bab": [{"no": "I", "title": "Pekerjaan Persiapan", "rows": [
       {"type": "ahs", "uraian": "Listrik kerja", "ruang": "...", "lantai": "All Floor", "spec": "<uraian AHS persis>", "vol": 4},
       {"type": "audit", "uraian": "Pembersihan lokasi rutin", "ruang": "...", "lantai": "All Floor", "code": "BKL-PREP-BRS", "vol": 4},
-      {"type": "pending", "uraian": "Kolom - Bekisting", "ruang": "Ruko 2 unit", "lantai": "All Floor", "reason": "menunggu data struktur (belum ada di SKP)"},
+      {"type": "pending", "uraian": "Kolom - Bekisting", "ruang": "Ruko 2 unit", "lantai": "All Floor", "reason": "menunggu konfirmasi sisi cetakan pada sambungan khusus setelah cek StrFast"},
       {"type": "sub", "title": "Plumbing (estimasi)"},
       {"type": "wall_plaster", "uraian": "Plester dinding"}, {"type": "wall_aci", "uraian": "Acian dinding"},
       {"type": "wall_finish", "uraian": "Pengecatan dinding", "only": ["putih", "terracotta"]},   // per ruang; only = filter tipe
@@ -44,6 +44,10 @@ Aturan:
 - Semua analisa baru mengikuti [kode analisa proyek](analisa.md#kode-analisa-proyek). Isi `code` secara eksplisit untuk analisa proyek, kusen dan openingan. Gunakan kode tipe yang sama untuk bukaan identik, dengan satu baris per bukaan.
 - Openingan kusen: swing/slide = 2×tinggi + lebar, fix/louvre = 2×(lebar + tinggi); dikelompokkan per lantai dasar (teks sebelum " (").
 - Volume angka (titik desimal di JSON).
+
+## Material FRS
+
+Tambahkan `"material_proposal":"Porselen matte 60 × 60 cm, nat 2 mm, perekat dan grout sesuai ruang kering"` pada masing-masing baris `ahs`, `audit`, `note`, `pending` atau entri `openings[]` yang masih usulan. Isi F sesuai dropdown resmi atau analisa yang dipilih. Untuk dinding, pasang pada entri `walls[]`, misalnya `"material_proposals":{"finish":{"putih":"Cat interior akrilik matte putih, 1 lapis primer dan 2 lapis akhir"}}`. Kunci pertama sesuai lapisan `finish`, `aci` atau `plester`, kunci kedua sesuai bagian. Jangan menandai seluruh generator. Setelah diputuskan hapus hanya properti atau entri bagian terkait. Lihat [prosedur FRS](frs.md) untuk revisi parsial.
 
 ## Status volume dan area tiap lapisan
 

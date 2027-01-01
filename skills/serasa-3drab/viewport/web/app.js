@@ -174,11 +174,11 @@ function render(changed = new Set()) {
       if (r.kind === "sub") lastWork = null;
       if (r.kind === "sub") { html += `<tr class="sub"><td class="c-row">${d.scope ? d.scope.sub_rows[r.row] || "" : d.buildings ? "·" : r.row}</td><td colspan="7">${esc(r.uraian)}</td></tr>`; continue; }
       shown++;
-      const k = kindOf(r), cls = ["row", r.kind === "pending" ? "pending" : "", S.sel === r.row ? "sel" : "", changed.has(r.row) ? "flash" : ""].join(" ");
+      const k = kindOf(r), cls = ["row", r.material_proposal ? "proposed" : "", r.kind === "pending" ? "pending" : "", S.sel === r.row ? "sel" : "", changed.has(r.row) ? "flash" : ""].join(" ");
       const work = title(r);
       const ur = work !== lastWork ? esc(work) : `<span class="ur-cont">↳ ${esc(work)}</span>`;
       lastWork = work;
-      html += `<tr class="${cls}" data-row="${r.row}"><td class="c-row">${r.sheet_row || r.row}</td><td>${ur}${d.buildings && !S.building ? `<small class="row-building">${esc(r.building_label)}</small>` : ""}</td><td>${esc(r.ruang)}</td><td class="c-code">${esc(r.code)}</td>
+      html += `<tr class="${cls}" data-row="${r.row}"><td class="c-row">${r.sheet_row || r.row}</td><td>${ur}${r.material_proposal ? '<small class="row-building">Usulan material</small>' : ""}${d.buildings && !S.building ? `<small class="row-building">${esc(r.building_label)}</small>` : ""}</td><td>${esc(r.ruang)}</td><td class="c-code">${esc(r.code)}</td>
         <td class="c-num${r.estimated ? " est" : ""}"${r.estimated ? ` title="${esc(r.quantity_note || "volume estimasi")}"` : ""}>${num(r.vol)}${r.manual ? '<i class="mk" title="koreksi manual">✎</i>' : ""}${r.conflict ? '<i class="cf" title="model berubah, bentrok dengan koreksi manual">⚠</i>' : ""}</td><td class="c-sat">${esc(r.sat)}</td><td class="c-num">${rp(r.total || null)}</td>
         <td class="c-src" title="${esc(kindLabel(k))}">${badge(k, SHORT[k] || k)}</td></tr>`;
     }
@@ -234,6 +234,7 @@ function detailRow(r) {
     <div class="big">${r.vol == null ? "—" : unitHtml(num(r.vol), r.sat)}</div>
     ${r.conflict ? `<div class="conflict"><b>⚠ Model berubah</b> — angka model sekarang ${num(r.conflict.model)} ${esc(r.sat)}, tapi baris ini dikoreksi manual (${num(r.vol)}).
       <div class="actions"><button class="btn" data-act="conflict" data-use="model" data-row="${r.row}">Pakai angka model</button><button class="btn ghost" data-act="conflict" data-use="manual" data-row="${r.row}">Tetap manual</button></div></div>` : ""}
+    ${r.material_proposal ? `<div class="material-note"><b>Usulan material</b> · ${esc(r.material_proposal)}</div>` : ""}
     ${r.estimated ? `<div class="estbox">Volume estimasi — ${esc(r.quantity_note || "isi ukuran final")}</div>` : ""}
     ${r.manual ? `<div class="manual">✎ Koreksi manual · angka asli ${r.manual.vol_asli == null ? "—" : num(r.manual.vol_asli)} ${esc(r.sat)}${r.manual.note ? ` · ${esc(r.manual.note)}` : ""}</div>` : ""}
     <div class="block"><h3>Asal angka volume</h3><p>${esc(s.detail || (s.pick ? "Bagian model dipilih manual di viewport" : "Belum ada sumber"))}</p>

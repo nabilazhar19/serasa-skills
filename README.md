@@ -54,6 +54,7 @@ python3 serasa-core/tests/test_sync.py
 ruby serasa-core/tests/test_multimodel.rb serasa-core/plugin/serasa_core.rb
 ruby serasa-core/tests/test_mesh.rb serasa-core/plugin/serasa_core.rb
 python3 skills/serasa-3drab/scripts/test_builder.py
+python3 skills/serasa-3drab/scripts/test_frs.py
 pip install -r skills/serasa-gambar/requirements.txt
 python3 skills/serasa-os/tests/test_paket.py
 python3 skills/serasa-gambar/tests/test_gambar.py
