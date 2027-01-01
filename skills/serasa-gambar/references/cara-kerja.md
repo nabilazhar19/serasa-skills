@@ -91,7 +91,7 @@ Statusnya ditulis tiap satu lembar jadi, cukup lengkap supaya orang lain bisa me
 - Dibuat dari `sgk/halaman_progres.html` lewat `progres.py --pasang`. Halamannya membaca `status.json`, dan menyimpan persetujuan di database halaman.
 - Pengatur melihat tiap lembar sebelum tampil. `--baru-saja` menahan lembar yang digambar ulang sampai dilihat, `keluar/tahan.json` menahan lembar yang belum pantas.
 - Tombol setuju dan revisi ada di tiap lembar. Sebelum memperbarui halaman, komentar dan persetujuannya dibaca dulu.
-- Sekali kirim paling banyak 256 berkas, termasuk yang dibuang. Pembaruan besar dikirim dua kali: berkas barunya dulu, lalu gambar lama dibuang.
+- Sekali kirim paling banyak 256 berkas, termasuk yang dibuang, dan satu versi halaman paling banyak 512 berkas. `progres.py` sudah memecah kirimannya: kirim berurutan persis seperti yang dicetak, dengan daftar `remove` di kirimannya masing-masing. Set 138 lembar jadi empat kiriman.
 - "Lolos cek" cuma muncul kalau tidak ada salah, dua nilainya minimal 8, dan gambarnya tidak berubah sejak dinilai.
 
 ## Waktu set pertama, buat patokan

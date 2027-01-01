@@ -25,7 +25,8 @@ Masuk (cuma dibaca):
 Keluar: progres/status.json, progres/k/<NO>-<sidik>.webp (kecil), progres/g/<NO>-<sidik>.webp (penuh, tidak ada warna atau garis yang hilang). index.html
 tidak disentuh. Nama filenya ikut isi gambarnya, jadi HP tidak mungkin nampilin gambar lama yang kesimpen. Yang lama masuk daftar remove.
 
-Yang dicetak ke stdout cuma JSON [{"as", "path"}], satu daftar per baris kalau tidak muat sekali kirim. Keterangan dan peringatan ke stderr.
+Yang dicetak ke stdout cuma JSON [{"as", "path"}], satu baris per kiriman, dikirim berurutan. Gambar lama yang dicabut (remove) dicetak ke stderr
+per kiriman, bareng keterangan dan peringatan. Urutannya sudah dihitung, jadi halamannya tetap utuh selama pergantian: jangan ditukar atau digabung.
 """
 import datetime, fcntl, hashlib, json, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -39,7 +40,9 @@ KATA = ["Belum mulai", "Lagi digambar", "Preview", "Lolos cek"]
 KODE = {"belum mulai": 0, "belum": 0, "lagi digambar": 1, "digambar": 1, "gambar": 1, "preview": 2, "lolos cek": 3, "lolos": 3, "lulus": 3}
 JALUR = {}                                                # diisi dari daftar.json dan jalur_nama.json
 LULUS = 8                                                 # nilai minimal dari 10, sama dengan periksa.py
-MAKS_FILE, MAKS_BYTE = 240, 58 * 1024 * 1024              # batas publish_files 256 file dan 64 MiB, disisain sedikit
+MAKS_FILE, MAKS_BYTE = 240, 58 * 1024 * 1024              # batas sekali kirim 256 file (yang dicabut ikut dihitung) dan 64 MiB, disisain sedikit
+MAKS_VERSI = 500                                          # satu versi halaman paling banyak 512 file
+HALAMAN = ("index.html", "status.json")
 
 bilang = lambda *a: print(*a, file=sys.stderr)
 alat = lambda n: shutil.which(n, path=os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin")
@@ -179,22 +182,39 @@ def pasang(proyek):
     tulis(f, open(os.path.join(SKILL, "sgk", "halaman_progres.html"), encoding="utf-8").read().replace("{{PROYEK}}", proyek.strip())); bilang("progres/index.html jadi")
 
 
+def bagi(beda, buang, T, ukuran):
+    """[[isi, dicabut], ..] per kiriman. Gambar baru duluan, lalu halamannya bareng gambar lama yang dicabut, biar halaman yang tampil tidak pernah nunjuk
+    gambar yang tidak ada. Set besar tidak muat dobel dalam satu versi: gambar baru yang belum kebagian ikut kiriman yang mencabut. None: tetap tidak muat"""
+    akhir = [q for q in beda if q in HALAMAN]; gbr = [q for q in beda if q not in HALAMAN]; K = [[[], []]]; b, hidup = 0, len(T)
+    if not T: gbr, akhir = akhir + gbr, []                # halaman baru wajib punya index.html sejak kiriman pertama
+    while gbr and hidup + (gbr[0] not in T) <= MAKS_VERSI:
+        q = gbr.pop(0); u = ukuran(q)
+        if K[-1][0] and (len(K[-1][0]) + 1 > MAKS_FILE or b + u > MAKS_BYTE): K.append([[], []]); b = 0
+        K[-1][0].append(q); b += u; hidup += q not in T
+    ganti = gbr + akhir; u = sum(ukuran(q) for q in ganti)
+    if K[-1][0] and (gbr or len(K[-1][0]) + len(ganti) + len(buang) > MAKS_FILE or b + u > MAKS_BYTE): K.append([[], []]); b = 0
+    muat = MAKS_FILE - len(K[-1][0]) - len(ganti); hidup += sum(q not in T for q in ganti)
+    if muat < 0 or b + u > MAKS_BYTE or hidup - min(muat, len(buang)) > MAKS_VERSI: return None
+    K[-1][0] += ganti; K[-1][1] = buang[:muat]; sisa = buang[muat:]
+    while sisa: K.append([[], sisa[:MAKS_FILE]]); sisa = sisa[MAKS_FILE:]
+    return [k for k in K if k[0] or k[1]]
+
+
 def terbit():
     """bandingin isi progres/ dengan yang terakhir terbit"""
     F = {q: os.path.join(P, q) for q in ("index.html", "status.json") if os.path.exists(os.path.join(P, q))}
     for sub in "gk": F.update({"%s/%s" % (sub, q): os.path.join(P, sub, q) for q in sorted(os.listdir(os.path.join(P, sub))) if not q.startswith(".")})
     S = {q: md5(f) for q, f in F.items()}; T = baca(os.path.join(P, ".terbit.json"), {}); S = {q: h for q, h in S.items() if q not in BEKU.values()}; beda = [q for q in S if T.get(q) != S[q]]; buang = sorted(set(T) - set(S) - set(BEKU))
-    beda.sort(key=lambda q: (q in ("index.html", "status.json"), q)); kel, n, b = [[]], 0, 0      # gambar duluan, halamannya paling akhir
-    for q in beda:
-        u = os.path.getsize(F[q])
-        if kel[-1] and (n + 1 > MAKS_FILE or b + u > MAKS_BYTE): kel.append([]); n = b = 0
-        kel[-1].append({"as": q, "path": F[q]}); n += 1; b += u
+    beda.sort(); kel = bagi(beda, buang, T, lambda q: os.path.getsize(F[q]))
+    if kel is None: raise SystemExit("%d file baru dan %d yang dicabut tidak muat dalam satu pembaruan. Terbitkan per kelompok: progres.py --baru-saja NO NO .." % (len(beda), len(buang)))
     if beda or buang:
         fs = os.path.join(P, ".siap.json"); R = {"isi": {q: S[q] for q in beda}, "buang": buang}; kode = hashlib.md5(json.dumps(R, sort_keys=True).encode()).hexdigest()[:6]
         A = baca(fs, {}); A.pop(kode, None); A[kode] = R; tulis(fs, json.dumps(dict(list(A.items())[-20:])))
-    for k in kel: print(json.dumps(k, ensure_ascii=False), flush=True)
+    for isi, _ in kel or [[[], []]]: print(json.dumps([{"as": q, "path": F[q]} for q in isi], ensure_ascii=False), flush=True)
     bilang("%d file perlu diterbitkan, %d KB" % (len(beda), sum(os.path.getsize(F[q]) for q in beda) // 1024) if beda else "tidak ada yang berubah sejak terakhir terbit")
-    if buang: bilang("isi juga remove: " + json.dumps(buang))
+    for i, (isi, cabut) in enumerate(kel, 1):
+        if len(kel) > 1: bilang("kiriman %d dari %d: %d file, %d dicabut" % (i, len(kel), len(isi), len(cabut)))
+        if cabut: bilang(("kiriman %d " % i if len(kel) > 1 else "") + "isi juga remove: " + json.dumps(cabut))
     if beda or buang: bilang("sesudah terbit: python3 progres.py --sudah-terbit %s" % kode)
 
 

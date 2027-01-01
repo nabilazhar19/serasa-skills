@@ -30,6 +30,20 @@ class Progres(unittest.TestCase):
         s.taruh("ST-0001")
         for n, harus in ((None, 2), ({"paham": 9, "teknis": 7}, 2), ({"paham": 9, "teknis": 8}, 3)):
             json.dump(dict(status="Lolos cek", salah=[], nilai=n or {}), open(s.d + "/keluar/ST-0001.json", "w")); s.lari(); s.assertEqual(s.status()["ST-0001"]["status"], harus)
+    def test_kiriman_besar_halamannya_tetap_utuh(s):
+        """tiap kiriman muat di batasnya, dan gambar yang lagi ditunjuk halaman selalu ada di versi itu"""
+        sys.path.insert(0, S); import progres as p
+        nama = lambda v, n: ["%s/AR-%04d-%s.webp" % (k, i, v) for k in "gk" for i in range(n)]
+        for n, besar in ((3, 1), (100, 1), (138, 300000), (150, 1)):
+            lama, baru = nama("lama", n), nama("baru", n); ada = set(lama) | set(p.HALAMAN); tunjuk = set(lama)
+            for isi, cabut in p.bagi(sorted(baru + ["status.json"]), sorted(lama), dict.fromkeys(ada, "x"), lambda q: besar):
+                s.assertLessEqual(len(isi) + len(cabut), 256); s.assertLessEqual(len(isi) * besar, 64 << 20); ada = (ada | set(isi)) - set(cabut); s.assertLessEqual(len(ada), 512)
+                if "status.json" in isi: tunjuk = set(baru)
+                s.assertLessEqual(tunjuk, ada)
+            s.assertEqual(ada, set(baru) | set(p.HALAMAN))
+        s.assertEqual(len(p.bagi(nama("baru", 3) + ["status.json"], nama("lama", 3), dict.fromkeys(nama("lama", 3), "x"), lambda q: 1)), 1)      # yang kecil tetap sekali kirim
+        s.assertIn("index.html", p.bagi(sorted(nama("baru", 138) + list(p.HALAMAN)), [], {}, lambda q: 1)[0][0])                              # halaman baru: index.html di kiriman pertama
+        s.assertIsNone(p.bagi(nama("baru", 250) + ["status.json"], nama("lama", 250), dict.fromkeys(nama("lama", 250), "x"), lambda q: 1))     # kebesaran: bilang, bukan maksa
     def test_kabar_dan_nama_jalur(s):
         json.dump({"denah": "Denah dan situasi"}, open(s.d + "/jalur_nama.json", "w")); s.assertEqual(s.lari("--kabar", "denah", "Lagi denah lantai 1", alat="jalan.py")[0], 0); s.lari(); J = {q["id"]: q for q in json.load(open(s.d + "/progres/status.json"))["jalur"]}
         s.assertEqual((J["denah"]["nama"], J["denah"]["lagi"], J["struktur"]["nama"]), ("Denah dan situasi", "Lagi denah lantai 1", "Struktur"))
