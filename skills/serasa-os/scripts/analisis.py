@@ -48,6 +48,9 @@ ANALISIS = [
  ("A5", 1, "Jendela rendah dan tepi jatuh", "jendela yang sisi bawahnya kurang dari 80 cm dari lantai", [
   "Ukur dari lantai jadi: sisi bawah kaca, dan sisi bawah bagian yang bisa dibuka. Rak, dipan, atau meja rendah di depannya ikut dihitung, karena anak naik dari situ.", "Lihat di luarnya turun berapa: tanah, dak, bak tanaman, atau void.", "Kaca yang mulai kurang dari 80 cm dari lantai pakai tempered atau laminasi.",
   "Di lantai atas, bagian bukanya dibatasi 10 cm pakai kunci, dinaikkan, atau dipagar. Yang mana, itu keputusan PA karena mengubah cara jendelanya dipakai.", "Sekalian cek void, tangga, dan atap yang bisa dinaiki: pagarnya minimal 100 cm, celahnya kurang dari 10 cm, dan tidak ada pijakan di depannya."], "jendela geser kamar anak di lantai dua mulai 55 cm dari lantai, di depannya ada rak 40 cm", {}),
+ ("A6", 1, "Daun yang digantung dan daun jungkit", "pintu geser, pintu lipat, gerbang, dan jendela yang lebih lebar dari 1,8 m", [
+  "Tulis berat satu daun: luas kaca (m2) x tebal (mm) x 2,5 kg, ditambah rangkanya.", "Sebut jalan bebannya satu per satu: daun, roda, rel, rangka, gantungan, pelat, baut, beton. Tiap sambungan ditulis caranya. Baja ke aluminium pakai pelat dan baut, tidak bisa dilas.", "Dua batang yang sejajar saling disambung di tiap gantungan. Yang dipegang gantungan dan yang disekrup ke rel sering bukan batang yang sama.",
+  "Kapasitas roda, troli, dan engsel dibandingkan dengan beban di titik itu, bukan berat daun dibagi rata. Sisihkan 1,3 kali.", "Daun yang buka ke atas atau ke bawah punya penahan: friction stay atau hak angin. Sudut bukanya ditulis."], "rel atas pintu lipat disekrup ke batang yang tidak disambung ke gantungannya, dan delapan tipe jendela jungkit tidak punya penahan waktu dibuka", dict(hitung=1)),
  ("S1", 2, "Jejak beban sampai tanah", "tandon, bak tanaman, tangga, dan kolom yang berdiri di balok", [
   "Hitung beratnya: air 1000, tanah basah 1800, beton 2400 kg/m3.", "Sebut urutan yang memikul: plat atau balok, lalu kolom, lalu pondasi, dengan kodenya.", "Buka struktur.json. Beban titik ditulis [nomor simpul, kN], beban dinding [nomor batang, tinggi m, panjang m]. Bebannya harus ada di situ dengan angka yang sama.", "Tidak ada atau beda jauh: masukkan, jalankan rangka_beton.py dan tulangan.cjs lagi."],
   "beban tandon dan bak tanaman sempat tidak ikut dihitung", dict(hitung=1, kedua=1)),
@@ -100,6 +103,9 @@ ANALISIS = [
   "Lihat dari dalam ruang: titiknya di dinding atau di kusen.", "Saklar di sisi kunci pintu, bukan sisi engsel.", "Unit AC tidak di atas kusen yang tidak menyisakan 150 mm, dan tidak meniup langsung ke tempat tidur."], "tiga titik lampu letaknya pas di bidang bukaan pintu dan gerbang", {}),
  ("B6", 4, "Bisa dibawa masuk, dipasang, dan dirawat", "kusen lebih lebar dari 2,4 m, tangki, tandon, dan unit luar AC", [
   "Jalan masuknya: gerbang, lorong, tangga. Bandingkan ukurannya.", "Kapan masuknya: sebelum atau sesudah dinding dan atap.", "Sesudah terpasang: orang bisa berdiri di mana buat merawatnya, dan airnya ke mana kalau bocor."], "unit AC ditaruh di dalam lemari, ruang sampingnya kurang dari yang diminta pabrik", dict(hitung=1)),
+ ("B7", 4, "Angkur dan sekrup lawan besi", "kusen yang nempel ke kolom, dan semua yang digantung atau dibaut ke beton", [
+  "Tulis letak besinya dari dua muka beton: selimut + sengkang + setengah besi utama. Kolom kecil biasanya 53 sampai 57 mm.", "Tulis letak lubang bor dari muka yang sama, dan dalamnya. Jarak as ke as minimal setengah besi + setengah bor + 5 mm. Kurang dari itu lubangnya digeser ke tengah dua besi.", "Jarak ke tepi beton minimal sepanjang plugnya, S8 berarti 40 mm. Di hebel minimal 50 mm dari tepi.",
+  "Di bawah balok dan plat: bor lebih dalam dari selimut berarti harus jatuh di antara dua besi.", "Kepala sekrup jatuh di dalam profil kusen, bukan di celah sealant.", "Satu lubang yang salah dicek di semua tipe yang caranya sama."], "sekrup kusen di tujuh sisi kolom segaris dengan besi pojoknya, dan baut gantungan pintu geser mentok besi utama balok", dict(hitung=1)),
  ("K1", 1, "Keliling bebas arsitektur", "selalu: tangga, ruang basah, bukaan terbesar, dan fasad", None, "", dict(lihat=1, baru=1)),
  ("K2", 2, "Keliling bebas struktur", "selalu: pondasi terberat, tangga, ujung yang menggantung, dan pertemuan balok paling ramai", None, "", dict(lihat=1, baru=1)),
  ("K3", 3, "Keliling bebas MEP", "selalu: ruang basah, tangki, dan tempat pipa paling ramai", None, "", dict(lihat=1, baru=1)),
@@ -263,6 +269,14 @@ def c_a5(D):
         b = e["b"]; l = D.lt(b[2]); h = b[2] - D.Z[l]
         if re.match(r"^J\d", tipe(e)) and -20 < h < 80 and max(b[3] - b[0], b[4] - b[1]) > 30 and b[5] - b[2] > 40: G[(tipe(e), l)].append((e, h))
     for (t, l), L in sorted(G.items()): e, h = L[0]; yield baris("A5", "%s lantai %d" % (t, l + 1), letak(D, e["b"]), "Jendela %s mulai sekitar %d cm dari plat lantai %d. Dari lantai jadinya, bagian bukanya mulai berapa, di depannya ada pijakan atau tidak, di luarnya turun berapa, dan kacanya apa?" % (t, round(h), l + 1), kotak(x[0] for x in L))
+
+
+def c_a6(D):
+    G = collections.defaultdict(list)
+    for e in D.c["kusen"]:
+        b = e["b"]; w = max(b[3] - b[0], b[4] - b[1])
+        if BUKAAN.match(tipe(e)) and b[5] - b[2] > 40 and (re.match(r"^(JP|G)\d", tipe(e)) and w > 90 or w > 180): G[tipe(e)].append((e, w))
+    for t, L in sorted(G.items()): w = max(x[1] for x in L); yield baris("A6", t, "%d buah, yang pertama %s" % (len(L), letak(D, L[0][0]["b"])), "%s lebarnya %d mm. Daunnya digantung, bertumpu di rel bawah, atau jungkit? Berat satu daunnya berapa, dan bebannya lewat apa saja sampai beton?" % (t, w * 10), kotak(x[0] for x in L))
 
 
 def c_s1(D):
@@ -468,6 +482,17 @@ def c_b6(D):
     for t, L in sorted(G.items()): b = L[0]["b"]; yield baris("B6", t, "%d buah, yang pertama %s" % (len(L), letak(D, b)), "%s ukurannya %d x %d x %d mm. Masuknya lewat mana, kapan, dan orang yang merawatnya berdiri di mana?" % (L[0].get("n") or t, *[round((b[i + 3] - b[i]) * 10) for i in range(3)]), kotak(L))
 
 
+def c_b7(D):
+    """kusen yang nempel ke kolom: satu baris per tipe kusen, kolomnya disebut semua"""
+    G = collections.defaultdict(list)
+    for e in D.c["kusen"]:
+        for k in D.c["kolom"] if BUKAAN.match(tipe(e)) else ():
+            if jarak(k["b"], e["b"]) < 4 and min(k["b"][5], e["b"][5]) - max(k["b"][2], e["b"][2]) > 40: G[tipe(e)].append((e, k))
+    for t, L in sorted(G.items()):
+        K = sorted({(tipe(k), *sorted(round((k["b"][i + 3] - k["b"][i]) * 10) for i in (0, 1))) for _, k in L})
+        yield baris("B7", t, "%d pertemuan, yang pertama %s" % (len(L), letak(D, L[0][0]["b"])), "Kusen %s disekrup ke kolom %s. Lubangnya berapa mm dari muka kolom, sedalam apa, dan besi pojoknya di mana?" % (t, ", ".join("%s %d x %d" % k for k in K[:8])), kotak(x for q in L for x in q))
+
+
 # ---------------------------------------------------------------- bentuk asli dan potongan
 def jala(D):
     """isi viewport/model.json, dibuka sekali"""
@@ -600,7 +625,7 @@ def c_keliling(n):
     return f
 
 
-PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, A5=c_a5, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, M6=c_m6, M7=c_m7, M8=c_m8, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
+PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, A5=c_a5, A6=c_a6, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, M6=c_m6, M7=c_m7, M8=c_m8, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, B7=c_b7, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
 
 # ---------------------------------------------------------------- memeriksa jawaban
 OP = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}

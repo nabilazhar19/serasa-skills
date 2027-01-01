@@ -51,6 +51,12 @@ class Analisis(unittest.TestCase):
         s.isi(*L, model_elements=dict(elements=[dict(kode="SL-1", fase="eksisting")])); s.assertEqual(s.id("S3"), ["kolom 150 x 200 sampai 400"])
     def test_dua_balok_kerapetan(s): b = lambda y: e("B2-%d" % y, "B2", "balok", 0, y, 280, 400, y + 15, 328); s.isi(PLAT, b(100), b(130)); s.assertIn("B2-100 dan B2-130", s.id("S4")); s.isi(PLAT, b(100), b(200)); s.assertNotIn("B2-100 dan B2-200", s.id("S4"))
     def test_tangki_tanam(s): s.pas("M3", [e("PB-GWT-1", "PB-GWT", "plumbing", 100, 100, -250, 200, 200, -50, v=1.8)], [e("PB-GWT-1", "PB-GWT", "plumbing", 100, 100, 330, 200, 200, 470, v=1.8)], PLAT)
+    def test_daun_besar_ditagih_jalan_bebannya(s):
+        """pintu lipat 5 m ditagih jalan bebannya, pintu ayun 98 cm tidak"""
+        s.pas("A6", [e("JP1-1", "JP1", "kusen", 100, 0, 0, 600, 15, 245)], [e("P1-1", "P1", "kusen", 100, 0, 0, 198, 15, 285)], PLAT); s.isi(PLAT, e("JP1-1", "JP1", "kusen", 100, 0, 0, 600, 15, 245)); s.assertIn("5000 mm", list(A.c_a6(A.Data(s.d)))[0]["tanya"])
+    def test_kusen_di_kolom_ditagih_letak_sekrupnya(s):
+        """kusen nempel kolom ditagih letak sekrupnya, yang 50 cm dari kolom tidak"""
+        k = e("K25-1", "K25", "kolom", 85, 0, 0, 100, 25, 280); s.pas("B7", [e("J4-1", "J4", "kusen", 100, 5, 90, 300, 20, 220)], [e("J4-1", "J4", "kusen", 150, 5, 90, 350, 20, 220)], k); s.isi(k, e("J4-1", "J4", "kusen", 100, 5, 90, 300, 20, 220)); s.assertIn("K25 150 x 250", list(A.c_b7(A.Data(s.d)))[0]["tanya"])
     def test_tangki_diisi_sendiri(s):
         """tangki yang diisi ditagih cara berhentinya, septic tank tidak"""
         s.isi(PLAT, e("PB-TK-1", "PB-TK", "plumbing", 100, 100, 330, 160, 160, 415, n="Tangki campuran", v=.2), e("PB-PMP-1", "PB-PMP", "plumbing", 300, 100, 330, 330, 120, 360, n="Pompa", v=.01)); r = list(A.c_m6(A.Data(s.d))); s.assertEqual([x["benda"] for x in r], ["PB-TK-1"]); s.assertIn("PB-PMP-1", r[0]["tanya"])

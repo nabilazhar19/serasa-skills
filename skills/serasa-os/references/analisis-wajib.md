@@ -116,6 +116,18 @@ Wajib: jawab, bukti, hitung. Pernah kejadian: lubang kloset di model 387 mm dari
 
 Wajib: jawab, bukti. Pernah kejadian: jendela geser kamar anak di lantai dua mulai 55 cm dari lantai, di depannya ada rak 40 cm.
 
+### A6. Daun yang digantung dan daun jungkit
+
+**Penting waktu:** pintu geser, pintu lipat, gerbang, dan jendela yang lebih lebar dari 1,8 m.
+
+1. Tulis berat satu daun: luas kaca (m2) x tebal (mm) x 2,5 kg, ditambah rangkanya.
+2. Sebut jalan bebannya satu per satu: daun, roda, rel, rangka, gantungan, pelat, baut, beton. Tiap sambungan ditulis caranya. Baja ke aluminium pakai pelat dan baut, tidak bisa dilas.
+3. Dua batang yang sejajar saling disambung di tiap gantungan. Yang dipegang gantungan dan yang disekrup ke rel sering bukan batang yang sama.
+4. Kapasitas roda, troli, dan engsel dibandingkan dengan beban di titik itu, bukan berat daun dibagi rata. Sisihkan 1,3 kali.
+5. Daun yang buka ke atas atau ke bawah punya penahan: friction stay atau hak angin. Sudut bukanya ditulis.
+
+Wajib: jawab, bukti, hitung. Pernah kejadian: rel atas pintu lipat disekrup ke batang yang tidak disambung ke gantungannya, dan delapan tipe jendela jungkit tidak punya penahan waktu dibuka.
+
 ### K1. Keliling bebas arsitektur
 
 **Penting waktu:** selalu: tangga, ruang basah, bukaan terbesar, dan fasad.
@@ -356,6 +368,19 @@ Wajib: jawab, bukti. Pernah kejadian: tiga titik lampu letaknya pas di bidang bu
 3. Sesudah terpasang: orang bisa berdiri di mana buat merawatnya, dan airnya ke mana kalau bocor.
 
 Wajib: jawab, bukti, hitung. Pernah kejadian: unit AC ditaruh di dalam lemari, ruang sampingnya kurang dari yang diminta pabrik.
+
+### B7. Angkur dan sekrup lawan besi
+
+**Penting waktu:** kusen yang nempel ke kolom, dan semua yang digantung atau dibaut ke beton.
+
+1. Tulis letak besinya dari dua muka beton: selimut + sengkang + setengah besi utama. Kolom kecil biasanya 53 sampai 57 mm.
+2. Tulis letak lubang bor dari muka yang sama, dan dalamnya. Jarak as ke as minimal setengah besi + setengah bor + 5 mm. Kurang dari itu lubangnya digeser ke tengah dua besi.
+3. Jarak ke tepi beton minimal sepanjang plugnya, S8 berarti 40 mm. Di hebel minimal 50 mm dari tepi.
+4. Di bawah balok dan plat: bor lebih dalam dari selimut berarti harus jatuh di antara dua besi.
+5. Kepala sekrup jatuh di dalam profil kusen, bukan di celah sealant.
+6. Satu lubang yang salah dicek di semua tipe yang caranya sama.
+
+Wajib: jawab, bukti, hitung. Pernah kejadian: sekrup kusen di tujuh sisi kolom segaris dengan besi pojoknya, dan baut gantungan pintu geser mentok besi utama balok.
 
 ### K4. Keliling bebas gabungan
 
