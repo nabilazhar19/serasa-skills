@@ -1,0 +1,62 @@
+// Besi beton: ulir dengan sirip asli, sengkang berkait 135°, kawat bendrat dipilin, tahu beton. Satuan meter.
+import { THREE, V3, acak, jepit } from './inti.js';
+const BG = (P, N, U, I, S) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); if (N) g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('sirip', new THREE.BufferAttribute(new Float32Array(S || new Array(P.length / 3).fill(0)), 1)); g.setIndex(I); if (!N) g.computeVertexNormals(); return g; };
+/** batang ulir lurus sepanjang +y dari 0..L. rinci: 1 = close up, 0.5 = jarak sedang */
+export function batangUlir(d, L, { rinci = 1 } = {}) {
+  const nt = rinci > 0.8 ? 24 : 12, s = d * 0.65, dz = s / (rinci > 0.8 ? 6 : 3), nz = Math.max(2, Math.round(L / dz)), r0 = d * 0.475, hR = d * 0.062, P = [], U = [], I = [], S = [];
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nt; i++) {
+    const y = (L * j) / nz, a = (i / nt) * Math.PI * 2, sisi = a < Math.PI ? 0 : 1, la = (a % Math.PI) / Math.PI, fase = (y / s + (sisi ? 0.5 : 0) + (sisi ? -1 : 1) * la * 0.95) % 1, f = ((fase % 1) + 1) % 1, b = Math.exp(-Math.pow((f - 0.5) / 0.17, 4)), tepi = Math.pow(Math.sin(la * Math.PI), 0.55), h = hR * b * tepi, lon = 0.045 * d * Math.exp(-Math.pow(Math.min(la, 1 - la) / 0.045, 2)), uj = Math.min(1, Math.min(y, L - y) / (d * 0.02)), r = (r0 + Math.max(h, lon)) * (uj < 1 ? 0.96 : 1);
+    P.push(Math.cos(a) * r, y, Math.sin(a) * r); U.push(i / nt, y * 10); S.push(Math.max(h / hR, lon / (0.045 * d)));
+  }
+  const w = nt + 1; for (let j = 0; j < nz; j++) for (let i = 0; i < nt; i++) { const a = j * w + i, b = a + 1, c = a + w, e = c + 1; I.push(a, c, b, b, c, e); }
+  const tutup = (y, arah) => { const o = P.length / 3; P.push(0, y, 0); U.push(0, 0); S.push(0.6); for (let i = 0; i <= nt; i++) { const a = (i / nt) * Math.PI * 2; P.push(Math.cos(a) * r0 * 0.98, y, Math.sin(a) * r0 * 0.98); U.push(0, 0); S.push(0.6); } for (let i = 0; i < nt; i++) arah > 0 ? I.push(o, o + i + 2, o + i + 1) : I.push(o, o + i + 1, o + i + 2); };
+  tutup(0, -1); tutup(L, 1); return BG(P, null, U, I, S);
+}
+/** sapu penampang bundar sepanjang titik-titik jalur */
+export function sapu(T, r, { seg = 8, tutup = true, tutupUjung = true, jari = null } = {}) {
+  const n = T.length, P = [], N = [], U = [], I = [], S = []; let u = null, pj = 0; const t = V3(), b = V3(), q = V3();
+  for (let i = 0; i < n; i++) {
+    const a = T[Math.max(0, i - 1)], c = T[Math.min(n - 1, i + 1)]; t.subVectors(c, a).normalize(); if (!u) { u = Math.abs(t.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0); } u.addScaledVector(t, -u.dot(t)).normalize(); b.crossVectors(t, u); if (i) pj += T[i].distanceTo(T[i - 1]); const R = jari ? jari(i / (n - 1)) * r : r;
+    for (let k = 0; k <= seg; k++) { const w = (k / seg) * Math.PI * 2; q.copy(u).multiplyScalar(Math.cos(w)).addScaledVector(b, Math.sin(w)); P.push(T[i].x + q.x * R, T[i].y + q.y * R, T[i].z + q.z * R); N.push(q.x, q.y, q.z); U.push(k / seg, pj * 10); S.push(0.5); }
+  }
+  const w = seg + 1; for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = i * w + k, c = a + w; I.push(a, a + 1, c, a + 1, c + 1, c); }
+  if (tutupUjung) for (const [i, s] of [[0, -1], [n - 1, 1]]) { const o = P.length / 3, a = T[Math.max(0, i - 1)], c = T[Math.min(n - 1, i + 1)]; t.subVectors(c, a).normalize().multiplyScalar(s); P.push(T[i].x, T[i].y, T[i].z); N.push(t.x, t.y, t.z); U.push(0, 0); S.push(0.5); for (let k = 0; k <= seg; k++) { const p = (i * w + k) * 3; P.push(P[p], P[p + 1], P[p + 2]); N.push(t.x, t.y, t.z); U.push(0, 0); S.push(0.5); } for (let k = 0; k < seg; k++) s > 0 ? I.push(o, o + k + 1, o + k + 2) : I.push(o, o + k + 2, o + k + 1); }
+  return BG(P, N, U, I, S);
+}
+const busur = (cx, cy, R, a0, a1, n, z0, z1, T) => { for (let i = 0; i <= n; i++) { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; T.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R, z0 + ((z1 - z0) * i) / n]); } };
+/** jalur sengkang di bidang xz (y ke atas): b × h ukuran luar, kait 135°, ekor n·d */
+export function jalurSengkang(b, h, d, { ekor = 6, kait = 135, rBengkok = 2 } = {}) {
+  const R = d * rBengkok, x = b / 2 - d / 2, y = h / 2 - d / 2, T = [], e = ekor * d, k = (kait * Math.PI) / 180, a0 = 90 + kait, n = 10, naik = d * 1.08; let Z = (s) => s * naik;
+  const p0 = [-x + R + Math.cos((a0 * Math.PI) / 180) * R, y - R + Math.sin((a0 * Math.PI) / 180) * R], t0 = [Math.sin((a0 * Math.PI) / 180), -Math.cos((a0 * Math.PI) / 180)]; for (let i = 0; i < 6; i++) { const s = e * (1 - i / 6); T.push([p0[0] - t0[0] * s, p0[1] - t0[1] * s, 0]); }
+  busur(-x + R, y - R, R, a0, 90, n + 4, 0, Z(0.05), T); busur(x - R, y - R, R, 90, 0, n, Z(0.27), Z(0.3), T); busur(x - R, -y + R, R, 0, -90, n, Z(0.5), Z(0.53), T); busur(-x + R, -y + R, R, -90, -180, n, Z(0.73), Z(0.76), T);
+  const a1 = 180 - kait; busur(-x + R, y - R, R, 180, a1, n + 4, Z(0.97), Z(1), T); const q = T[T.length - 1], t1 = [Math.sin((a1 * Math.PI) / 180), -Math.cos((a1 * Math.PI) / 180)]; for (let i = 1; i <= 6; i++) { const s = (e * i) / 6; T.push([q[0] + t1[0] * s, q[1] + t1[1] * s, Z(1)]); }
+  // rapatkan sisi lurus supaya cahaya mulus
+  const H = []; for (let i = 0; i < T.length; i++) { if (i) { const A = T[i - 1], B = T[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]), m = Math.floor(L / 0.03); for (let j = 1; j <= m; j++) { const f = j / (m + 1); H.push([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]); } } H.push(T[i]); }
+  return H.map(([a, c, z]) => V3(a, z, c));
+}
+export const sengkang = (b, h, d, o = {}) => sapu(jalurSengkang(b, h, d, o), d / 2, { seg: o.seg || 10 });
+/** ikatan bendrat: dua untai memeluk pertemuan lalu dipilin jadi ekor. sumbu tulangan = y, sengkang lewat di +x */
+export function ikatBendrat(dU, dS, { untai = 2, r = 0.0005, putaran = 5, ekor = 0.026, benih = 1, maju = 1, lurus = false } = {}) {
+  const A = acak(benih), G = [], R = dU / 2 + dS * 0.55 + r * 1.5, lengkung = 40, tw = putaran * Math.PI * 2 * maju, ek = ekor * (0.45 + 0.55 * maju);
+  for (let u = 0; u < untai; u++) {
+    const T = [], o = (u - (untai - 1) / 2) * r * 2.3; // pelukan diagonal
+    for (let i = 0; i <= lengkung; i++) { const a = -0.92 * Math.PI + (1.84 * Math.PI * i) / lengkung, x = Math.cos(a), z = Math.sin(a), luar = x > 0 ? dS * 0.55 * Math.pow(x, 2) : 0; T.push(V3((R + luar) * x, z * dS * 1.25 + o + Math.sin(a * 2) * 0.0006, (R * 1.02) * z)); }
+    const ujung = (s) => { const Q = [], dasar = V3(-R - 0.002, 0, 0), arah = lurus ? V3(-1, 0, 0) : V3(-0.75, 0.35 + A() * 0.3, (A() - 0.5) * 0.6).normalize(), p = V3(0, 1, 0).cross(arah).normalize(), q = V3().crossVectors(arah, p); for (let i = 0; i <= 26; i++) { const f = i / 26, w = f * tw + s * Math.PI + u * Math.PI * 0.5, rr = r * 1.25 * (f < 0.06 ? 3 - f * 33 : 1), bng = V3(0, lurus ? 0 : f * f * ek * 0.35, 0); Q.push(dasar.clone().addScaledVector(arah, f * ek).addScaledVector(p, Math.cos(w) * rr).addScaledVector(q, Math.sin(w) * rr).add(bng)); } return Q; };
+    G.push(sapu([...ujung(0).reverse(), ...T, ...ujung(1)], r, { seg: 5 }));
+  }
+  return gabung(G);
+}
+export function gabung(G) { let nv = 0, ni = 0; for (const g of G) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), S = new Float32Array(nv), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, k = 0; for (const g of G) { const p = g.attributes.position, c = p.count; P.set(p.array, v * 3); N.set(g.attributes.normal.array, v * 3); if (g.attributes.uv) U.set(g.attributes.uv.array, v * 2); if (g.attributes.sirip) S.set(g.attributes.sirip.array, v); if (g.index) for (let i = 0; i < g.index.count; i++) I[k++] = g.index.array[i] + v; else for (let i = 0; i < c; i++) I[k++] = i + v; v += c; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('sirip', new THREE.BufferAttribute(S, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; }
+/** kotak bersisi tumpul dengan UV satuan meter */
+export function kotakTumpul(w, h, d, b = 0.004, seg = 1) { const X = [-w / 2, -w / 2 + b, w / 2 - b, w / 2], Y = [-h / 2, -h / 2 + b, h / 2 - b, h / 2], Z = [-d / 2, -d / 2 + b, d / 2 - b, d / 2], P = [], U = [], I = []; const muka = (o, a, c, na) => { const n = P.length / 3, A = [X, Y, Z][a], B = [X, Y, Z][c], s = na, k = [X, Y, Z][o]; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = [0, 0, 0], tp = i === 0 || i === 3 || j === 0 || j === 3; v[a] = A[i]; v[c] = B[j]; v[o] = s > 0 ? (tp ? k[2] + b * 0.3 : k[3]) : tp ? k[1] - b * 0.3 : k[0]; if (tp) { if (i === 0) v[a] = A[0] + b * 0.3; if (i === 3) v[a] = A[3] - b * 0.3; if (j === 0) v[c] = B[0] + b * 0.3; if (j === 3) v[c] = B[3] - b * 0.3; } P.push(...v); U.push(v[a], v[c]); } for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const p = n + j * 4 + i; (s > 0) === ((c - a + 3) % 3 === 1) ? I.push(p, p + 1, p + 4, p + 1, p + 5, p + 4) : I.push(p, p + 4, p + 1, p + 1, p + 4, p + 5); } };
+  muka(0, 2, 1, 1); muka(0, 2, 1, -1); muka(1, 0, 2, 1); muka(1, 0, 2, -1); muka(2, 0, 1, 1); muka(2, 0, 1, -1); const g = BG(P, null, U, I); return g; }
+/** rangka kolom lengkap. sumbu y ke atas dari 0..tinggi */
+export function rangkaKolom({ lebar = 0.30, tebal = 0.30, selimut = 0.04, dU = 0.016, dS = 0.010, nX = 3, nZ = 3, tinggi = 3.4, jarak = 0.15, rapat = null, mulai = 0.06, rinci = 0.5, bahanU, bahanS, bahanK, ikat = true, benih = 3, kait = 135, ekor = 6, sengkangSampai = 1e9, tanpaIkat = null, Y: Y0 = null, gilir = 0 } = {}) {
+  const g = new THREE.Group(), b = lebar - 2 * selimut, h = tebal - 2 * selimut, ax = b / 2 - dS - dU / 2, az = h / 2 - dS - dU / 2, pos = []; for (let i = 0; i < nX; i++) for (let j = 0; j < nZ; j++) if (i === 0 || j === 0 || i === nX - 1 || j === nZ - 1) pos.push([-ax + (2 * ax * i) / (nX - 1), -az + (2 * az * j) / (nZ - 1)]);
+  const A = acak(benih), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), u = new THREE.InstancedMesh(batangUlir(dU, tinggi, { rinci }), bahanU, pos.length); pos.forEach(([x, z], i) => { E.set(0, A() * 6.28, 0); M.compose(V3(x, 0, z), Q.setFromEuler(E), V3(1, 1, 1)); u.setMatrixAt(i, M); }); u.castShadow = u.receiveShadow = true; g.add(u);
+  const Y = Y0 ? [...Y0] : []; let y = mulai; while (!Y0 && y < tinggi - 0.05 && y < sengkangSampai) { Y.push(y); y += rapat ? rapat(y) : jarak; } const s = new THREE.InstancedMesh(sengkang(b, h, dS, { kait, ekor, seg: rinci > 0.8 ? 14 : 8 }), bahanS, Y.length); Y.forEach((yy, i) => { E.set((A() - 0.5) * 0.012, [0, Math.PI / 2, Math.PI, -Math.PI / 2][(i + gilir) % 4] * (Math.abs(b - h) < 1e-6 ? 1 : 0) + (Math.abs(b - h) < 1e-6 ? 0 : i % 2 ? Math.PI : 0), (A() - 0.5) * 0.012); M.compose(V3(0, yy, 0), Q.setFromEuler(E), V3(1, 1, 1)); s.setMatrixAt(i, M); }); s.castShadow = s.receiveShadow = true; g.add(s);
+  if (ikat) { const var_ = 3, geo = Array.from({ length: var_ }, (_, i) => ikatBendrat(dU, dS, { benih: benih + i * 7 })), L = geo.map(() => []); Y.forEach((yy, j) => pos.forEach(([x, z], i) => { if (tanpaIkat && tanpaIkat(x, z, j)) return; if ((i + j) % 2 && Math.abs(x) < ax - 1e-4 !== Math.abs(z) < az - 1e-4) return; const arah = Math.abs(x) > ax - 1e-4 && Math.abs(z) > az - 1e-4 ? Math.atan2(z, x) : Math.abs(x) > ax - 1e-4 ? (x > 0 ? 0 : Math.PI) : z > 0 ? Math.PI / 2 : -Math.PI / 2; E.set(0, -arah, (A() - 0.5) * 0.3); M.compose(V3(x, yy + dS * 0.5, z), Q.setFromEuler(E), V3(1, 1, 1)); L[(i + j * 3) % var_].push(M.clone()); })); geo.forEach((q, k) => { const m = new THREE.InstancedMesh(q, bahanK, L[k].length); L[k].forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; g.add(m); }); g.userData.kawat = g.children.slice(2); }
+  g.userData = { ...g.userData, utama: u, sengkang: s, posU: pos, posY: Y, gilir, ekor, b, h, dU, dS, ax, az, tinggi }; return g;
+}
+/** tahu beton (pengganjal selimut) */
+export function tahuBeton(s = 0.04) { const g = kotakTumpul(s * 1.05, s * 1.05, s, 0.003), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i) / s + 0.5, k = 1 - 0.14 * z; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i)); } g.computeVertexNormals(); return g; }

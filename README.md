@@ -7,6 +7,7 @@ Kumpulan skill agent AI internal PT Serasa Rancang Indonesia.
 | `serasa-3drab` | Buat, lanjutkan, dan koreksi RAB dari SketchUp + denah ke Google Sheets; AHS live, Audit volume, penanda estimasi, perlindungan input manual, dan Viewport RAB 3D lokal |
 | `serasa-strfast` | Skematik struktur dari desain SketchUp/denah: as, kolom, balok, atap, koordinasi ke RAB |
 | `serasa-renderflow` | Render fotorealistik scene SketchUp di Google Flow (Nano Banana) dengan prompt blueprint Serasa; hasil 2K rapi di folder `render/` proyek. Claude & ChatGPT, Mac & Windows |
+| `serasa-video-sop` | Video SOP konstruksi 3D 9:16 dari Katalog SOP: angka dari kamus SNI, adegan dari resep siap pakai, suara Gero, render di Mac. Cara ikut ngembangin ada di `acuan/kerja-bareng.md` |
 
 ## Install (Claude Code, Codex, Cursor, dll.)
 

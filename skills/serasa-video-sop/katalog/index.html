@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Katalog SOP Serasa</title>
+<meta name="claude:search" content="Daftar SOP konstruksi yang bisa disetujui satu per satu sebelum dibuat jadi video. Tiap SOP punya isi singkat, dasar SNI, dan tanda kesiapan adegan. Ada tab produksi buat lihat tahap dan tugas tiap SOP, tab beda SNI buat bandingin sheet SOP Serasa, dan tab dasar SNI. Tampilannya kartu putih di latar abu muda.">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mut:#6e6e73;--line:#e5e5ea;--fill:#ebebf0;--acc:#0071e3;--ok:#248a3d;--okbg:#e3f6e8;--wbg:#fff1d6;--wink:#6b4100;--bad:#a1000f}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:150px}
+body{margin:0;color-scheme:light;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}.mut{color:var(--mut)}
+:focus-visible{outline:3px solid rgba(0,113,227,.45);outline-offset:1px}
+.bungkus{max-width:1080px;margin:0 auto;padding:0 16px}
+.pil{border-radius:980px;padding:8px 16px;min-height:40px;font-size:14px;font-weight:500;background:var(--fill);white-space:nowrap}.pil.hit{background:var(--ink);color:#fff}.pil:disabled{opacity:.55;cursor:default}
+.kartu{background:var(--card);border-radius:18px;padding:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.atas{padding:22px 16px 14px;display:grid;gap:16px}
+.atas h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;font-weight:650}
+.angka{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mut)}.angka b{color:var(--ink);font-variant-numeric:tabular-nums}
+.batang{height:10px;border-radius:9px;background:var(--fill);display:flex;overflow:hidden}.batang i{display:block;height:100%;transition:width .3s}.batang .s{background:#34c759}.batang .n{background:#ff9f0a}.batang .t{background:#aeaeb2}
+.mulai{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.mulai>div{flex:1 1 300px}.mulai h2{font-size:17px;font-weight:600}
+</style>
+<header class="bungkus atas">
+  <div><h1>Katalog SOP</h1><p class="mut">Pilih yang mau dibuat. Cuma yang disetujui yang lanjut ke produksi.</p></div>
+  <div><div class="batang" aria-hidden="true"><i class="s" id="b-s"></i><i class="n" id="b-n"></i><i class="t" id="b-t"></i></div>
+  <p class="angka" style="margin-top:8px" aria-live="polite"><span><b id="j-semua">184</b> SOP</span><span><b id="j-s">0</b> setuju</span><span><b id="j-n">0</b> nanti</span><span><b id="j-t">0</b> nggak usah</span><span><b id="j-b">184</b> belum dipilih</span><span id="simpan"></span></p></div>
+  <section class="kartu mulai"><div><h2>Saran mulai dari 12 SOP ini</h2><p class="mut">Semuanya pembesian. Empat yang pertama adegannya udah jadi, sisanya orang dan bendanya udah ada.</p></div><button class="pil hit" id="paket1">Setujui 12 ini</button></section>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:rgba(245,245,247,.94);backdrop-filter:blur(12px);padding:8px 0;border-bottom:1px solid var(--line)}
+.seg{display:flex;gap:2px;background:#e8e8ed;border-radius:12px;padding:3px}.seg button{flex:1;border-radius:10px;min-height:40px;padding:6px 10px;font-size:14px;font-weight:500;color:var(--mut)}.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.saring{display:grid;gap:8px;margin-top:8px}.saring input{width:100%;border:0;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line) inset;padding:10px 14px;font-size:16px;min-height:44px}
+.geser{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.geser::-webkit-scrollbar{display:none}.geser button{flex:none;border-radius:980px;padding:7px 13px;min-height:36px;font-size:13px;background:#fff;box-shadow:0 0 0 1px var(--line) inset}.geser .on{background:var(--ink);color:#fff;box-shadow:none}
+@media(min-width:820px){.saring{grid-template-columns:280px minmax(0,1fr)}.saring #kel{grid-column:1/-1}}
+</style>
+<nav class="bar"><div class="bungkus">
+  <div class="seg" role="tablist"><button role="tab" id="t-daftar" data-tab="daftar" class="on">Daftar</button><button role="tab" id="t-produksi" data-tab="produksi">Produksi</button><button role="tab" id="t-beda" data-tab="beda">Beda SNI</button><button role="tab" id="t-sni" data-tab="sni">Dasar SNI</button></div>
+  <div class="saring" id="saring"><input id="cari" type="search" placeholder="Cari SOP" aria-label="Cari SOP" autocomplete="off"><div class="geser" id="st"></div><div class="geser" id="kel"></div></div>
+</div></nav>
+
+<style>
+main.bungkus{padding:16px 16px 80px}.klp{margin:0 0 22px}.klp>.kp{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px 8px}.klp h2{font-size:20px;font-weight:600;letter-spacing:-.01em}.klp .pil{min-height:34px;padding:5px 13px;font-size:13px}
+.isi{background:var(--card);border-radius:18px;overflow:clip}
+.sop{display:grid;gap:10px 20px;padding:14px 16px;border-top:1px solid var(--line)}.sop:first-child{border-top:0}
+.sop h3{font-size:16px;font-weight:600;line-height:1.3}.sop .ket{color:#3a3a3c}.sop .ds{font-size:13px;color:var(--mut);margin-top:3px}.sop .ds .kosong{color:var(--bad)}
+.tg{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;background:var(--fill);color:#3a3a3c;white-space:nowrap}.tg.a0{background:#248a3d;color:#fff}.tg.a1{background:var(--okbg);color:#14532d}.tg.a2{background:var(--wbg);color:var(--wink)}
+.pilih{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pilih button{min-height:40px;border-radius:12px;padding:6px 14px;font-size:14px;font-weight:500;background:#f2f2f5}.pilih .on.s{background:var(--ok);color:#fff}.pilih .on.n{background:#ffcf70;color:#4a2c00}.pilih .on.t{background:#48484a;color:#fff}.pilih .ct{background:none;color:var(--acc);padding:6px 8px}
+.sop textarea{width:100%;border:0;border-radius:12px;background:#f2f2f5;padding:10px 12px;font-size:16px;line-height:1.4;min-height:64px;resize:vertical}
+.sop.t h3,.sop.t .ket{color:#8e8e93}
+@media(min-width:820px){.sop{grid-template-columns:minmax(0,1fr) auto;align-items:center}.sop .cat{grid-column:1/-1}}
+.tambah{display:grid;gap:8px}.tambah input{border:0;border-radius:12px;background:#f2f2f5;padding:10px 14px;font-size:16px;min-height:44px;width:100%}
+.tg.sh{background:#e3eefb;color:#0b4a8f}
+.bd{display:grid;gap:10px;padding:16px;border-top:1px solid var(--line)}.bd:first-child{border-top:0}.bd h3{font-size:16px;font-weight:600;line-height:1.3}.bd .dua{display:grid;gap:8px}.bd .dua p{border-radius:12px;padding:9px 12px;background:#f2f2f5}.bd .dua .sn{background:var(--okbg);color:#14532d}.bd .dua small{display:block;font-size:12px;font-weight:600;opacity:.75}.bd .us b{font-weight:600}
+@media(min-width:640px){.bd .dua{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.seg button{padding:6px 4px;font-size:13px}}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);padding:0 4px 14px}
+</style>
+<main class="bungkus">
+  <div id="p-daftar"><p class="lg"><span><span class="tg a0">Adegan siap</span> tinggal isi data</span><span><span class="tg a1">Benda siap</span> adegannya disusun dulu, sekali aja</span><span><span class="tg sh">Sheet Serasa</span> langkahnya udah ditulis tim lu</span><span><span class="tg a2">Nambah benda</span> perlu beberapa benda baru</span><span><span class="tg">Lokasi baru</span> perlu dibikin tempatnya dulu, sekali per kelompok</span></p><div id="daftar"></div><p id="nihil" class="kartu mut" hidden>Nggak ada yang cocok. Ganti kata carinya atau saringannya.</p>
+    <section class="kartu tambah"><h2 style="font-size:17px;font-weight:600">Ada yang kurang?</h2><input id="tb-j" placeholder="Nama SOP" aria-label="Nama SOP" maxlength="80"><input id="tb-i" placeholder="Isinya soal apa (boleh kosong)" aria-label="Isi SOP" maxlength="200"><button class="pil hit" id="tb" style="justify-self:start">Tambahkan</button></section></div>
+<style>
+.lap{display:grid;gap:10px;margin-bottom:16px}.lap h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.jalan{display:grid;gap:12px}.jl>summary{list-style:none;cursor:pointer;display:grid;gap:10px}.jl>summary::-webkit-details-marker{display:none}
+.lima{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;font-size:12px;color:var(--mut)}.lima i{display:block;height:7px;border-radius:5px;background:var(--fill);margin-bottom:4px}.lima .ok i{background:#34c759}.lima .kini i{background:var(--acc)}.lima .kini{color:var(--ink);font-weight:600}
+.tgs{display:grid;gap:12px;padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}.tgs h4{margin:0 0 4px;font-size:14px;font-weight:600}.tgs ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}.tgs li{display:grid;grid-template-columns:20px 1fr;gap:6px;font-size:14px}.tgs li::before{content:"";width:16px;height:16px;border-radius:5px;box-shadow:0 0 0 1.5px #aeaeb2 inset;margin-top:3px}.tgs li.ok::before{background:#34c759;box-shadow:none}
+.dsn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 16px;border-top:1px solid var(--line)}.dsn:first-child{border-top:0}.dsn b{font-weight:600}.dsn span:last-child{grid-column:1/-1;color:var(--mut);font-size:14px}
+</style>
+  <div id="p-beda" hidden></div>
+  <div id="p-produksi" hidden></div>
+  <div id="p-sni" hidden></div>
+</main>
+
+<script src="daftar-sop.js"></script>
+<script src="pribadi.js"></script>
+<script>{
+const S=window.SOP;S.sheet||={nama:'',url:'',lengkap:[],judul:[]};S.beda||=[];const LK=new Set(S.sheet.lengkap),JD=new Set(S.sheet.judul),$=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AD=['','Benda siap','Nambah benda','Lokasi baru'],RS=new Set(S.resep),NM={s:'setuju',n:'nanti',t:'tidak'},semua=S.kelompok.flatMap(g=>g.sop.map(x=>({k:x[0],j:x[1],i:x[2],d:x[3],a:x[4],u:x[5],g:g.id}))),peta=Object.fromEntries(semua.map(x=>[x.k,x]));
+let P={},T=[],A={},db=null,siapDb=false,F={st:'semua',kel:'semua',q:''},buka=new Set();
+const LS='katalog-sop:putusan';try{P=JSON.parse(localStorage.getItem(LS)||'{}')}catch{}
+const putus=k=>P[k]?.s||'',ket=t=>{$('simpan').textContent=t};
+const dasar=d=>d.length?d.map(x=>e(S.dasar[x][0])).join(', '):'<span class="kosong">Belum ketemu SNI-nya</span>';
+const baris=x=>{const c=P[x.k]?.c||'',s=putus(x.k),b=(v,n)=>`<button class="${v}${s===NM[v]?' on':''}" data-k="${x.k}" data-v="${v}" aria-pressed="${s===NM[v]}">${n}</button>`;
+ return `<article class="sop ${s==='tidak'?'t':''}" id="s-${x.k}"><div><h3>${e(x.j)} ${RS.has(x.k)?'<span class="tg a0">Adegan siap</span>':x.a?`<span class="tg a${x.a}">${AD[x.a]}</span>`:''}${LK.has(x.k)?' <span class="tg sh">Sheet Serasa</span>':''}</h3><p class="ket">${e(x.i)}</p><p class="ds">${x.k}${x.d?' · '+dasar(x.d):' · usulan lu'}</p></div><div class="pilih" role="group" aria-label="Keputusan ${e(x.j)}">${b('s','Setuju')}${b('n','Nanti')}${b('t','Nggak')}<button class="ct" data-c="${x.k}">${c?'Catatan (1)':'Catatan'}</button></div>${buka.has(x.k)||c?`<div class="cat"><textarea id="c-${x.k}" data-t="${x.k}" aria-label="Catatan ${e(x.j)}" placeholder="Tulis maunya gimana">${e(c)}</textarea></div>`:''}</article>`};
+const cocok=x=>{const s=putus(x.k);return(F.kel==='semua'||F.kel===x.g||(F.kel==='pertama'&&S.pertama.includes(x.k))||(F.kel==='sheet'&&(LK.has(x.k)||JD.has(x.k))))&&(F.st==='semua'||(F.st==='belum'?!s:s===F.st))&&(!F.q||(x.j+' '+x.i+' '+x.k+' '+(x.d||[]).map(d=>S.dasar[d][0]).join(' ')).toLowerCase().includes(F.q))};
+const kelompok=()=>[...S.kelompok,...(T.length?[{id:'USL',nama:'Usulan lu'}]:[])],isiK=g=>g.id==='USL'?T:semua.filter(x=>x.g===g.id);
+function gambar(){let n=0;$('daftar').innerHTML=kelompok().map(g=>{const L=isiK(g).filter(cocok);n+=L.length;if(!L.length)return'';const sisa=L.filter(x=>!putus(x.k)).length;return `<section class="klp"><div class="kp"><h2>${e(g.nama)} <span class="mut" style="font-size:14px;font-weight:400">${L.length}</span></h2>${sisa>1?`<button class="pil" data-semua="${g.id}">Setujui ${sisa} sisanya</button>`:''}</div><div class="isi">${L.map(baris).join('')}</div></section>`}).join('');$('nihil').hidden=n>0;hitung()}
+function hitung(){const J=[...semua,...T],c=v=>J.filter(x=>putus(x.k)===v).length,s=c('setuju'),n=c('nanti'),t=c('tidak'),N=J.length;$('j-semua').textContent=N;$('j-s').textContent=s;$('j-n').textContent=n;$('j-t').textContent=t;$('j-b').textContent=N-s-n-t;$('b-s').style.width=s/N*100+'%';$('b-n').style.width=n/N*100+'%';$('b-t').style.width=t/N*100+'%';
+ const q=S.pertama.filter(k=>putus(k)!=='setuju').length;$('paket1').disabled=!q;$('paket1').textContent=q===S.pertama.length?`Setujui ${q} ini`:q?`Setujui ${q} sisanya`:'Udah disetujui';$('t-produksi').textContent=s?`Produksi (${s})`:'Produksi'}
+function saringan(){$('st').innerHTML=[['semua','Semua'],['belum','Belum dipilih'],['setuju','Setuju'],['nanti','Nanti'],['tidak','Nggak']].map(([v,n])=>`<button data-st="${v}" class="${F.st===v?'on':''}">${n}</button>`).join('');$('kel').innerHTML=[['semua','Semua kelompok'],['pertama','Saran mulai'],...(LK.size?[['sheet','Ada di sheet Serasa']]:[]),...kelompok().map(g=>[g.id,g.nama])].map(([v,n])=>`<button data-kel="${v}" class="${F.kel===v?'on':''}">${e(n)}</button>`).join('')}
+let antri=Promise.resolve();
+function simpan(k){const d={s:putus(k),c:P[k]?.c||'',w:new Date().toISOString()};try{localStorage.setItem(LS,JSON.stringify(P))}catch{}if(!siapDb)return ket(db===null?'':'');ket('Menyimpan…');antri=antri.then(()=>db.doc('putusan/'+k).set(d)).then(()=>ket('Tersimpan')).catch(()=>ket('Belum kesimpan, coba klik lagi'))}
+function setel(k,v){P[k]={...(P[k]||{}),s:v};simpan(k)}
+function segar(k){const el=$('s-'+k),x=peta[k]||T.find(t=>t.k===k);if(el&&x){el.outerHTML=baris(x)}hitung()}
+$('daftar').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.v){const k=b.dataset.k,v=NM[b.dataset.v];setel(k,putus(k)===v?'':v);segar(k);$('s-'+k)?.querySelector(`[data-v="${b.dataset.v}"]`)?.focus({preventScroll:true})}else if(b.dataset.c){const k=b.dataset.c;buka.has(k)?buka.delete(k):buka.add(k);segar(k);$('c-'+k)?.focus()}else if(b.dataset.semua){const g=kelompok().find(z=>z.id===b.dataset.semua);isiK(g).filter(cocok).filter(x=>!putus(x.k)).forEach(x=>setel(x.k,'setuju'));gambar()}});
+let jeda={};$('daftar').addEventListener('input',ev=>{const k=ev.target.dataset.t;if(!k)return;P[k]={...(P[k]||{}),c:ev.target.value};clearTimeout(jeda[k]);ket('Menyimpan…');jeda[k]=setTimeout(()=>simpan(k),700)});
+$('paket1').onclick=()=>{S.pertama.filter(k=>putus(k)!=='setuju').forEach(k=>setel(k,'setuju'));gambar()};
+$('cari').oninput=ev=>{F.q=ev.target.value.trim().toLowerCase();gambar()};
+$('saring').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.st)F.st=b.dataset.st;if(b.dataset.kel)F.kel=b.dataset.kel;saringan();gambar()});
+$('tb').onclick=()=>{const j=$('tb-j').value.trim(),i=$('tb-i').value.trim();if(!j)return $('tb-j').focus();const k='USL-'+Date.now().toString(36).toUpperCase(),d={j,i,w:new Date().toISOString()};T.push({k,j,i,g:'USL'});P[k]={s:'setuju'};if(siapDb)antri=antri.then(()=>db.doc('tambahan/'+k).set(d)).catch(()=>ket('Belum kesimpan, coba lagi'));simpan(k);$('tb-j').value=$('tb-i').value='';saringan();gambar();$('s-'+k)?.scrollIntoView({block:'center'})};
+function produksi(){const L=[...semua,...T].filter(x=>putus(x.k)==='setuju').sort((a,b)=>RS.has(b.k)-RS.has(a.k)||(a.a||9)-(b.a||9)||(a.u||9)-(b.u||9)),H=x=>A[x.k]?.tahap||0,N=S.tahap.length,lu=L.filter(x=>H(x)<N&&A[x.k]&&S.tahap[H(x)][2]==='lu'&&A[x.k].siap),jl=L.filter(x=>A[x.k]&&H(x)<N&&!lu.includes(x)),sl=L.filter(x=>H(x)>=N),nt=L.filter(x=>!A[x.k]);
+ const nama=Z=>Z.slice(0,4).map(x=>e(x.j)).join(', ')+(Z.length>4?`, dan ${Z.length-4} lagi`:'');
+ $('p-produksi').innerHTML=`<section class="kartu lap"><h2>${L.length?(lu.length?`${lu.length} SOP nunggu lu`:jl.length?`${jl.length} SOP lagi dikerjain`:`${nt.length} SOP siap antre`):'Belum ada yang disetujui'}</h2>${L.length?[[lu,'Nunggu lu'],[jl,'Lagi dikerjain'],[nt,'Antre'],[sl,'Selesai']].filter(z=>z[0].length).map(([Z,n])=>`<p><b>${n}:</b> ${nama(Z)}</p>`).join(''):'<p class="mut">Setujui dulu SOP-nya di tab Daftar. Yang disetujui langsung masuk antrean di sini.</p>'}</section><div class="jalan">${L.map(x=>{const h=H(x),b=A[x.k]?.butir||{};return `<details class="kartu jl"><summary><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="font-size:16px">${e(x.j)}</b><span class="mut" style="font-size:13px">${x.k}</span></div><div class="lima">${S.tahap.map((t,i)=>`<span class="${i<h?'ok':i===h&&A[x.k]?'kini':''}"><i></i>${t[1]}</span>`).join('')}</div></summary><div class="tgs">${S.tahap.map((t,i)=>`<div><h4>${t[1]} <span class="mut" style="font-weight:400">${t[2]==='lu'?'lu yang setujuin':'dikerjain Claude'}</span></h4><ul>${t[3].map((u,q)=>`<li class="${i<h||b[t[0]+q]?'ok':''}"><span>${e(u)}${b[t[0]+q]&&b[t[0]+q]!==1?` <span class="mut">${e(b[t[0]+q])}</span>`:''}</span></li>`).join('')}</ul></div>`).join('')}${A[x.k]?.catatan?`<p>${e(A[x.k].catatan)}</p>`:''}</div></details>`}).join('')}</div>`}
+function dasarSni(){const n={};semua.forEach(x=>x.d.forEach(d=>(n[d]=n[d]||[]).push(x)));const urut=Object.keys(S.dasar).filter(d=>n[d]).sort((a,b)=>n[b].length-n[a].length),kos=semua.filter(x=>!x.d.length);
+ $('p-sni').innerHTML=`<section class="kartu lap"><h2>${urut.filter(d=>!S.dasar[d][2]).length} SNI jadi dasar daftar ini</h2><p class="mut">Nomornya udah dicocokin ke daftar resmi Kementerian PU 2018 dan peraturan yang lebih baru. Angka dan pasalnya dibaca waktu SOP-nya mulai dikerjain.</p><p><b>${kos.length} SOP belum ketemu SNI-nya:</b> ${kos.map(x=>e(x.j)).join(', ')}.</p></section><div class="isi">${urut.map(d=>`<div class="dsn"><b>${e(S.dasar[d][0])}</b><span class="mut" style="font-size:13px">${n[d].length} SOP</span><span>${e(S.dasar[d][1])}</span></div>`).join('')}</div>`}
+const JB={1:['Ganti','a2'],2:['Tanya perencana struktur',''],3:['Tambahin','a1']};
+const barisB=x=>{const [k,bg,tl,sn,us,ps,jn]=x,s=putus(k),c=P[k]?.c||'',b=(v,n)=>`<button class="${v}${s===NM[v]?' on':''}" data-k="${k}" data-v="${v}" aria-pressed="${s===NM[v]}">${n}</button>`;return `<article class="bd" id="s-${k}"><h3>${e(bg)} <span class="tg ${JB[jn][1]}">${JB[jn][0]}</span></h3><div class="dua"><p><small>Di sheet</small>${e(tl)}</p><p class="sn"><small>${ps?'SNI, pasal '+e(ps):'SNI'}</small>${e(sn)}</p></div><p class="us"><b>Usul:</b> ${e(us)}.</p><div class="pilih" role="group" aria-label="Keputusan ${e(bg)}">${b('s','Pakai usul')}${b('t','Biarin')}<button class="ct" data-c="${k}">${c?'Catatan (1)':'Catatan'}</button></div>${buka.has(k)||c?`<div class="cat sop" style="padding:0;border:0"><textarea id="c-${k}" data-t="${k}" aria-label="Catatan ${e(bg)}" placeholder="Tulis maunya gimana">${e(c)}</textarea></div>`:''}</article>`};
+function beda(){const n=S.beda.filter(x=>!putus(x[0])).length,g=S.beda.filter(x=>x[6]===1&&!putus(x[0])).length;$('p-beda').innerHTML=`<section class="kartu lap"><h2>${S.beda.length} hal di sheet lu belum sesuai SNI</h2><p>Dari tab UPDATE SOP STRUKTUR dan SOP STRUKTUR di <a href="${S.sheet.url}" target="_blank" rel="noopener">${S.sheet.nama}</a>. Yang lu pilih "Pakai usul" nanti gua benerin di sheet-nya.</p><p class="mut">Pasalnya dari SNI 2847:2013. Yang berlaku sekarang edisi 2019 dan naskahnya belum kebuka, jadi angkanya gua cocokin lagi sebelum masuk video.</p><p class="mut">Yang udah sesuai: ${e(S.cocok)}.</p>${g?`<div><button class="pil hit" data-borong="1">Pakai usul buat ${g} yang harus diganti</button></div>`:''}</section><div class="isi">${S.beda.map(barisB).join('')}</div>`;$("t-beda").textContent=n&&innerWidth>=460?`Beda SNI (${n})`:"Beda SNI"}
+const pencet=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.borong){S.beda.filter(x=>x[6]===1&&!putus(x[0])).forEach(x=>setel(x[0],'setuju'));return beda()}if(d.v){const v=NM[d.v];setel(d.k,putus(d.k)===v?'':v)}else if(d.c)buka.has(d.c)?buka.delete(d.c):buka.add(d.c);else return;beda();(d.c?$('c-'+d.c):$('s-'+d.k)?.querySelector(`[data-v="${d.v}"]`))?.focus({preventScroll:true})};
+$('p-beda').addEventListener('click',pencet);$('p-beda').addEventListener('input',ev=>{const k=ev.target.dataset.t;if(!k)return;P[k]={...(P[k]||{}),c:ev.target.value};clearTimeout(jeda[k]);ket('Menyimpan…');jeda[k]=setTimeout(()=>simpan(k),700)});
+const TAB=['daftar','produksi','beda','sni'];function tab(t){if(!TAB.includes(t))t='daftar';TAB.forEach(x=>{$('p-'+x).hidden=x!==t;$('t-'+x).classList.toggle('on',x===t);$('t-'+x).setAttribute('aria-selected',x===t)});$('saring').hidden=t!=='daftar';if(t==='produksi')produksi();if(t==='sni')dasarSni();if(t==='beda')beda()}
+document.querySelector('.seg').onclick=ev=>{const t=ev.target.dataset.tab;if(t){history.replaceState(null,'','#'+t);tab(t);scrollTo({top:Math.min(scrollY,$('p-daftar').parentNode.offsetTop-120)})}};addEventListener('hashchange',()=>tab(location.hash.slice(1)));
+$('t-beda').hidden=!S.beda.length;saringan();gambar();beda();tab(location.hash.slice(1));
+(async()=>{try{db=await window.claude?.use?.('db')||null}catch{db=null}if(!db)return;let awal=true;const lokal=P;
+ db.collection('putusan').onSnapshot(s=>{const B={};s.docs.forEach(d=>{const x=d.data();B[d.id]={s:x.s||'',c:x.c||''}});const fok=document.activeElement?.dataset?.t;if(fok&&P[fok])B[fok]={...(B[fok]||{}),c:P[fok].c};if(awal&&!s.docs.length&&!s.metadata?.fromCache&&Object.keys(lokal).length){siapDb=true;awal=false;Object.keys(lokal).forEach(simpan);return}
+  P=B;try{localStorage.setItem(LS,JSON.stringify(P))}catch{}siapDb=true;awal=false;if(!fok){gambar();beda()}else hitung();if(!$('p-produksi').hidden)produksi()},()=>{siapDb=true});
+ db.collection('tambahan').onSnapshot(s=>{T=s.docs.map(d=>({k:d.id,j:d.data().j,i:d.data().i||'',g:'USL'}));saringan();if(!document.activeElement?.dataset?.t)gambar()},()=>{});
+ db.collection('alur').onSnapshot(s=>{A={};s.docs.forEach(d=>A[d.id]=d.data());if(!$('p-produksi').hidden)produksi()},()=>{})})();
+}</script>
+</body></html>

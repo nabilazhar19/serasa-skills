@@ -1,0 +1,5 @@
+// Baca semua berkas di resep/ → resep/daftar.json. Dipakai pemeriksa data dan pembagi waktu suara. node alat/daftar-resep.mjs
+import { readdirSync, readFileSync, writeFileSync } from 'fs'; import { dirname, join } from 'path'; import { fileURLToPath } from 'url';
+const A = join(dirname(fileURLToPath(import.meta.url)), '..', 'resep'), o = {};
+for (const f of readdirSync(A).filter((x) => x.endsWith('.js'))) { const t = readFileSync(join(A, f), 'utf8'); for (const m of t.matchAll(/R\['([^']+)'\] = \{([^\n]*)/g)) { const g = (k) => (m[2].match(new RegExp(k + ': ([\\d.]+)')) || [])[1]; o[m[1]] = { keluarga: f.replace('.js', ''), lama: +g('lama'), minimal: +(g('minimal') || g('lama')), ket: (m[2].match(/ket: '([^']*)'/) || [])[1] || '', wajib: ((m[2].match(/wajib: '([^']*)'/) || [])[1] || '').split(' ').filter(Boolean) }; } }
+writeFileSync(join(A, 'daftar.json'), JSON.stringify(o, null, 1)); console.log(Object.keys(o).length + ' resep'); for (const [n, x] of Object.entries(o)) console.log(`${n.padEnd(20)} ${x.minimal}-${x.lama} dtk  ${x.ket}`);

@@ -1,0 +1,125 @@
+{
+ "kolom.salah": {
+  "keluarga": "kolom",
+  "lama": 3.6,
+  "minimal": 3,
+  "ket": "Pembuka: kolom kelihatan rapi, lalu pangkalnya merah. v.baris: [[baris 1], [baris 2, \"merah\"]], v.kata2: kata ke berapa baris 2 mulai",
+  "wajib": [
+   "baris"
+  ]
+ },
+ "kolom.pangkal": {
+  "keluarga": "kolom",
+  "lama": 3.9,
+  "minimal": 3.6,
+  "ket": "Dekat ke pangkal kolom, lalu besinya diangkat. v.teks, v.sub",
+  "wajib": [
+   "teks"
+  ]
+ },
+ "besi.ukur": {
+  "keluarga": "kolom",
+  "lama": 4.2,
+  "minimal": 3.6,
+  "ket": "Sigmat menjepit ujung besi. v.ukuran, v.sub. Buat kenalan ukuran saja: SNI 2052 mengecek besi ulir dari beratnya",
+  "wajib": [
+   "ukuran"
+  ]
+ },
+ "sengkang.gilir": {
+  "keluarga": "kolom",
+  "lama": 3.6,
+  "minimal": 3.6,
+  "ket": "Sengkang masuk satu-satu, kaitnya pindah sudut",
+  "wajib": []
+ },
+ "rakit.ikat": {
+  "keluarga": "kolom",
+  "lama": 3.6,
+  "minimal": 3,
+  "ket": "Dua tukang mengikat rakitan di kuda-kuda. v.jarak, v.sub",
+  "wajib": []
+ },
+ "sengkang.kait": {
+  "keluarga": "kolom",
+  "lama": 4.5,
+  "minimal": 3,
+  "ket": "Dekat ke kait sengkang. v.sudut, v.ekor, v.sub",
+  "wajib": []
+ },
+ "kolom.angkat": {
+  "keluarga": "kolom",
+  "lama": 3.6,
+  "minimal": 3,
+  "ket": "Dua orang mengangkat rakitan. v.titik1, v.titik2",
+  "wajib": []
+ },
+ "kolom.tegak": {
+  "keluarga": "kolom",
+  "lama": 3.9,
+  "minimal": 3.6,
+  "ket": "Kolom miring ditegakkan pakai dua unting-unting. v.dikit, v.jauh, v.tegak",
+  "wajib": []
+ },
+ "kolom.tahu": {
+  "keluarga": "kolom",
+  "lama": 4,
+  "minimal": 3,
+  "ket": "Tukang menyelipkan tahu beton, bekisting merapat. v.selimut, v.sub",
+  "wajib": []
+ },
+ "kolom.kurang": {
+  "keluarga": "kolom",
+  "lama": 4.2,
+  "minimal": 3,
+  "ket": "Belokan cerita: besinya kependekan, tukangnya bingung. v.baris",
+  "wajib": [
+   "baris"
+  ]
+ },
+ "kolom.zona-ujung": {
+  "keluarga": "kolom",
+  "lama": 4.2,
+  "minimal": 3.6,
+  "ket": "Seperempat bawah dan atas merah, pengawas menunjuk bergantian. v.bawah, v.atas",
+  "wajib": [
+   "bawah",
+   "atas"
+  ]
+ },
+ "kolom.zona-tengah": {
+  "keluarga": "kolom",
+  "lama": 4.2,
+  "minimal": 3.6,
+  "ket": "Setengah tengah hijau, kolom digoyang gempa. v.tengah, v.ujung",
+  "wajib": [
+   "tengah"
+  ]
+ },
+ "kolom.tumpuk": {
+  "keluarga": "kolom",
+  "lama": 5.4,
+  "minimal": 4.8,
+  "ket": "Meteran ditarik sepanjang sambungan, angkanya ikut naik sampai panjang dari kamus. v.sub",
+  "wajib": []
+ },
+ "kolom.selang": {
+  "keluarga": "kolom",
+  "lama": 3.9,
+  "minimal": 3.6,
+  "ket": "Sambungan dari sejajar jadi selang-seling. Butuh ukuran.geser. v.salah, v.geser, v.sub",
+  "wajib": [
+   "salah",
+   "geser"
+  ]
+ },
+ "kolom.rekap": {
+  "keluarga": "kolom",
+  "lama": 4.8,
+  "minimal": 4.2,
+  "ket": "Penutup: daftar inti dan ajakan. v.baris: [[teks, kata ke berapa]], v.penutup",
+  "wajib": [
+   "baris"
+  ]
+ }
+}

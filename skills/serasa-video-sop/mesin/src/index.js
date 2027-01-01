@@ -1,0 +1,16 @@
+export * from './inti.js';
+export { Perender } from './render.js';
+export * as Aset from './aset.js';
+export * as Bahan from './bahan.js';
+export * as Besi from './besi.js';
+export * as Lapangan from './lapangan.js';
+export { Tukang, pegang, pegangTang, tempelAlat, JARI } from './tukang.js';
+export * as Tabrak from './tabrak.js';
+export * as Pegangan from './pegangan.js';
+export * as Tulisan from './layar.js';
+export { rekam } from './rekam.js';
+export { Studio, MUTU } from './studio.js';
+export * as Pustaka from './pustaka.js';
+export * as Perkakas from './perkakas.js';
+export { resep, susun, taksir } from './film.js';
+export { Produksi } from './produksi.js';

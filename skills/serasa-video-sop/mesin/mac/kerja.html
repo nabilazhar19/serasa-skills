@@ -1,0 +1,15 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Kerja SOP</title><style>body{margin:0;background:#1c1d1e;color:#eee;font:14px -apple-system,sans-serif}canvas{height:92vh;display:block;margin:0 auto}#k{padding:8px 16px}</style><div id="k">Menyiapkan mesin</div><input type="file" id="berkas" multiple hidden><canvas id="c"></canvas>
+<script>
+// kerja.html?data=<berkas sop.js>&waktu=<waktu.js>&aset=<folder aset>   (path relatif ke berkas ini)
+window.LOG = []; addEventListener('error', (e) => LOG.push('ERR ' + e.message)); addEventListener('unhandledrejection', (e) => LOG.push('REJ ' + (e.reason?.stack || e.reason)));
+const Q = new URLSearchParams(location.search), A = Q.get('aset') || '../v1/aset/', T = (s) => document.write(`<script src="${s}"><\/script>`);
+for (const f of ['huruf', 'langit', 'bangunan', 'sekitar', 'orang', 'orang_asep', 'orang_dadang', 'orang_ujang', 'alat']) T(A + f + '.js');
+T('mesin.js'); T('kamus-sni.js'); T(Q.get('data')); if (Q.get('waktu')) T(Q.get('waktu'));
+</script>
+<script>for (const r of SOPD.keluarga || ['kolom']) T('resep/' + r + '.js');</script>
+<script>
+var P = null; const ket = (t) => (document.getElementById('k').textContent = t);
+const siap = async () => { if (!P) { P = new SVS.Produksi(new SVS.Studio(document.getElementById('c'))); ket(SOPD.judul + ' · ' + P.film.shot.length + ' shot · ' + P.film.lama.toFixed(1) + ' detik'); } return P; };
+const muat = async () => { const L = [...document.getElementById('berkas').files]; P.isi(L.filter((f) => f.name.endsWith('.mp4'))); const a = L.find((f) => !f.name.endsWith('.mp4')); window.SUARA = a ? await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await a.arrayBuffer()) : null; return L.length; };
+window.KERJA = { siap, muat };
+</script></html>
