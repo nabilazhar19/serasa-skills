@@ -21,6 +21,9 @@ PIKUL = ("balok", "ring", "sloof", "latei")
 BUKAAN = re.compile(r"^(P|J|JP|BV|G)\d")
 TANGKI = re.compile(r"toren|tandon|tangki|septi[ck]|\bgwt\b|^PB-(TO|GWT|BIO)", re.I)
 POMPA = re.compile(r"pompa|\bpump|^PB-PMP", re.I)
+BAK = re.compile(r"^PB-BK(-|$)|bak ?kontrol|manhole", re.I)
+TEBAL_BAK, SISA_BAK = 7.5, 2   # dinding bak kontrol dan sisa paling kecil di kiri kanan pipa, cm
+VENT_JAUH, VENT_ATAP, VENT_BUKAAN = 305, 213, 91   # cm: 10 kaki, 7 kaki, 3 kaki dari UPC 906
 LISTRIK_BESAR = re.compile(r"pompa|\bpump|^PB-PMP|^SN-WH|water ?heater|^E-AC|air ?cond|kompor|oven|charger", re.I)
 TANAMAN = re.compile(r"planter|tanam|^ST-PT", re.I)
 
@@ -74,6 +77,15 @@ ANALISIS = [
  ("M5", 3, "Alat yang harus bisa dibuka", "alat, katup, atau sambungan yang ketutup plafon, dinding, atau meja", [
   "Daftar yang ketutup: stop kran, pompa, kotak sambung, exhaust, unit AC, filter, sambungan pemanas air.", "Tiap satu disebut lubang kontrolnya: letak, ukuran bersih, dan bahannya.", "Bayangkan tangan orang yang mengganti alatnya. Minimal 450 x 450 mm buat orang, 300 x 300 buat tangan.", "Alat di luar rumah: tukang servisnya naik lewat mana, berdiri di mana, dan tidak menginjak lembar atap."],
   "saf air tidak punya pintu periksa, dan tiga unit luar AC di atas skylight tidak punya tempat berdiri", {}),
+ ("M6", 3, "Tangki yang diisi sendiri", "toren, tangki campuran, tangki hujan, dan bak yang diisi pompa atau pipa otomatis", [
+  "Sebut ujung pipa isinya dan apa yang menghentikannya: pelampung, atau sakelar tinggi air ke pompanya.", "Pompa otomatis baru mati kalau pipanya tertutup. Ujung pipa terbuka berarti pompanya jalan terus.", "Peluap ada, minimal satu ukuran di atas pipa isi, dan airnya jatuh ke saringan lantai, bukan ke ruang.", "Ujung pipa isi di atas lubang peluap, supaya air tangki tidak tersedot balik ke air bersih.", "Tangki punya merek, tipe, dan isi liter, sama di denah, isometri, dan daftar bahan."],
+  "tangki campuran pupuk di atap diisi pompa otomatis tanpa pelampung dan tanpa peluap, jadi pompanya jalan terus sampai toren habis", {}),
+ ("M7", 3, "Pipa di dalam rongga bak kontrol", "bak kontrol yang pipanya kena tebal dinding bak, atau yang tidak dilewati pipa", [
+  "Hitung rongganya: lebar luar bak dikurangi dua tebal dindingnya.", "Tiap pipa masuk dan keluar harus jatuh di rongga itu, sisa minimal 20 mm di kiri dan kanan pipa.", "Yang digeser yang belum tertanam. Kalau pipanya sudah ada, baknya yang pindah.", "Letak bak diukur dari as, dan letak tiap lubangnya diukur dari tepi bak, karena bak dicetak di luar galian."],
+  "dua dari empat bak kontrol digambar dengan pipa menembus tebal dindingnya, karena letak bak disalin dari kotak pengganti", dict(hitung=1)),
+ ("M8", 3, "Ujung vent jauh dari orang", "ujung vent yang dekat lantai atap yang dipakai orang, pintu, atau jendela", [
+  "Ukur jarak mendatar dari ujung vent ke tepi lantai atap yang dipakai orang, pintu, jendela, dan ambilan udara.", "Kurang dari 3.050 mm: naikkan sampai 2.150 mm di atas lantai itu, atau 920 mm di atas bukaannya, atau geser ujungnya. Ini angka UPC 906; pasal yang sama di SNI 8153 belum dibaca.", "Menggeser ujung di bidang atap yang sama lebih dulu dicoba, karena tidak mengubah tampilan."],
+  "ujung vent digambar 2,25 m dari tepi rooftop yang dipakai duduk, cuma 96 cm di atas lantainya", dict(hitung=1)),
  ("B1", 4, "Pasangan yang mesin tidak bisa putuskan", "tiap benda yang bukan padat atau tanpa kode, karena tidak ikut dicek mesin", [
   "Lihat pasangannya di potongan.", "Putuskan: tembus, menempel, atau cuma kotak batasnya yang bertumpuk.", "Bentrok diselesaikan ikut urutan prioritas: arsitektur, struktur, MEP. Yang di bawah yang mengalah."], "97 benda arsitektur tidak ikut dicek karena tidak padat", dict(lihat=1)),
  ("B2", 4, "Pipa menembus balok, plat, atau kolom", "tiap pipa yang kotaknya kena beton", [
@@ -357,6 +369,40 @@ def c_m5(D):
     n = collections.Counter(tipe(e) or kode(e) for e in D.E if cocok(POMPA, e) or cocok(re.compile(r"stop ?kran|katup|valve|filter|exhaust|kotak ?sambung|^E-ACIN|^SN-WH|box ?mcb|panel", re.I), e)); yield baris("M5", "alat yang harus dirawat", ", ".join("%s %d" % x for x in sorted(n.items())) or "belum ada alatnya di model", "Mana yang ketutup plafon, dinding, atau meja, dan lubang kontrolnya di mana?", sorted(n.items()))
 
 
+def c_m6(D):
+    """tangki yang diisi sendiri: berhentinya pakai apa, dan kalau gagal airnya ke mana"""
+    for e in D.E:
+        if not cocok(TANGKI, e) or cocok(re.compile(r"septi|^PB-BIO|bak kepala|dudukan|tutup", re.I), e) or (e.get("v") or 0) < .05: continue
+        q = min((p for p in D.E if cocok(POMPA, p) and not re.search("tutup|landasan|dudukan|alas", str(p.get("n")), re.I)), key=lambda p: jarak(p["b"], e["b"]), default=None)
+        yield baris("M6", kode(e), letak(D, e["b"]), "%s isinya kira-kira %d liter. Diisi dari mana, berhenti sendiri pakai apa, dan kalau pelampungnya macet airnya luber ke mana?%s" % (kode(e), (e.get("v") or 0) * 1000, " Pompa terdekat %s, jaraknya %d cm." % (kode(q), jarak(q["b"], e["b"])) if q else ""), kotak([e] + ([q] if q else [])))
+
+
+def c_m7(D):
+    """pipa yang menyentuh bak kontrol harus jatuh di rongganya, bukan di tebal dindingnya"""
+    for e in D.E:
+        if not cocok(BAK, e): continue
+        b = e["b"]; kena_, n = [], 0
+        for p in D.c["plumbing"]:
+            q = p["b"]; u = [q[i + 3] - q[i] for i in (0, 1)]; s = 0 if u[0] >= u[1] else 1; o = 1 - s
+            if p is e or cocok(BAK, p) or str(p.get("sys")) not in ("air-bekas", "air-kotor", "air-hujan") or max(u) < 1.5 * min(u) or min(min(b[i + 3], q[i + 3]) - max(b[i], q[i]) for i in range(3)) < -2: continue
+            n += 1; sisa = min(q[o] - b[o] - TEBAL_BAK, b[o + 3] - TEBAL_BAK - q[o + 3])
+            if sisa < SISA_BAK: kena_.append((p, sisa))
+        if kena_: yield baris("M7", kode(e), letak(D, b), "Rongga %s kira-kira %d x %d mm (dinding dianggap %d). %s. Yang digeser baknya atau pipanya?" % (kode(e), *((b[i + 3] - b[i] - 2 * TEBAL_BAK) * 10 for i in (0, 1)), TEBAL_BAK * 10, "; ".join("%s %s" % (kode(p), "masuk tebal dinding %d mm" % (-s * 10) if s < 0 else "sisanya cuma %d mm" % (s * 10)) for p, s in kena_)), kotak([e] + [p for p, _ in kena_]))
+        elif not n: yield baris("M7", kode(e), letak(D, b), "%s tidak dilewati pipa mendatar mana pun di model. Pipa masuk dan keluarnya yang mana?" % kode(e), kotak([e]))
+
+
+def c_m8(D):
+    """ujung vent: pipa tegak yang atasnya tidak disambung vent lain"""
+    V = [p for p in D.c["plumbing"] if str(p.get("sys")) == "vent"]
+    for p in V:
+        b = p["b"]
+        if b[5] - b[2] < 20 or b[5] - b[2] < 2 * max(b[3] - b[0], b[4] - b[1]) or any(q is not p and q["b"][5] > b[5] - 3 and q["b"][2] < b[5] + 5 and jarak(q["b"], b) < 2 for q in V): continue
+        L = [(jarak(q["b"], b), b[5] - q["b"][5], "lantai", q) for q in D.c["plat"] + D.c["lantai"] if luas(q["b"]) > 4 and q["b"][5] - q["b"][2] < 60 and 0 < b[5] - q["b"][5] < VENT_ATAP]
+        L += [(jarak(q["b"], b), b[5] - q["b"][5], "bukaan", q) for q in D.c["kusen"] if BUKAAN.match(tipe(q)) and q["b"][2] < b[5] and b[5] - q["b"][5] < VENT_BUKAAN]
+        L = sorted((x for x in L if 0 <= x[0] < VENT_JAUH), key=lambda x: x[0])[:4]
+        if L: yield baris("M8", kode(p), letak(D, b), "Ujung vent %s di %s m. Yang dekat: %s. Lantai itu dipakai orang, dan ujungnya digeser atau dinaikkan?" % (kode(p), m(b[5]), "; ".join("%s %s, mendatar %d cm, ujungnya %d cm %s" % (j, kode(q), d, abs(z), "di atasnya" if z >= 0 else "di bawah atasnya") for d, z, j, q in L)), kotak([p] + [x[3] for x in L]))
+
+
 def c_b1(D):
     L = D.qa.get("perlu_dilihat") or []; c = D.qa.get("bentrok_cakupan") or {}
     for i, x in enumerate(L if isinstance(L, list) else []): s = x if isinstance(x, str) else " dan ".join(str(x.get(k)) for k in ("a", "b") if x.get(k) is not None) or json.dumps(x, ensure_ascii=False)[:90]; yield baris("B1", s[:80], str(x.get("letak") or "-") if isinstance(x, dict) else "-", "Pasangan ini belum pasti menurut mesin. Beneran bentrok atau tidak?", x)
@@ -554,7 +600,7 @@ def c_keliling(n):
     return f
 
 
-PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, A5=c_a5, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
+PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, A5=c_a5, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, M6=c_m6, M7=c_m7, M8=c_m8, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
 
 # ---------------------------------------------------------------- memeriksa jawaban
 OP = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}

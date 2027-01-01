@@ -250,6 +250,39 @@ Wajib: jawab, bukti, hitung. Pernah kejadian: pompa ditulis 125 W, padahal watt 
 
 Wajib: jawab, bukti. Pernah kejadian: saf air tidak punya pintu periksa, dan tiga unit luar AC di atas skylight tidak punya tempat berdiri.
 
+### M6. Tangki yang diisi sendiri
+
+**Penting waktu:** toren, tangki campuran, tangki hujan, dan bak yang diisi pompa atau pipa otomatis.
+
+1. Sebut ujung pipa isinya dan apa yang menghentikannya: pelampung, atau sakelar tinggi air ke pompanya.
+2. Pompa otomatis baru mati kalau pipanya tertutup. Ujung pipa terbuka berarti pompanya jalan terus.
+3. Peluap ada, minimal satu ukuran di atas pipa isi, dan airnya jatuh ke saringan lantai, bukan ke ruang.
+4. Ujung pipa isi di atas lubang peluap, supaya air tangki tidak tersedot balik ke air bersih.
+5. Tangki punya merek, tipe, dan isi liter, sama di denah, isometri, dan daftar bahan.
+
+Wajib: jawab, bukti. Pernah kejadian: tangki campuran pupuk di atap diisi pompa otomatis tanpa pelampung dan tanpa peluap, jadi pompanya jalan terus sampai toren habis.
+
+### M7. Pipa di dalam rongga bak kontrol
+
+**Penting waktu:** bak kontrol yang pipanya kena tebal dinding bak, atau yang tidak dilewati pipa.
+
+1. Hitung rongganya: lebar luar bak dikurangi dua tebal dindingnya.
+2. Tiap pipa masuk dan keluar harus jatuh di rongga itu, sisa minimal 20 mm di kiri dan kanan pipa.
+3. Yang digeser yang belum tertanam. Kalau pipanya sudah ada, baknya yang pindah.
+4. Letak bak diukur dari as, dan letak tiap lubangnya diukur dari tepi bak, karena bak dicetak di luar galian.
+
+Wajib: jawab, bukti, hitung. Pernah kejadian: dua dari empat bak kontrol digambar dengan pipa menembus tebal dindingnya, karena letak bak disalin dari kotak pengganti.
+
+### M8. Ujung vent jauh dari orang
+
+**Penting waktu:** ujung vent yang dekat lantai atap yang dipakai orang, pintu, atau jendela.
+
+1. Ukur jarak mendatar dari ujung vent ke tepi lantai atap yang dipakai orang, pintu, jendela, dan ambilan udara.
+2. Kurang dari 3.050 mm: naikkan sampai 2.150 mm di atas lantai itu, atau 920 mm di atas bukaannya, atau geser ujungnya. Ini angka UPC 906; pasal yang sama di SNI 8153 belum dibaca.
+3. Menggeser ujung di bidang atap yang sama lebih dulu dicoba, karena tidak mengubah tampilan.
+
+Wajib: jawab, bukti, hitung. Pernah kejadian: ujung vent digambar 2,25 m dari tepi rooftop yang dipakai duduk, cuma 96 cm di atas lantainya.
+
 ### K3. Keliling bebas MEP
 
 **Penting waktu:** selalu: ruang basah, tangki, dan tempat pipa paling ramai.

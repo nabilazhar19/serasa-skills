@@ -51,6 +51,18 @@ class Analisis(unittest.TestCase):
         s.isi(*L, model_elements=dict(elements=[dict(kode="SL-1", fase="eksisting")])); s.assertEqual(s.id("S3"), ["kolom 150 x 200 sampai 400"])
     def test_dua_balok_kerapetan(s): b = lambda y: e("B2-%d" % y, "B2", "balok", 0, y, 280, 400, y + 15, 328); s.isi(PLAT, b(100), b(130)); s.assertIn("B2-100 dan B2-130", s.id("S4")); s.isi(PLAT, b(100), b(200)); s.assertNotIn("B2-100 dan B2-200", s.id("S4"))
     def test_tangki_tanam(s): s.pas("M3", [e("PB-GWT-1", "PB-GWT", "plumbing", 100, 100, -250, 200, 200, -50, v=1.8)], [e("PB-GWT-1", "PB-GWT", "plumbing", 100, 100, 330, 200, 200, 470, v=1.8)], PLAT)
+    def test_tangki_diisi_sendiri(s):
+        """tangki yang diisi ditagih cara berhentinya, septic tank tidak"""
+        s.isi(PLAT, e("PB-TK-1", "PB-TK", "plumbing", 100, 100, 330, 160, 160, 415, n="Tangki campuran", v=.2), e("PB-PMP-1", "PB-PMP", "plumbing", 300, 100, 330, 330, 120, 360, n="Pompa", v=.01)); r = list(A.c_m6(A.Data(s.d))); s.assertEqual([x["benda"] for x in r], ["PB-TK-1"]); s.assertIn("PB-PMP-1", r[0]["tanya"])
+        s.isi(PLAT, e("PB-BIO-1", "PB-BIO", "plumbing", 100, 100, -170, 300, 200, -60, n="Septic tank", v=2)); s.assertEqual(s.id("M6"), [])
+    def test_pipa_kena_tebal_dinding_bak(s):
+        """bak 50 x 50, dinding 75: pipa di tengah wajar, pipa 5 cm dari tepi masuk tebal dindingnya"""
+        bak = e("PB-BK-1", "PB-BK", "plumbing", 100, 100, -90, 150, 150, -15, sys="air-bekas", n="Bak kontrol", v=.1); p = lambda y: e("PB-ABK3-1", "PB-ABK3", "plumbing", 0, y, -60, 105, y + 9, -51, sys="air-bekas", n="Pipa air bekas")
+        s.pas("M7", [bak, p(105)], [bak, p(120)], PLAT); s.isi(PLAT, bak, p(105)); s.assertIn("masuk tebal dinding 25 mm", list(A.c_m7(A.Data(s.d)))[0]["tanya"]); s.isi(PLAT, bak); s.assertIn("tidak dilewati pipa", list(A.c_m7(A.Data(s.d)))[0]["tanya"])
+    def test_ujung_vent_dekat_lantai_atap(s):
+        """ujung vent 1 m di atas lantai atap: 2 m dari tepinya ditagih, 4 m tidak. Yang sudah 2,2 m di atas lantai juga tidak"""
+        atap = e("PL-AT-1", "PL-AT", "plat", 0, 0, 650, 400, 600, 662, n="Plat atap"); v = lambda x, z: e("PB-VT-1", "PB-VT", "plumbing", x, 100, 600, x + 6, 106, z, sys="vent", n="Pipa vent")
+        s.pas("M8", [v(600, 762)], [v(800, 762)], atap); s.isi(atap, v(600, 890)); s.assertEqual(s.id("M8"), [])
     def test_pipa_di_kolom_dan_balok(s):
         p = lambda *b: e("PB-AH3-1", "PB-AH3", "plumbing", *b, sys="air-hujan"); s.isi(*K, p(3, 5, 0, 11, 13, 250)); s.assertIn("di dalam kolom", list(A.c_b2(A.Data(s.d)))[0]["tanya"])
         s.isi(BALOK, p(400, -50, 283, 409, 60, 292)); s.assertIn("sepertiga tengah", list(A.c_b2(A.Data(s.d)))[0]["tanya"]); s.isi(BALOK, p(400, -50, 300, 409, 60, 309)); s.assertEqual(s.id("B2"), ["tembusan yang letaknya wajar"])
