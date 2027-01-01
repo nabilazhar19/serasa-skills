@@ -92,7 +92,7 @@ Yang ditelusuri selalu perjalanan airnya, dari titik jatuh sampai keluar persil.
 | Tiap ujung pipa berakhir di benda: kran, alat, floor drain, roof drain, bak kontrol, septic tank, sumur resapan, atau saluran kota | cabang pipa kotor 1,16 m yang tidak ke mana-mana, dua ruas pipa hujan tidak ketemu, keluaran ke jalan tanpa saluran | M |
 | Pipa buangan miring 2%. Kalau cuma bisa 1%, kapasitasnya dikali 0,8 (SNI 8153:2015, Tabel 11) | pipa buangan datar | L |
 | Floor drain di **sudut** kamar mandi, paling jauh 30 cm dari dua dinding dan 90 cm dari sanitairnya. Shower dan kloset masing-masing punya. Lantainya miring ke situ | sudutnya dipakai pipa wastafel, jadi saringannya bergeser ke bawah meja | M |
-| Floor drain minimal Ø80 dengan perangkap air 5,5 sampai 10 cm (SNI 8153:2015, 6.4) | | L |
+| Saringan floor drain minimal Ø80 dan perangkap airnya 5,5 sampai 10 cm (SNI 8153:2015, 6.4). Pipa dan perangkapnya boleh 2 inci (Tabel 10). Kalau leher angsanya tidak muat di bawah plat, ditulis di gambar bau ditahan pakai apa | leher angsa 3 inci menabrak rangka plafon ruang di bawahnya, 2 inci muat | L |
 | Tiap dak, talang, dan bak tanaman yang menampung air punya roof drain di titik terendah, dan peluap kira-kira 50 mm di atasnya buat waktu mampet ([IIBEC](https://iibec.org/publication-post/key-considerations-for-roof-drainage-design/)) | RAB menghitung 4 roof drain, model punya 28 ujung pipa hujan | M, L |
 | Floor drain dan roof drain dimodel sebagai benda, bukan cuma ujung pipa, supaya jumlahnya terhitung | jumlah di RAB dan model beda karena bendanya tidak ada | M |
 | Vent berakhir 15 cm di atas atap, atau 200 cm kalau atapnya dipakai orang, dan 3 m dari bukaan atau 60 cm di atasnya (SNI 8153:2015, 6.13.2) | | M, L |
