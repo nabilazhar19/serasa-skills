@@ -128,6 +128,18 @@ Wajib: jawab, bukti. Pernah kejadian: jendela geser kamar anak di lantai dua mul
 
 Wajib: jawab, bukti, hitung. Pernah kejadian: rel atas pintu lipat disekrup ke batang yang tidak disambung ke gantungannya, dan delapan tipe jendela jungkit tidak punya penahan waktu dibuka.
 
+### A7. Bahan di model punya kode dan baris RAB
+
+**Penting waktu:** selalu, satu baris tiap bahan di muka dinding, lantai, dan plafon yang luasnya lebih dari 1 m2.
+
+1. Sebut kode finishing bahan ini dan lembar tempat kodenya digambar. Satu bahan satu kode.
+2. Warna polos juga dijawab: cat, acian, atau memang belum dikasih bahan.
+3. Dianggap perabot? Tunjuk badannya di model. Warna di muka dinding yang tidak punya badan itu lapisan dinding, bukan perabot.
+4. Hitung selisihnya: luas di model dikurangi luas di baris RAB-nya. Beda lebih dari 10 persen harus ketemu sebabnya.
+5. Yang belum ada di gambar ditambahkan: kode, tebal, cara nempel, tepi atas, dan pertemuannya dengan plint dan kusen.
+
+Wajib: jawab, bukti, hitung. Pernah kejadian: lapisan kayu setinggi 500 mm di empat ruang lantai dua ada di model dan sudah dihitung di RAB, tapi tidak ada di satu lembar pun karena bahannya dikira warna perabot.
+
 ### K1. Keliling bebas arsitektur
 
 **Penting waktu:** selalu: tangga, ruang basah, bukaan terbesar, dan fasad.

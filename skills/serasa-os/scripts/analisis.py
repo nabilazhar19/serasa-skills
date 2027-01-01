@@ -51,6 +51,10 @@ ANALISIS = [
  ("A6", 1, "Daun yang digantung dan daun jungkit", "pintu geser, pintu lipat, gerbang, dan jendela yang lebih lebar dari 1,8 m", [
   "Tulis berat satu daun: luas kaca (m2) x tebal (mm) x 2,5 kg, ditambah rangkanya.", "Sebut jalan bebannya satu per satu: daun, roda, rel, rangka, gantungan, pelat, baut, beton. Tiap sambungan ditulis caranya. Baja ke aluminium pakai pelat dan baut, tidak bisa dilas.", "Dua batang yang sejajar saling disambung di tiap gantungan. Yang dipegang gantungan dan yang disekrup ke rel sering bukan batang yang sama.",
   "Kapasitas roda, troli, dan engsel dibandingkan dengan beban di titik itu, bukan berat daun dibagi rata. Sisihkan 1,3 kali.", "Daun yang buka ke atas atau ke bawah punya penahan: friction stay atau hak angin. Sudut bukanya ditulis."], "rel atas pintu lipat disekrup ke batang yang tidak disambung ke gantungannya, dan delapan tipe jendela jungkit tidak punya penahan waktu dibuka", dict(hitung=1)),
+ ("A7", 1, "Bahan di model punya kode dan baris RAB", "selalu, satu baris tiap bahan di muka dinding, lantai, dan plafon yang luasnya lebih dari 1 m2", [
+   "Sebut kode finishing bahan ini dan lembar tempat kodenya digambar. Satu bahan satu kode.", "Warna polos juga dijawab: cat, acian, atau memang belum dikasih bahan.", "Dianggap perabot? Tunjuk badannya di model. Warna di muka dinding yang tidak punya badan itu lapisan dinding, bukan perabot.",
+   "Hitung selisihnya: luas di model dikurangi luas di baris RAB-nya. Beda lebih dari 10 persen harus ketemu sebabnya.", "Yang belum ada di gambar ditambahkan: kode, tebal, cara nempel, tepi atas, dan pertemuannya dengan plint dan kusen."],
+  "lapisan kayu setinggi 500 mm di empat ruang lantai dua ada di model dan sudah dihitung di RAB, tapi tidak ada di satu lembar pun karena bahannya dikira warna perabot", dict(hitung=1)),
  ("S1", 2, "Jejak beban sampai tanah", "tandon, bak tanaman, tangga, dan kolom yang berdiri di balok", [
   "Hitung beratnya: air 1000, tanah basah 1800, beton 2400 kg/m3.", "Sebut urutan yang memikul: plat atau balok, lalu kolom, lalu pondasi, dengan kodenya.", "Buka struktur.json. Beban titik ditulis [nomor simpul, kN], beban dinding [nomor batang, tinggi m, panjang m]. Bebannya harus ada di situ dengan angka yang sama.", "Tidak ada atau beda jauh: masukkan, jalankan rangka_beton.py dan tulangan.cjs lagi."],
   "beban tandon dan bak tanaman sempat tidak ikut dihitung", dict(hitung=1, kedua=1)),
@@ -130,11 +134,12 @@ class Data:
         s.fase = {e.get("kode"): e.get("fase") for e in (rd(d, "model_elements.json") or {}).get("elements") or [] if e.get("fase")}
         s.nama = [n for n in (rd(d, "ruang.json") or {}).get("nama") or [] if len(n) >= 4]; s.c = collections.defaultdict(list)
         for e in s.E: e.setdefault("c", ""); s.c[e["c"]].append(e)
-        L = collections.Counter()
-        for e in s.c["plat"] + s.c["lantai"]: L[round(e["b"][5])] += luas(e["b"])
         s.Z = []
-        for z, a in L.most_common():   # satu lantai = kelompok level yang luasnya paling besar dalam radius 1,2 m
-            if a > 8e4 and all(abs(z - q) > 120 for q in s.Z): s.Z.append(z)
+        for c in ("plat", "lantai"):   # plat beton dulu. Lantai jadi sering satu grup besar yang kotaknya ikut undakan dan bibir, jadi cuma buat lantai yang tidak punya plat
+            L = collections.Counter()
+            for e in s.c[c]: L[round(e["b"][5])] += luas(e["b"])
+            for z, a in L.most_common():   # satu lantai = kelompok level yang luasnya paling besar dalam radius 1,2 m
+                if a > 8e4 and all(abs(z - q) > 120 for q in s.Z): s.Z.append(z)
         s.Z = sorted(s.Z) or [0]
 
     def lt(s, z): return max([i for i, q in enumerate(s.Z) if z > q - 60] or [0])
@@ -277,6 +282,21 @@ def c_a6(D):
         b = e["b"]; w = max(b[3] - b[0], b[4] - b[1])
         if BUKAAN.match(tipe(e)) and b[5] - b[2] > 40 and (re.match(r"^(JP|G)\d", tipe(e)) and w > 90 or w > 180): G[tipe(e)].append((e, w))
     for t, L in sorted(G.items()): w = max(x[1] for x in L); yield baris("A6", t, "%d buah, yang pertama %s" % (len(L), letak(D, L[0][0]["b"])), "%s lebarnya %d mm. Daunnya digantung, bertumpu di rel bawah, atau jungkit? Berat satu daunnya berapa, dan bebannya lewat apa saja sampai beton?" % (t, w * 10), kotak(x[0] for x in L))
+
+
+def c_a7(D):
+    """satu baris tiap bahan per bagian. Skrip tidak menebak mana yang finishing, justru tebakan itu yang dulu salah"""
+    G = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 1e9, -1e9]))
+    for c, n, datar in (("dinding", "dinding", 0), ("lantai", "lantai", 1), ("keramik", "lantai", 1), ("plafon", "plafon", 1)):
+        for e in D.c[c]:
+            for b, (p, q, r) in bahan(D, e):
+                u, v = [q[i] - p[i] for i in range(3)], [r[i] - p[i] for i in range(3)]; w = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); a = math.hypot(*w)
+                if a < 1 or (abs(w[2]) / a > .7) != bool(datar): continue
+                z = p[2], q[2], r[2]; l = D.lt(min(z)); g = G[n, b][l]; g[0] += a / 2e4; g[1] = min(g[1], min(z) - D.Z[l]); g[2] = max(g[2], max(z) - D.Z[l])
+    for (n, b), L in sorted(G.items()):
+        s = sum(g[0] for g in L.values())
+        if s < 1: continue
+        yield baris("A7", "%s: %s" % (n, b), "; ".join("lantai %d: %s m2, %d sampai %d cm dari plat" % (l + 1, m(g[0] * 100), round(g[1]), round(g[2])) for l, g in sorted(L.items()) if g[0] > .2), "Bahan %s ada di muka %s, %s m2 di model (dua muka dinding dihitung masing-masing). Kode finishing-nya apa, di lembar mana, dan di RAB berapa m2?" % (b, n, m(s * 100)), [n, b, round(s)])
 
 
 def c_s1(D):
@@ -502,17 +522,22 @@ def jala(D):
             b = base64.b64decode(j["b"]); p, x = array.array("h"), array.array("H"); p.frombytes(b[:j["np"]]); x.frombytes(b[j["np"]:])
             if sys.byteorder == "big": p.byteswap(); x.byteswap()
             c = collections.defaultdict(list); pv = pi = 0
-            for i, _, nv, ni in j["ch"]: c[i].append((pv * 3, pi, ni)); pv += nv; pi += ni
-            D._j = p, x, j["o"], j["u"], c
+            for i, mt, nv, ni in j["ch"]: c[i].append((pv * 3, pi, ni, mt)); pv += nv; pi += ni
+            D._j = p, x, j["o"], j["u"], c, [str(q.get("n") or "tanpa bahan").strip() for q in j.get("mats") or []]
     return D._j
 
 
-def segitiga(D, e):
+def bahan(D, e):
+    """(nama bahan, segitiga) tiap muka benda ini"""
     J = jala(D)
     if not J: return
-    p, x, o, u, c = J
-    for pv, pi, ni in c.get(e.get("i"), ()):
-        for k in range(pi, pi + ni, 3): yield [tuple(o[q] + p[pv + x[k + a] * 3 + q] * u for q in range(3)) for a in range(3)]
+    p, x, o, u, c, N = J
+    for pv, pi, ni, mt in c.get(e.get("i"), ()):
+        for k in range(pi, pi + ni, 3): yield N[mt] if mt < len(N) else "tanpa bahan", [tuple(o[q] + p[pv + x[k + a] * 3 + q] * u for q in range(3)) for a in range(3)]
+
+
+def segitiga(D, e):
+    for _, s in bahan(D, e): yield s
 
 
 def miring(D):
@@ -625,7 +650,7 @@ def c_keliling(n):
     return f
 
 
-PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, A5=c_a5, A6=c_a6, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, M6=c_m6, M7=c_m7, M8=c_m8, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, B7=c_b7, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
+PILIH = dict(A1=c_a1, A2=c_a2, A3=c_a3, A4=c_a4, A5=c_a5, A6=c_a6, A7=c_a7, S1=c_s1, S2=c_s2, S3=c_s3, S4=c_s4, M1=c_m1, M2=c_m2, M3=c_m3, M4=c_m4, M5=c_m5, M6=c_m6, M7=c_m7, M8=c_m8, B1=c_b1, B2=c_b2, B3=c_b3, B4=c_b4, B5=c_b5, B6=c_b6, B7=c_b7, K1=c_keliling(1), K2=c_keliling(2), K3=c_keliling(3), K4=c_keliling(4))
 
 # ---------------------------------------------------------------- memeriksa jawaban
 OP = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}

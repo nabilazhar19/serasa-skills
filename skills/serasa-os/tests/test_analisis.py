@@ -23,6 +23,9 @@ class Analisis(unittest.TestCase):
 
     # --- memilih benda
     def test_bukaan_tanpa_penahan(s): s.pas("A1", [e("J4-1", "J4", "kusen", 100, 0, 90, 400, 12, 220)], [e("J4-1", "J4", "kusen", 100, 0, 90, 400, 12, 278)], BALOK)
+    def test_level_lantai_dari_plat(s):
+        """grup lantai jadi yang kotaknya lebih tinggi dari platnya tidak menggeser level, tapi tetap dipakai kalau platnya tidak ada"""
+        F = e("F-1", "F-DL", "lantai", 0, 0, 328, 800, 700, 403); s.isi(PLAT, F, e("F-2", "F-LL", "lantai", 0, 0, -20, 800, 700, -5)); s.assertEqual(A.Data(s.d).Z, [-5, 328]); s.isi(F); s.assertEqual(A.Data(s.d).Z, [403])
     def test_bukaan_sempit_tidak_ditagih(s): s.isi(BALOK, e("J1-1", "J1", "kusen", 100, 0, 90, 170, 12, 220)); s.assertEqual(s.id("A1"), [])
     def test_boven_dihitung_dari_atasnya(s):
         s.isi(BALOK, e("J4-1", "J4", "kusen", 100, 0, 90, 400, 12, 200), e("J4-1b", "J4", "kusen", 100, 0, 202, 300, 12, 250), e("J4-1c", "J4", "kusen", 302, 0, 202, 400, 12, 250)); r = list(A.c_a1(A.Data(s.d))); s.assertEqual([x["benda"] for x in r], ["J4-1"]); s.assertIn("30 cm di atas boven-nya", r[0]["tanya"])
@@ -39,6 +42,16 @@ class Analisis(unittest.TestCase):
     def test_jendela_rendah(s):
         """sisi bawah 50 cm dari lantai atas ditagih, 90 cm tidak. Pintu geser bukan jendela"""
         s.pas("A5", [e("J4-1", "J4", "kusen", 100, 0, 378, 440, 12, 508)], [e("J4-1", "J4", "kusen", 100, 0, 418, 440, 12, 548), e("JP3-1", "JP3", "kusen", 100, 200, 328, 500, 210, 598)], PLAT); s.isi(PLAT, e("J4-1", "J4", "kusen", 100, 0, 378, 440, 12, 508)); s.assertIn("sekitar 50 cm", list(A.c_a5(A.Data(s.d)))[0]["tanya"])
+    def test_bahan_di_model_harus_punya_kode(s):
+        """lapisan kayu 50 cm di kaki dinding ditagih terpisah dari catnya, cat di muka atas dinding tidak dihitung, bahan di bawah 1 m2 dilewati"""
+        import array, base64
+        def kotak(*F):   # F: (nomor elemen, nomor bahan, empat titik)
+            p, x, ch = array.array("h"), array.array("H"), []
+            for i, mt, T in F: p.extend(v for q in T for v in q); x.extend((0, 1, 2, 0, 2, 3)); ch.append([i, mt, 4, 6])
+            json.dump(dict(b=base64.b64encode(p.tobytes() + x.tobytes()).decode(), np=len(p) * 2, o=[0, 0, 0], u=1, ch=ch, mats=[dict(n="cat"), dict(n="kayu"), dict(n="lis")]), open(os.path.join(s.d, "viewport/model.json"), "w"))
+        tegak = lambda z0, z1, x1=400: [[0, 0, z0], [x1, 0, z0], [x1, 0, z1], [0, 0, z1]]
+        s.isi(PLAT, e("W-1", "W-DL", "dinding", 0, 0, 328, 400, 15, 600), e("PB-1", "MD", "perabot", 0, 20, 328, 400, 60, 400)); kotak((1, 1, tegak(328, 378)), (1, 0, tegak(378, 600)), (1, 0, [[0, 0, 600], [400, 0, 600], [400, 15, 600], [0, 15, 600]]), (1, 2, tegak(328, 332)), (2, 1, tegak(328, 400)))
+        r = {q["benda"]: q for q in A.PILIH["A7"](A.Data(s.d))}; s.assertEqual(sorted(r), ["dinding: cat", "dinding: kayu"]); s.assertIn("2,00 m2, 0 sampai 50 cm", r["dinding: kayu"]["letak"]); s.assertIn("8,88 m2", r["dinding: cat"]["letak"])
     def test_tandon_di_atap_ditagih_bebannya(s): s.isi(PLAT, e("PB-TO-1", "PB-TO", "plumbing", 100, 100, 330, 200, 200, 470, v=1.04)); r = list(A.c_s1(A.Data(s.d))); s.assertIn("1040 kg", r[0]["tanya"])
     def test_kolom_di_atas_balok(s): s.pas("S1", [e("K2-9", "K2", "kolom", 400, 0, 328, 415, 15, 600)], [e("K2-9", "K2", "kolom", 0, 0, 328, 15, 30, 600)], *K, BALOK)
     def test_hitungan_tangan_selalu_ada(s): s.isi(PLAT, BALOK, *K); s.assertEqual([x.split()[0] for x in s.id("S2")], ["balok", "kolom"]); s.isi(); s.assertEqual(s.id("S2"), ["belum ada rangka"])
