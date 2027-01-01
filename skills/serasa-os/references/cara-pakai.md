@@ -63,7 +63,7 @@ Proyek yang masuk di tengah (sudah ada 3D, DED, atau RAB) mulai dari langkah 1 j
 |---|---|
 | Audit folder, kartu, tanya data | jalan |
 | Kode tipe, sync, QA (plugin Serasa 0.8) | jalan; teruji penuh di RPC, di proyek lain baru perintah baca |
-| RAB (serasa-3drab 2.9.1, panduan 2.6.1 FRS), Env (serasa-env 1.0) | jalan |
+| RAB (serasa-3drab 2.9.2, panduan 2.6.1 FRS), Env (serasa-env 1.0) | jalan |
 | Checklist 7 tahap (`tahapan.py`) dan hitungan tulangan (`tulangan.cjs`) | jalan sejak 22 Des, dipakai di Andara House sejak 23 Des. Kolom, balok, sloof, pelat, pondasi, tangga lurus, dan pelat sebagai pengikat gempa sudah; dinding pengisi belum. Rumus yang belum dicocokkan ditandai di `rujukan-struktur.md` |
 | Struktur (serasa-strfast) | jalan untuk rumah sederhana |
 | Gambar (serasa-gambar 3.0, 30 Des) | cara gambar, pustaka simbol, checklist, dan pemeriksanya jadi, dengan contoh denah, atap, potongan, produk sanitair, tangga, dan talang; belum ada contoh tampak, situasi, finishing, plafon, dapur, kusen, struktur, BBS, dan MEP |

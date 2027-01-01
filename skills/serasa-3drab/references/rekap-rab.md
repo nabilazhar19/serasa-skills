@@ -1,6 +1,6 @@
 # Rekap RAB dan luas konstruksi ekuivalen
 
-Buat atau perbarui tab `Rekap RAB` di file yang memuat RAB proyek. Ambil nomor bab, judul, subtotal kolom K, dan Total RAB dari posisi live. Gunakan rumus antar-tab serta tautan klik dari nama bab ke baris sumber. Persentase bab = subtotal bab ÷ Total RAB. Hubungkan baris total langsung ke sel Total RAB dan cek jumlah subtotal serta persentase. Pertahankan urutan dan gunakan warna bab yang sama dengan RAB.
+Buat atau perbarui tab `Rekap RAB` di file yang memuat RAB proyek. Ambil nomor bab, judul, subtotal kolom K, dan Total RAB dari posisi live. Gunakan rumus antar-tab serta tautan klik dari nama bab ke baris sumber. Persentase bab = subtotal bab ÷ Total RAB. Hubungkan baris total langsung ke sel Total RAB dan cek jumlah subtotal serta persentase. Pertahankan urutan dan gunakan warna bab yang sama dengan RAB, dari [palet resmi](sheet-format.md#palet-dan-gaya-resmi).
 
 Contoh untuk subtotal di K23, total rekap C14, dan judul bab di B12. Ganti nama tab, baris, dan gid dengan metadata proyek. Tautan klik dapat dibentuk dari nomor baris sumber agar tetap mengikuti pemindahan baris.
 

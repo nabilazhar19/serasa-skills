@@ -34,8 +34,40 @@ I Persiapan · II Tanah, Galian & Urugan · III Struktur (kelompok elevasi, jeni
 - Setelah Push, periksa keberadaan judul dan warna pita subbab di sheet live. Terapkan patch format bila perlu. Gunakan warna berselang hanya untuk baris detail dengan tetap menghormati penanda estimasi dan pending. Jika judul panjang, jaga agar seluruh teks terbaca melalui lebar yang tersedia atau tinggi baris yang cukup.
 - Urutkan detail di dalam subbab menurut kategori, material/paket, lalu elevasi dan ruang. Pada finishing dinding, selesaikan seluruh kelompok cat yang sejenis, lanjut semen ekspos, lalu material lain menurut urutan template. Pada lantai, kelompokkan keramik, decking, beton ekspos, plint dan material lain secara berurutan sesuai lingkup. Pertahankan satu baris per kombinasi area dan material yang punya ukuran, lapisan atau fase berbeda.
 - Untuk MEP, kelompokkan per sistem dan bedakan jalur, fitting/perangkat, dan pengujian bila cakupannya berbeda. Untuk kusen, kelompokkan tipe bukaan sesuai desain, termasuk daun kamuflase dan jalusi berkusen. Letakkan item paket utuh pada satu bab.
-- Beri setiap bab warna header yang berbeda dengan teks terbaca, warna subjudul serumpun, serta warna detail berselang putih dan tint bab. Terapkan sampai kolom K, termasuk H. Ambil palet dari template atau RAB aktif dan bawa warna bab yang sama ke Rekap. Batasi aturan format ke rentang bab. Hilangkan warna manual penanda review setelah pengguna menyatakan review selesai dan meminta pemulihan warna.
+- Beri setiap bab warna header yang berbeda dengan teks terbaca, warna subjudul serumpun, serta warna detail berselang putih dan tint bab. Terapkan sampai kolom K, termasuk H. Pakai [palet resmi](#palet-dan-gaya-resmi) di semua RAB dan bawa warna bab yang sama ke Rekap. Batasi aturan format ke rentang bab. Hilangkan warna manual penanda review setelah pengguna menyatakan review selesai dan meminta pemulihan warna.
 - Urutan prioritas tampilan untuk kolom H adalah pending, estimasi aktif, lalu warna bab. Setelah volume dikonfirmasi, kembalikan H ke warna baris sesuai bab. Pada kolom I, harga yang belum tersedia mengikuti penanda harga. Warna fase hanya pada kolom fase. Buang baris tanpa isi ketika pengguna meminta penghapusan. Pertahankan baris judul, subtotal, dan pilihan format yang masih digunakan.
+
+### Palet dan gaya resmi
+
+Acuannya RAB PSG House. Semua RAB Serasa memakai kode warna dan gaya yang sama, jadi jangan memilih palet lain atau memakai sisa warna template. Sumber kodenya `scripts/warna_rab.py`.
+
+| Bab | Judul bab (huruf putih) | Pita subbab dan baris bab di Rekap | Baris detail berselang putih |
+|---|---|---|---|
+| I | `#13384A` | `#E4EEF5` | `#F4F8FB` |
+| II | `#7A4A1E` | `#F7ECDD` | `#FCF7F1` |
+| III | `#1F6478` | `#D9EBEF` | `#F0F7F9` |
+| IV | `#2F6B3A` | `#E5F0E5` | `#F5F9F5` |
+| V | `#7B2F6B` | `#F3E3EF` | `#FAF4F9` |
+| VI | `#4B3F8F` | `#E9E7F6` | `#F6F5FB` |
+| VII | `#0B6B66` | `#DDF1F1` | `#F1F9F9` |
+| VIII | `#8F5200` | `#FBE6CC` | `#FDF5EB` |
+| IX | `#8F2F2A` | `#F5E3E1` | `#FBF4F3` |
+| X | `#4F6B1F` | `#E5EEDB` | `#F5F8F1` |
+| XI | `#1D5FA0` | `#DCE9F7` | `#F1F6FC` |
+
+| Bagian | Warna |
+|---|---|
+| Kepala tabel (baris 12) dan baris Total | `#13384A`, huruf putih |
+| Judul dan Total di Rekap | `#13384A`, huruf putih |
+| Kepala kolom di Rekap | `#036E70`, huruf putih |
+| Volume perkiraan / pending / usulan bahan / harga kosong | `#FFD966` / `#FFF2CC` / `#E6DCFF` / `#F4CCCC` |
+
+- Urutan palet ikut posisi bab, bukan nama babnya. Bab ke-12 dan seterusnya mengulang dari awal.
+- Huruf tetap Calibri 9, kepala tabel 12 tebal, judul bab dan Total 10 tebal. Lebar kolom ikut template.
+- Push `template`, `clone`, dan `none` memasangnya otomatis di tab RAB dan membuang warna berselang sisa template. Push `patch` cuma menulis baris yang berubah.
+- Tab Rekap: `python3 warna_rab.py rekap --sheet-id <gid> --bab 4-14 --total 15 --judul 1 --kepala 3,19`, lalu kirim hasilnya lewat batchUpdate. Sesuaikan nomor barisnya.
+- Mode offline: hapus dulu semua `bandedRanges` di tab mulai baris 12, kirim `warna_bab.json`, baru `connector_batch.json`. Urutannya jangan dibalik: `addBanding` menutup warna sel yang sudah ada, termasuk kuning volume perkiraan dan pending.
+- RAB lama yang warnanya disusulkan: pasang banding, lalu tulis ulang warna pita subbab, kuning perkiraan, dan pending. Baca balik `effectiveFormat`, dan pastikan nilai serta rumusnya sama seperti sebelumnya.
 
 ### Warna material FRS
 

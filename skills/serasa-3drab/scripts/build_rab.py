@@ -29,6 +29,8 @@ Kode tipe Serasa (v3.1): input boleh punya "serasa": {"elements": "<project.json
 Locale Indonesia: argumen ';' dan desimal ','.
 """
 import argparse, csv, io, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import warna_rab                # palet dan gaya resmi RAB
 
 HR = 12                       # baris header kolom
 DS = HR + 1                   # baris data pertama
@@ -377,12 +379,13 @@ def _val(v):
     v = "" if v is None else str(v)
     return {"formulaValue": v} if v.startswith("=") else {"stringValue": v}
 
-def _fmt(bold=False, italic=False, size=9, h=None, num=None, wrap=None, bg=None):
+def _fmt(bold=False, italic=False, size=9, h=None, num=None, wrap=None, bg=None, fg=None):
     f = {"textFormat": {"fontFamily": "Calibri", "fontSize": size, "bold": bold, "italic": italic}, "verticalAlignment": "MIDDLE"}
     if h: f["horizontalAlignment"] = h
     if num: f["numberFormat"] = {"type": "NUMBER", "pattern": num}
     if wrap: f["wrapStrategy"] = wrap
     if bg: f["backgroundColor"] = bg
+    if fg: f["textFormat"]["foregroundColor"] = fg
     return f
 
 COLF = [dict(h="RIGHT"), dict(wrap="OVERFLOW_CELL"), dict(h="LEFT", wrap="WRAP"), dict(h="CENTER"), dict(h="CENTER"),
@@ -428,12 +431,19 @@ def material_requests(sid, b, existing=()):
     return reqs
 
 
+def band_requests(sid, b, lama=()):
+    """Warna berselang per bab. Dikirim SEBELUM rab_requests supaya penanda sel tetap di atas."""
+    akhir = b.bab_rows[1:] + [b.total_row]
+    return warna_rab.banding(sid, [(a, max([e for _, e in b.subtotals if a < e < n], default=a)) for a, n in zip(b.bab_rows, akhir)], lama, HR - 1)
+
+
 def rab_requests(sid, b, header, audit_tab, price, existing=()):
     reqs = [{"updateCells": {"range": _rng(sid, 0, len(header), 0, 3), "rows": [{"values": [{"userEnteredValue": _val(v)} for v in r]} for r in header], "fields": "userEnteredValue"}},
             {"updateCells": {"range": _rng(sid, HR - 1, HR, 0, 10), "rows": [{"values": [{"userEnteredValue": _val(v)} for v in COLS]}], "fields": "userEnteredValue"}}]
-    out = []
+    reqs.append(warna_rab.isi(sid, HR - 1, HR, 11, warna_rab.NAVY, warna_rab.PUTIH))
+    out = []; ibab = -1; putih = warna_rab.rgb(warna_rab.PUTIH)
     for row in b.rows:
-        vals = []
+        vals = []; ibab += row["k"] == "bab"
         for j, v in enumerate(row["c"]):
             if isinstance(v, tuple): v = f"='{audit_tab}'!{price.get(v[1], 'H1')}"
             kw = dict(COLF[j])
@@ -441,6 +451,9 @@ def rab_requests(sid, b, header, audit_tab, price, existing=()):
             if row["k"] == "sub" and j == 1: kw["bold"] = True; kw["italic"] = True
             if row["k"] in ("ahs", "data") and j == 1: kw["bold"] = True
             if row["k"] == "total" and j == 8: kw["bold"] = True
+            if row["k"] == "bab": kw["bg"] = warna_rab.rgb(warna_rab.bab(ibab)[0]); kw["fg"] = putih
+            if row["k"] == "sub": kw["bg"] = warna_rab.rgb(warna_rab.bab(ibab)[1])
+            if row["k"] == "total": kw["bg"] = warna_rab.rgb(warna_rab.NAVY); kw["fg"] = putih
             if row["k"] == "pending": kw["bg"] = PEND_BG; kw["italic"] = j == 5
             if row.get("estimated") and j == 7: kw["bg"] = EST_BG
             cell = {"userEnteredValue": _val(v), "userEnteredFormat": _fmt(**kw)}
@@ -542,8 +555,9 @@ def push(a, spec, ahs_items_cb):
         asid = sh[atab]["properties"]["sheetId"]
     arows, price = build_audit(spec, b, tab)
     need = b.total_row + 15
+    bands = next(x.get("bandedRanges", []) for x in S.get(spreadsheetId=ID, fields="sheets(properties(sheetId),bandedRanges)").execute()["sheets"] if x["properties"]["sheetId"] == sid)
     batch([{"updateSheetProperties": {"properties": {"sheetId": sid, "gridProperties": {"rowCount": max(need, 50)}}, "fields": "gridProperties.rowCount"}}]
-          + audit_requests(asid, arows) + rab_requests(sid, b, build_header(spec), atab, price, src.get("conditionalFormats", [])))
+          + band_requests(sid, b, bands) + audit_requests(asid, arows) + rab_requests(sid, b, build_header(spec), atab, price, src.get("conditionalFormats", [])))
     cell = f"'{tab}'!A{b.total_row + 3}"
     S.values().update(spreadsheetId=ID, range=cell, valueInputOption="USER_ENTERED", body={"values": [[check_formula(b)]]}).execute()
     chk = S.values().get(spreadsheetId=ID, range=cell).execute()["values"][0][0]
@@ -605,7 +619,7 @@ def patch(a, spec):
     if not same or len(live) > len(b.rows) + 3:
         print("STRUKTUR BERUBAH: jumlah/posisi baris RAB beda dengan tab live -> perlu --prepare none (bangun ulang)")
         sys.exit(3)
-    full = rab_requests(sid, b, build_header(spec), atab, price)[2]["updateCells"]["rows"]
+    full = rab_requests(sid, b, build_header(spec), atab, price)[3]["updateCells"]["rows"]
     rules = next(x.get("conditionalFormats",[]) for x in meta["sheets"] if x["properties"]["sheetId"] == sid)
     reqs = material_requests(sid, b, rules)
     for i in changed:
@@ -667,6 +681,7 @@ def main():
     arows, price = build_audit(spec, b, spec["project"]["tab"])
     reqs = audit_requests(a.audit_sheet_id, arows) + rab_requests(a.sheet_id, b, build_header(spec), atab, price)
     json.dump(reqs, open(os.path.join(a.out, "connector_batch.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(band_requests(a.sheet_id, b), open(os.path.join(a.out, "warna_bab.json"), "w", encoding="utf-8"), separators=(",", ":"))
     json.dump({"cell": f"A{b.total_row + 3}", "formula": check_formula(b)}, open(os.path.join(a.out, "check_cell.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"Baris data {DS}..{b.total_row}; bab {b.bab_rows}; AHS terpakai {len(b.used)}; analisa {len(b.audit_used)}; "
           f"connector_batch.json {os.path.getsize(os.path.join(a.out, 'connector_batch.json')) // 1024} KB")

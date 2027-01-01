@@ -5,6 +5,44 @@ import copy
 import unittest
 from build_rab import Ahs, Builder, DS, EST_BG, PEND_BG, build_audit, plan_patch, rab_requests
 
+import warna_rab
+from build_rab import band_requests
+
+class WarnaTests(unittest.TestCase):
+    def setUp(self):
+        ahs = Ahs([{'u': 'Plester', 's': 'm2', 'h': 1, 'c': 'P'}])
+        rows = [{'type': 'sub', 'title': 'PLESTER'}, {'type': 'ahs', 'spec': 'Plester', 'vol': 1, 'estimated': True},
+                {'type': 'pending', 'uraian': 'X', 'reason': 'Y'}, {'type': 'ahs', 'spec': 'Plester', 'vol': 2}]
+        self.b = Builder({'project': {'tab': 'RAB'}, 'bab': [{'no': 'I', 'title': 'A', 'rows': rows}, {'no': 'II', 'title': 'B', 'rows': rows}]}, ahs).build()
+
+    def test_penanda_di_atas_warna_bab(self):
+        reqs = rab_requests(1, self.b, [], 'Audit', {})
+        self.assertFalse(any('addBanding' in r for r in reqs))   # banding selalu dikirim lebih dulu, terpisah
+        rows = next(r['updateCells']['rows'] for r in reqs if r.get('updateCells', {}).get('range', {}).get('startRowIndex') == DS-1)
+        ibab = -1
+        for r, c in zip(self.b.rows, rows):
+            ibab += r['k'] == 'bab'
+            bg = [v['userEnteredFormat'].get('backgroundColor') for v in c['values']]
+            if r['k'] == 'bab': self.assertEqual(bg, [warna_rab.rgb(warna_rab.bab(ibab)[0])]*11)
+            if r['k'] == 'sub': self.assertEqual(bg, [warna_rab.rgb(warna_rab.bab(ibab)[1])]*11)
+            if r['k'] == 'pending': self.assertEqual(bg, [PEND_BG]*11)
+            if r.get('estimated'): self.assertEqual((bg[7], bg[6]), (EST_BG, None))
+
+    def test_banding_per_bab_dan_template_dibuang(self):
+        lama = [{'bandedRangeId': 7, 'range': {'startRowIndex': 11}}, {'bandedRangeId': 8, 'range': {'startRowIndex': 2}}]
+        q = band_requests(1, self.b, lama)
+        self.assertEqual(q[0], {'deleteBanding': {'bandedRangeId': 7}})
+        rg = [x['addBanding']['bandedRange']['range'] for x in q[1:]]
+        self.assertEqual([(r['startRowIndex']+1, r['endRowIndex']) for r in rg], [(a, e) for a, (_, e) in zip(self.b.bab_rows, self.b.subtotals)])
+
+    def test_palet_beda_dan_terbaca(self):
+        def L(h):
+            f = lambda c: c/12.92 if c <= .03928 else ((c+.055)/1.055)**2.4
+            c = warna_rab.rgb(h); return .2126*f(c['red'])+.7152*f(c['green'])+.0722*f(c['blue'])
+        for k in (0, 1): self.assertEqual(len({p[k] for p in warna_rab.PALET}), 11)
+        for h in [p[0] for p in warna_rab.PALET] + [warna_rab.NAVY, warna_rab.TEAL]: self.assertGreaterEqual(1.05/(L(h)+.05), 4.5)
+
+
 class QuantityProvenanceTests(unittest.TestCase):
     def setUp(self):
         self.spec = {

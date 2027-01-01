@@ -130,6 +130,15 @@ python3 scripts/catatan.py <proyek> --beres 12 --hasil "Jendela digeser 20 cm ke
 - `--hasil` bisa dibaca lapangan, jadi jangan menulis harga di situ. AI cuma menandai "sudah dikerjakan"; yang menutup catatan dan mengesahkan perubahan tetap orang, di web.
 - Log perubahan terisi sendiri tiap `terbit` dari beda dua rilis. Selalu isi alasannya: `Serasa.terbit(alasan: "kepala kusen kepentok balok")` atau `terbit.py --alasan`.
 
+## RAB
+
+Perintah `rab` di sini menjalankan aturan RAB Serasa 2.6.1 FRS. Pengguna tidak perlu memanggil skill lain: baca `~/serasa-skills/skills/serasa-3drab/SKILL.md` dari cabang yang sama, lalu kerjakan dari data `_serasa/`.
+
+- Sebelum menyusun harga, jalankan pemeriksaan di `serasa-3drab/references/frs.md`: muka tanah ±0,00, letak sumur, bahan yang belum ditentukan, akses dan perlengkapan fungsional, daya listrik 65%, dan beton per elemen dalam empat baris (bekisting, besi ulir, besi polos, beton).
+- Tampilan semua RAB sama: kode warna dan gaya di `serasa-3drab/references/sheet-format.md`, bagian "Palet dan gaya resmi". Tab RAB baru diwarnai otomatis waktu Push, tab Rekap lewat `warna_rab.py`. Sebelum lapor, baca balik warnanya di Sheet.
+- RAB yang sudah jalan tidak diubah ke aturan isi yang baru tanpa izin pengguna.
+- Kalau aturannya berbeda, `references/aturan.md` di skill ini yang menang.
+
 ## Gerbang
 
 G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konstruksi · konstruksi. Aturan lolos tiap gerbang ada di `references/gerbang.md`. Kalau pengguna minta modul di luar urutan (misalnya RAB saja), kerjakan modul itu dan sebut apa yang belum ada, tanpa memaksa gerbang sebelumnya diulang.
@@ -144,7 +153,7 @@ G0 brief · G1 konsep · G2 skematik · G3 pengembangan · G4 DED · rilis konst
 
 | Mode | Skill | Masuk dari data proyek | Kembali ke data proyek |
 |---|---|---|---|
-| RAB | `serasa-3drab` | elemen, katalog tipe, AHS wilayah | `rab`, `besi`, baris asumsi |
+| RAB | `serasa-3drab` (aturan 2.6.1 FRS, lihat bagian RAB) | elemen, katalog tipe, AHS wilayah | `rab`, `besi`, baris asumsi |
 | Struktur | `serasa-strfast`; analisis rangka beton `scripts/rangka_beton.py`, tulangan `scripts/tulangan.cjs` | elemen STR berkode, `struktur_ded.json` atau `struktur_desain.json` | `struktur.json` (rangka, beban, panel pelat, pile cap), `tulangan.json` |
 | Env | `serasa-env` | ruang, bukaan, material, lokasi | `env.json` lewat `scripts/env_web.py` |
 | Gambar | `serasa-gambar` | paket viewport, SKP, `tulangan.json`, kop, gambar pabrik produk | file LayOut dan PDF yang lulus tiga pintu pemeriksa, `periksa_gambar.json`, DWG lewat export LayOut |
