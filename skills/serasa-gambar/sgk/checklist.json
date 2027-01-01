@@ -74,7 +74,7 @@
     },
     {
      "id": "S13",
-     "teks": "Ukuran dirantai dari as, jumlahnya pas, dan angkanya nggak numpuk.",
+     "teks": "Ukuran dirantai dari as, jumlahnya pas, dan angkanya nggak numpuk atau kecoret garis benda lain. Dua tulisan sebaris jaraknya minimal satu spasi.",
      "otomatis": "numpuk"
     },
     {
@@ -85,7 +85,7 @@
     },
     {
      "id": "S15",
-     "teks": "Tanda potongan, tampak, dan detail nunjuk ke nomor lembar yang beneran ada.",
+     "teks": "Tanda potongan, tampak, dan detail nunjuk ke nomor lembar yang beneran ada, dan nomor gambarnya ada di lembar itu. Satu lembar, satu nomor cuma buat satu gambar.",
      "otomatis": "rujukan"
     },
     {
@@ -119,7 +119,14 @@
      "teks": "Kode, jumlah, dan lantai di tabel sama dengan yang digambar di denah.",
      "asal": "temuan sendiri 30 Des 2026",
      "otomatis": "kode_tabel"
-    }
+    }, {"id": "S22", "teks": "Tulisan di lembar pakai bahasa baku: SUDAH, HANYA, TIDAK. Bukan bahasa chat.", "otomatis": "bahasa"},
+    {"id": "S23", "teks": "Tulisan di kop muat di kotaknya, tidak nabrak garis.", "otomatis": "kop_muat"},
+    {"id": "S24", "teks": "Satu kode satu benda. Kode pintu dan jendela tidak dipakai lagi buat pile cap, janggutan, pipa, atau selongsong.", "asal": "temuan sendiri 31 Des 2026", "otomatis": "kode_ganda"},
+    {"id": "S25", "teks": "Letak ditulis dari as, dan arah ditulis KE ARAH AS sekian. Nggak ada mata angin, X, atau Y tanpa titik nol.", "asal": "penilaian Andara 1 Jan", "otomatis": "letak_dari_as"},
+    {"id": "S26", "teks": "Hollow, siku, dan pelat baja ditulis sampai tebalnya, sama di semua lembar. Tanpa tebal nggak bisa dibeli.", "asal": "temuan sendiri 1 Jan 2027", "otomatis": "tebal_profil"},
+    {"id": "S27", "teks": "Lubang angkur dan sekrup dihitung lawan besi dan tepi beton: letaknya diukur, dalamnya ditulis, minimal 10 dari muka besi dan sepanjang plugnya dari tepi. Yang dihitung tepi lubangnya, bukan ulirnya: dynabolt M10 dibor 12, angkur baji M10 dibor 10.", "asal": "penilaian Andara 1 Jan"},
+    {"id": "S28", "teks": "Semua kode, ukuran, dan tulisan yang direncanain beneran ada di lembarnya. Yang belum dapat tempat dicariin tempat atau gambarnya dibesarin, bukan dibiarin hilang. Nggak ada sisa kode program di tulisannya.", "asal": "temuan sendiri 1 Jan 2027", "otomatis": "peringatan"},
+    {"id": "S29", "teks": "Satu benda satu nama di semua lembar, misalnya HEBEL terus, bukan kadang BATA RINGAN. Daftarnya di sgk/standar.json.", "asal": "temuan sendiri 1 Jan 2027", "otomatis": "istilah"}
    ]
   },
   {
@@ -264,6 +271,16 @@
      "id": "DN17",
      "teks": "Rooftop: toren, unit AC luar, green house, dan roof drain. Yang bukan lantai disilang.",
      "asal": "review hal 5"
+    },
+    {
+     "id": "DN18",
+     "teks": "Yang mukanya di bawah garis potong tapi ketutup lantai atau tanah (sloof, pipa, tutup bak) digambar putus-putus dengan kodenya, bukan garis penuh.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "DN19",
+     "teks": "Dua dinding yang nempel digambar dua, dengan tebal masing-masing. Rantai ukurannya nyebut dua-duanya.",
+     "asal": "penilaian Andara 1 Jan"
     }
    ]
   },
@@ -355,6 +372,11 @@
     {
      "id": "TM06",
      "teks": "Level bernama di pinggir, as di bawah."
+    },
+    {
+     "id": "TM07",
+     "teks": "Tinggi rumah sebelah ditulis dengan sumbernya: diukur, foto lapangan, atau gambar pengembang. Dinding batas yang ketutup digambar dan dihitung tanpa plester luar, dan sambungannya dikasih flashing. Sama di denah, potongan, dan detail.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
     }
    ]
   },
@@ -505,6 +527,11 @@
     {
      "id": "FD05",
      "teks": "Dinding luar dan toilet ditandain lapisan kedap airnya."
+    },
+    {
+     "id": "FD06",
+     "teks": "Semua bahan yang ada di muka dinding model punya kode di gambar, dan kodenya ketemu di RAB. Bahan yang dianggap perabot dibuktiin dulu: ada badannya, bukan cuma warna di muka dinding.",
+     "asal": "penilaian Andara 1 Jan"
     }
    ]
   },
@@ -537,6 +564,11 @@
     {
      "id": "PL06",
      "teks": "Detail lantai turun 50 mm, ambang pintu, dan pertemuan dua bahan punya lembar detail sendiri."
+    },
+    {
+     "id": "PL07",
+     "teks": "Lantai luar dan taman miring menjauh dari dinding rumah. Saringannya di ujung yang jauh, bukan nempel dinding.",
+     "asal": "penilaian Andara 1 Jan"
     }
    ]
   },
@@ -574,6 +606,21 @@
      "id": "PF07",
      "teks": "Detail 1:20 dan 1:10: gypsum, rangka hollow, penggantung ke plat, LED, rel gorden, dan nat.",
      "asal": "review hal 9, 11, 50"
+    },
+    {
+     "id": "PF08",
+     "teks": "Balok yang turun lewat muka plafon digambar, dan plafon serta rangkanya berhenti di dua sisinya.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "PF09",
+     "teks": "CH artinya tinggi dari lantai jadi ruang itu, di denah plafon, potongan, dan detail. Elevasi ditulis tanpa CH.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "PF10",
+     "teks": "Isian di belakang janggutan nyebut tebal hebel dan tebal plester terpisah, dan jumlahnya sama dengan tempatnya.",
+     "asal": "penilaian Andara 1 Jan"
     }
    ]
   },
@@ -631,6 +678,26 @@
     {
      "id": "TL10",
      "teks": "Cermin, water heater, exhaust, stop kontak, dan gantungan ada letaknya."
+    },
+    {
+     "id": "TL11",
+     "teks": "Acuan ukur nyebut muka keramik atau muka plester. Alat sanitair dari muka keramik, lubang dan selongsong di plat dari as.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "TL12",
+     "teks": "Semua yang dibor ke dinding (pemanas, meja, cermin, kaca, gantungan) digambar bareng pipa, kabel, dan kolom di belakangnya. Jarak bor ke pipa minimal 50.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "TL13",
+     "teks": "Level muka tiap floor drain ditulis dari hitungan miringnya, dan undakan di kaki kaca shower masih ada sisanya.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "TL14",
+     "teks": "Pipa yang sudah tertanam diukur ulang di lapangan dulu, dan batas gesernya ditulis dari lembar pabrik.",
+     "asal": "penilaian Andara 1 Jan"
     }
    ]
   },
@@ -683,6 +750,21 @@
     {
      "id": "DP04",
      "teks": "Titik air, buangan ke grease trap, gas, stop kontak, dan cooker hood."
+    },
+    {
+     "id": "DP05",
+     "teks": "Lantai lemari, papan samping, dan papan takik yang ditembus pipa digambar lubangnya.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "DP06",
+     "teks": "Tabung gas tidak satu lemari dengan stop kontak, dan tempatnya punya jalan udara.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "DP07",
+     "teks": "Semua tinggi di tampak dapur dari lantai dapur, sama dengan lembar listrik dan pipa.",
+     "asal": "penilaian Andara 1 Jan"
     }
    ]
   },
@@ -775,6 +857,26 @@
     {
      "id": "TG10",
      "teks": "Tinggi kepala di titik paling rendah ditulis."
+    },
+    {
+     "id": "TG11",
+     "teks": "Tinggi tanjakan ditulis di tiap ruas, termasuk yang bedanya cuma beberapa mm.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "TG12",
+     "teks": "Nama bordes dan levelnya sama di lembar arsitektur, struktur, dan BBS.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "TG13",
+     "teks": "Kaca railing punya dua ukuran: lubang rangkanya dan kacanya. Kacanya dipesan sesudah rangka diukur di lapangan.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "TG14",
+     "teks": "Kaki tiang railing dihitung (0,89 kN di pegangan, ke segala arah) dan digambar: pelat, stek atau angkur, las, dan letaknya terhadap besi tepi beton.",
+     "asal": "cek penutup Andara 2 Jan"
     }
    ]
   },
@@ -882,6 +984,76 @@
      "id": "PJ08",
      "teks": "Gerbang dan pintu lipat besi: rangka, rel, roda, pengunci, dan box paketnya.",
      "asal": "review hal 3"
+    },
+    {
+     "id": "PJ09",
+     "teks": "Lebar profil dan celah sealant ditulis terpisah. Ukuran profil ikut yang dijual (4 inci itu 44,5 x 101,6), bukan dibuletin.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ10",
+     "teks": "Kusen, daun, celah, dan sealant dijumlah pas sama bukaan jadi, dihitung skrip dari satu data.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ11",
+     "teks": "Daun geser bisa dimasukin: sisa ruang di alur atas lebih besar dari dalamnya alur bawah, jadi daun bisa diangkat lalu diturunin ke rel.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ12",
+     "teks": "Tiap kaca punya ukuran potong, dan rumusnya ditulis di lembar detail. Kaca tempered nggak bisa dipotong ulang.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ13",
+     "teks": "Kaca tanpa rangka, di samping shower, atau yang tepi bawahnya kurang dari 800 dari lantai pakai tempered atau laminasi, dihitung per lubang.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ14",
+     "teks": "Berat daun dihitung. Roda, troli, dan engsel ditulis kapasitasnya. Penahan ujung, sikat, dan pengunci daun mati ada di tabel.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ15",
+     "teks": "Arah engsel, sisi buka, alur daun, dan ambang sama di denah, jadwal, tampak, dan detail. Tampak dari luar itu cerminan dari dalam.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ16",
+     "teks": "Jalan air di rel lengkap sampai ke luar: lubang di alur, ruang bawah, lalu lubang luar.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ17",
+     "teks": "Kasa yang bisa dilepas punya bingkai buat nempel, ada bahan dan panjangnya.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ18",
+     "teks": "Di atas dan di samping kusen, hebel, janggutan, gantungan rel, dan pipa nggak rebutan tempat, dan urutan pasangnya ditulis.",
+     "asal": "penilaian Andara 31 Des"
+    },
+    {
+     "id": "PJ19",
+     "teks": "Jendela lantai atas yang bagian bukanya mulai kurang dari 800 dari lantai, atau di depannya ada rak rendah yang bisa dinaiki anak, punya pembatas bukaan 100 atau pagar.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "PJ20",
+     "teks": "Daun jungkit punya penahan waktu kebuka: jumlah, tipe, dan bukaannya ditulis. Engsel dan knip doang bikin daunnya jatuh nutup sendiri.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "PJ21",
+     "teks": "Beban daun gantung diikutin sampai ke beton: tiap hollow, pelat, dan rel nyambung ke yang megang. Baja ke aluminium dibaut, bukan dilas.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "PJ22",
+     "teks": "Di denah detail bukaan, pintu atau jendela lain yang mulai di kolom yang sama ikut digambar kusennya. Kalau digambar dinding penuh, tukang batu ngira di situ dipasang hebel.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
     }
    ]
   },
@@ -967,6 +1139,21 @@
     {
      "id": "SD11",
      "teks": "Letak pipa yang nembus plat dan balok udah ada sebelum cor."
+    },
+    {
+     "id": "SD12",
+     "teks": "Dua beton yang nempel tapi levelnya beda digambar dua bidang dengan dua kode, dan ditulis mana yang dicor dulu.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "SD13",
+     "teks": "Yang harus ada sebelum cor ditulis di lembar ini, lengkap letaknya dari as: pelat tanam, stek tiang, selongsong, pipa kabel, dan dop.",
+     "asal": "cek penutup Andara 2 Jan"
+    },
+    {
+     "id": "SD14",
+     "teks": "Dua lubang plat yang sisa betonnya kurang dari 50 digabung jadi satu lubang, besi tepinya keliling dua-duanya.",
+     "asal": "cek penutup Andara 2 Jan"
     }
    ]
   },
@@ -1039,6 +1226,41 @@
      "teks": "Besi digambar di dalam beton, dikasih nomor, dan ada tabel bengkokannya.",
      "asal": "komentar 30 Des",
      "otomatis": "besi_di_beton"
+    },
+    {
+     "id": "SR09",
+     "teks": "Beton yang dikerjain bertahap punya nomor giliran di denah, dan umur beton sebelahnya sebelum giliran berikutnya dibuka.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "SR10",
+     "teks": "Lubang bor: diameter, dalam, jarak ke tepi, jarak ke lubang lain, cara bersihin, isi lem, dan waktu tunggunya. Nggak ada dua lubang yang saling motong.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "SR11",
+     "teks": "Pipa yang sudah terpasang di bawah atau di samping galian digambar lengkap levelnya, dan cara galinya ditulis.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "SR12",
+     "teks": "Kerikil paling besar ditulis di tiap lembar yang celah besinya rapat.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "SR13",
+     "teks": "Angkur ke beton: jarak ke tepi dan antar angkur ditulis, tidak kurang dari lembar pabriknya.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "SR14",
+     "teks": "Tabel ringkas di lembar detail sama dengan BBS. Kalau bentuk besinya lebih dari satu, tabelnya nunjuk ke BBS.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "SR15",
+     "teks": "Bekisting sisi luar yang mepet rumah sebelah punya gambar sendiri: lebar celahnya, cara masang dan nyabutnya, dan tinggi sekali cor.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
     }
    ]
   },
@@ -1149,6 +1371,16 @@
     {
      "id": "ME08",
      "teks": "Daftar alat: kode, jumlah, merek, dan tipe."
+    },
+    {
+     "id": "ME09",
+     "teks": "Kelas pipa (AW atau D) ditentuin dari letak tiap ruas: ketanam di dinding, plat, atau tanah, atau kegantung. Label, tabel panjang, dan catatannya sama.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
+    },
+    {
+     "id": "ME10",
+     "teks": "Alat dan pipa yang ditunda tetap digambar, tapi ada kotak DITUNDA di kopnya: apa yang belum dipasang, apa yang ditanam sekarang dan ujungnya ditutup, dan sambungan sementaranya lengkap dengan ukuran.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
     }
    ]
   },
@@ -1183,6 +1415,56 @@
     {
      "id": "LS06",
      "teks": "Lembar produk: foto, tipe, dan jumlah tiap lampu, saklar, dan stop kontak."
+    },
+    {
+     "id": "LS07",
+     "teks": "Stop kontak biasa dan lampu di daerah basah lewat ELCB 30 mA. ELCB-nya minimal dua, jadi satu bocor rumahnya nggak gelap semua.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
+    },
+    {
+     "id": "LS08",
+     "teks": "Tiap jalur kabel ada tingginya dan kapan dipasangnya: sebelum cor, sebelum ubin, atau sebelum plafon ditutup.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
+    },
+    {
+     "id": "LS09",
+     "teks": "Pipa kabel, kotak lampu, dan selongsong yang ketanam di beton bernomor, dan nomornya ada di tabel sebelum cor lembar strukturnya.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
+    },
+    {
+     "id": "LS10",
+     "teks": "Lampu, saklar, dan stop kontak di luar rumah punya kode sendiri dan kelas tahan airnya ditulis. Yang kehujanan langsung minimal IP65.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
+    },
+    {
+     "id": "LS11",
+     "teks": "Adaptor lampu strip dan kotak sambung bisa dijangkau tanpa bongkar.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
+    },
+    {
+     "id": "LS12",
+     "teks": "Satu MCB satu pipa dari panel. Pipa yang ruasnya dobel dicari pakai hitungan, bukan dilihat.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
+    },
+    {
+     "id": "LS13",
+     "teks": "Kotak dan pipa di dinding hebel dicek juga ke tiang baja, besi, dan pipa lain yang ada di dalam dindingnya.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
+    },
+    {
+     "id": "LS14",
+     "teks": "LED yang nempel di muka dinding punya pipa turun dari adaptornya, dan pipa itu masuk daftar yang dipasang sebelum plester.",
+     "asal": "revisi dan penilaian Andara 1 Jan"
+    },
+    {
+     "id": "LS15",
+     "teks": "Pipa kabel di tangga nggak lewat di kaki besi anak tangga, dan jaraknya ke tiap besi dihitung. Lebih dari tiga pipa disusun dua lapis. Yang naik di dinding atau rongga dinding ditulis dipasang sebelum apa.",
+     "asal": "cek penutup Andara 2 Jan"
+    },
+    {
+     "id": "LS16",
+     "teks": "Alat yang ditunda dapet pipa kabel dan kawat penarik. Kabelnya belum, dan MCB-nya nggak dipakai yang lain.",
+     "asal": "cek penutup Andara 2 Jan"
     }
    ]
   },
@@ -1204,6 +1486,16 @@
      "id": "AC03",
      "teks": "Unit luar: dudukan, tembusan ke dalam, dan jarak servis.",
      "asal": "review hal 27"
+    },
+    {
+     "id": "AC04",
+     "teks": "Tiap unit bisa diservis: tempat berdiri, jalan naik, dan penutup yang dilepas ditulis di lembarnya.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
+    },
+    {
+     "id": "AC05",
+     "teks": "Buangan AC di dalam rumah dibungkus isolasi, dan titik masuknya ke pipa hujan ditulis di lembar pipa.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
     }
    ]
   },
@@ -1229,6 +1521,16 @@
      "id": "AB04",
      "teks": "Pipa toren bernama: masuk, keluar, peluap, dan penguras.",
      "asal": "review hal 30"
+    },
+    {
+     "id": "AB05",
+     "teks": "Tangki yang ngisi sendiri punya pelampung, peluap yang lebih besar dari pipa isinya, merek, dan isi liternya.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "AB06",
+     "teks": "Pipa air diuji tekan sebelum ditutup. Tekanan dan lamanya ditulis di lembar pipa.",
+     "asal": "cek penutup Andara 2 Jan"
     }
    ]
   },
@@ -1257,6 +1559,16 @@
     {
      "id": "AK05",
      "teks": "Septic tank, bak kontrol, dan grease trap: potongan, level pipa masuk dan keluar, serta tutupnya."
+    },
+    {
+     "id": "AK06",
+     "teks": "Ujung pipa jatuh di rongga bak kontrol, bukan di dindingnya. Bak dan lubang pipanya diukur dari as.",
+     "asal": "penilaian Andara 1 Jan"
+    },
+    {
+     "id": "AK07",
+     "teks": "Ujung pipa vent jauh dari orang dan bukaan: jaraknya ke tepi rooftop yang dipakai, pintu, dan jendela ditulis.",
+     "asal": "penilaian Andara 1 Jan"
     }
    ]
   },
@@ -1277,6 +1589,11 @@
     {
      "id": "AH03",
      "teks": "Sumur resapan dan tangki tanam: potongan, dalamnya, dan pipa peluapnya."
+    },
+    {
+     "id": "AH04",
+     "teks": "Muka saringan taman dan atap rata atau di bawah permukaan di sekelilingnya, dan di bawah ambang pintu terdekat.",
+     "asal": "penilaian lembar listrik dan pipa, 1 Januari"
     }
    ]
   },
@@ -1323,6 +1640,11 @@
     {
      "id": "CS10",
      "teks": "Tiap lembar dapet dua nilai, gampang dipahami dan cocok teknis. Dua-duanya minimal 8."
+    },
+    {
+     "id": "CS11",
+     "teks": "silang.py rujuk, ukuran, level, besi, merek, dan ditunda udah dijalanin sebelum lembarnya dinilai, dan tiap barisnya udah dibaca. Tiap kali kode, ukuran, atau nama diganti, silang.py sisa dijalanin buat yang lama.",
+     "asal": "cek penutup Andara 2 Jan"
     }
    ]
   }

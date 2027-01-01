@@ -1,12 +1,12 @@
 """Uji gerbang lembar: tiap kesalahan yang pernah ditandai Nabil diulang sengaja di lembar contoh, dan gerbangnya harus nangkep.
 Aturan mesin baru di periksa.py wajib punya kasus di SALAH, kalau tidak uji ini gagal.
 python3 skills/serasa-gambar/tests/test_periksa.py"""
-import copy, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, copy, hashlib, io, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 SINI = os.path.dirname(os.path.abspath(__file__)); SK = os.path.dirname(SINI); CONTOH = os.path.join(SK, "contoh"); sys.path[:0] = [os.path.join(SK, "scripts"), CONTOH]
 import periksa as P, rumah_contoh as R, simbol as S, umum as U
-from kertas import G, Pandang, batas
+from kertas import G, Pandang, batas, lebar
 from lembar import Lembar, kirim
 
 K = S.kotak4; info = P.info; tag = P.tag
@@ -71,6 +71,12 @@ def tulisan_tumpuk(l):
     with l.lapis("TEKS"): l.teks("KAMAR UTAMA", 300, 200, 2.5, "cc"); l.teks("FFL +3.300", 302, 200.5, 2, "cc")
 
 
+def angka_kena_potongan(l): l.ukur("v", 300, [180, 220], 50); l.garis(290, 200, 310, 200, G["potong"])
+def angka_nempel(l): L_ = lebar("150", 2); l.teks("150", 300, 250, 2, "cl"); l.teks("200", 300 + L_ + .2, 250, 2, "cl")
+def tulisan_nyerempet(l):
+    with l.lapis("TEKS"): l.teks("DINDING HEBEL 100", 300, 200, 1.8, "cl"); l.teks("PLESTER 25", 302, 201.6, 1.8, "cl")
+
+
 def tulisan_ketutup(l):
     with l.lapis("SANITAIR"): l.teks("SHAFT", 300, 200, 2, "cc")
     with l.lapis("NOTASI"): l.kotak(290, 190, 310, 210, G["sedang"], isi="#fff")
@@ -105,6 +111,11 @@ def garis(lapis_, w, c="#000"):
     return f
 
 
+def undakan_kebesaran(l):
+    f = sorted({round(i["ffl"] * 1000) for i in info(l, "ruang") if isinstance(i.get("ffl"), (int, float))})
+    for i, (a, b) in zip(info(l, "undakan"), zip(f, f[1:])): i.update(mm=b - a + 37, antara=[a, b])
+
+
 def beton_terpisah(l, v): S.beton(v, [K(0, 0, 2000, 120)]); S.beton(v, [K(900, -230, 1050, 0)])
 def dinding_ngambang(l, v): S.beton(v, [K(0, 0, 1000, 150)]); S.beton(v, [K(0, 900, 1000, 1050)]); S.dinding_potong(v, 300, 150, 450, 820)
 def dinding_ganda(l, v): S.beton(v, [K(0, 0, 1000, 150)]); S.dinding_potong(v, 300, 190, 450, 900, bebas=("atas",))
@@ -116,7 +127,7 @@ TANPA_NOTASI = {"ranjang", "lemari", "meja_kerja", "meja_bulat", "meja_makan", "
     "kloset_depan", "kloset_samping", "wastafel_depan", "shower_depan", "pohon_samping", "semak_samping", "ubin_dinding", "parapet",                    # benda yang sama dilihat dari depan atau samping
     "dinding_potong", "kusen_potong", "atap_lapis", "reng", "batang", "fd_potong", "talang_galvalum", "pipa_tegak", "pipa_bulat", "pipa_jalur", "saringan",      # di lembarnya selalu ada tulisan penunjuk
     "tunjuk", "kolom_tunjuk", "catatan", "judul", "key_plan", "tabel_besi", "nomor_anak", "as_grid", "sambungan_cor", "garis_putus", "ruang_potong", "panjang_besi", "z_di"}      # tulisan, tabel, dan alat bantu
-ANTAR = {"rujukan", "kode_di_jadwal", "kode_tabel", "spek", "daftar_gambar"}      # aturan antar lembar, ujinya di test_antar_lembar, test_tabel_cocok_gambar, test_satu_bahan_satu_ukuran, dan test_daftar_gambar
+ANTAR = {"rujukan", "kode_di_jadwal", "kode_tabel", "kode_ganda", "spek", "daftar_gambar"}      # aturan antar lembar, ujinya di test_antar_lembar, test_tabel_cocok_gambar, test_satu_bahan_satu_ukuran, dan test_daftar_gambar
 # (kesalahannya, lembar contoh, aturan yang harus nangkep, cara bikin salahnya)
 SALAH = [
     ("garis nutup bukaan pintu (hal 3 no 4)", "denah", "pintu_kosong", rusak(garis_di_pintu)),
@@ -132,6 +143,7 @@ SALAH = [
     ("void tidak disilang (hal 4 no 4)", "denah", "lubang", rusak(lambda l: buang(l, lambda o: tag(o) == "void" and o["j"] != "teks"))),
     ("shaft tanpa pipa (hal 15 no 1)", "denah", "lubang", rusak(ubah("shaft", pipa=0))),
     ("lantai toilet turun tapi tidak ada tandanya (hal 4 no 6)", "denah", "undakan", lupa("undakan")),
+    ("angka undakan lebih besar dari selisih level dua ruangan", "denah", "undakan", rusak(undakan_kebesaran)),
     ("cuma level jadi, level strukturnya hilang", "denah", "level_ganda", rusak(ubah("ruang", sfl=None))),
     ("denah tanpa utara", "denah", "utara", lupa("utara")),
     ("potongan tanpa key plan (hal 50)", "potongan", "key_plan", lupa("key_plan")),
@@ -153,9 +165,20 @@ SALAH = [
     ("kotak putih satu tulisan nutup tulisan lain", "denah", "numpuk", rusak(kotak_putih_nutup)),
     ("huruf kekecilan di A3", "denah", "huruf", rusak(huruf_kecil)),
     ("tulisan numpuk tulisan (hal 7, 15)", "denah", "numpuk", rusak(tulisan_tumpuk)),
+    ("dua baris tulisan nyerempet tipis", "denah", "numpuk", rusak(tulisan_nyerempet)),
+    ("angka ukuran ketiban garis potongan yang tebal", "denah", "numpuk", rusak(angka_kena_potongan)),
+    ("dua angka sebaris lebih rapat dari satu spasi, kebaca satu angka", "denah", "numpuk", rusak(angka_nempel)),
     ("tulisan ketutup benda", "denah", "numpuk", rusak(tulisan_ketutup)),
     ("garis tunjuk saling silang (hal 11 no 7)", None, "tunjuk_silang", kecil("detail+talang", tunjuk_motong)),
     ("harga nongol di gambar", "sanitair", "harga", rusak(tulis("RP 2.513.000"))),
+    ("bahasa chat di gambar", "sanitair", "bahasa", rusak(tulis("KOLOM UDAH DICOR"))),
+    ("satu benda dua nama", "sanitair", "istilah", rusak(tulis("DINDING BATA RINGAN 100"))),
+    ("angkanya belum keisi, yang kecetak kode programnya", "sanitair", "peringatan", rusak(tulis("MINIMAL %d KG"))),
+    ("arah pakai mata angin di detail", "sanitair", "letak_dari_as", rusak(tulis("SIKU DI SISI UTARA"))),
+    ("letak pakai koordinat tanpa as", "sanitair", "letak_dari_as", rusak(tulis("POTONGAN DI Y 7.800"))),
+    ("kode yang belum dapat tempat cuma dicetak, di lembarnya hilang", "denah", "peringatan", rusak(lambda l: l.catat("peringatan", nama="kode belum dapat tempat: ['PG1']"))),
+    ("hollow tanpa tebal", "sanitair", "tebal_profil", rusak(tulis("RANGKA HOLLOW 40X40 TIAP 600"))),
+    ("judul kepanjangan nabrak garis kop", None, "kop_muat", lambda _: Lembar("AR-9999", "DETAIL SAMBUNGAN TALANG BETON, KUSEN ALUMINIUM, DINDING BATA RINGAN, DAN PLAFON GYPSUM KAMAR TIDUR ANAK LANTAI DUA SISI DEPAN DAN BELAKANG RUMAH", "1:10", "detail", {})),
     ("tebal garis di luar standar (hal 3, 5, 6, 8)", "denah", "tebal", rusak(garis("GARIS POTONG", .42))),
     ("perabot setebal dinding (hal 9 no 10)", "denah", "tebal", rusak(garis("PERABOT", G["potong_kecil"]))),
     ("taman digambar hitam (hal 3 no 10)", "denah", "tebal", rusak(garis("LANSKAP", G["bantu"]))),
@@ -171,6 +194,51 @@ class Mesin(unittest.TestCase):
 
     def test_contoh_bersih(self): self.assertEqual(P.periksa([f() for f in R.SEMUA.values()], ada=R.ADA), [])
 
+    def test_judul_layout_ikut_pratinjau(self):
+        """baris judul di kop dihitung sekali di lembar.susun_kop lalu dikirim ke LayOut. Dulu LayOut membungkus sendiri per jumlah huruf, jadi STOP KONTAK LANTAI turun satu angka 2"""
+        from lembar import susun_kop
+        for t, B in (("STOP KONTAK LANTAI 2", ["STOP KONTAK LANTAI 2"]), ("DENAH KOLOM ROOFTOP", ["DENAH KOLOM", "ROOFTOP"]), ("DENAH\nATAP", ["DENAH", "ATAP"])):
+            with self.subTest(t=t): self.assertEqual(susun_kop(t, 3.0, 11), (B, 3.0))
+        B, h = susun_kop("SEPTIC TANK, BAK KONTROL, DAN PENANGKAP LEMAK", 3.0, 11); self.assertTrue(len(B) * h * 1.6 <= 11 and h < 3)
+        rb = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sgk", "script", "sgk_simbol.rb"), encoding="utf-8").read(); self.assertIn("f[:susun_judul]", rb)
+
+    def test_rujukan_nomor_gambar(self):
+        """3 / AR-1115 harus mendarat di gambar nomor 3, bukan cuma di lembar yang ada"""
+        d, s = R.SEMUA["denah"](), R.SEMUA["detail"](); n = lambda: [p for a, b, p in P.periksa([d, s], ada=R.ADA + ["AR-0401", "AR-1201"]) if b == "rujukan"]; self.assertEqual(n(), [])
+        ada = sorted(P.nomor_gambar(s)); self.assertTrue(ada)
+        for t, salah in (("LIHAT %s / %s" % (ada[0], s.no), 0), ("LIHAT DETAIL %s %s" % (ada[0], s.no), 0), ("LIHAT 88 / %s" % s.no, 1), ("DETAIL 88 DI LEMBAR %s" % s.no, 1), ("%s DETAIL 88" % s.no, 1)):
+            with self.subTest(t=t): d = R.SEMUA["denah"](); d.teks(t, 300, 250, 2, "cl"); self.assertEqual(len(n()), salah)
+        d = R.SEMUA["denah"](); [s.catat("judul", nama="POTONGAN Z, %s" % q, skala=20, no=None) for q in ("TANGGA BAWAH", "TANGGA ATAS")]; self.assertEqual([p for p in n() if "dipakai dua gambar" in p], ["nomor Z dipakai dua gambar: POTONGAN Z, TANGGA BAWAH dan POTONGAN Z, TANGGA ATAS"])
+
+    def test_angka_ukuran_kotak_putih(self):
+        """garis tipis benda lain di bawah angka ukuran: angkanya dikasih kotak putih sendiri. Garis tebal dan tempat kosong tidak"""
+        for w, kotak in ((G["bantu"], True), (G["potong"], False), (None, False)):
+            with self.subTest(w=w):
+                L = R.SEMUA["denah"](); n = len(L.B)
+                with L.lapis("PERABOT"): w and L.garis(285, 200, 310, 200, w)
+                L.ukur("v", 300, [180, 220], 50); o = L.B[-1]; self.assertEqual(o["j"], "ukur"); self.assertEqual(L._angka(o, True)[0][5], kotak); self.assertEqual(L._angka(o)[0][5], False)
+
+    def test_catatan_kop(self):
+        """catatan di kotak CATATAN di kop: lolos gerbang, ikut ke LayOut, dan yang kepanjangan ketangkep. Tulisan biasa di kop tetap ditolak"""
+        b = lambda *isi: (lambda L: (L.catatan_kop("DITUNDA, JANGAN DIPASANG DULU", list(isi)), L)[1])(R.SEMUA["denah"]()); L = b("TANGKI AIR HUJAN DAN GALIANNYA.", "PIPA DI DALAM DINDING TETAP DIPASANG, DUA UJUNGNYA DITUTUP DOP.")
+        self.assertEqual(P.periksa([L], ada=R.ADA), P.periksa([R.SEMUA["denah"]()], ada=R.ADA)); self.assertIn("TANGKI AIR HUJAN DAN GALIANNYA.", json.dumps(L.layout(), default=str))
+        self.assertTrue(P.kop_muat(b(*["TANGKI AIR HUJAN DAN GALIANNYA BELUM DIKERJAKAN."] * 20)))
+        y = L.bawah_catatan; self.assertGreater(L.catatan_kop("PIPA 3 INCI", ["DI ATAS PLAFON PVC D."], "#111111"), y); self.assertEqual(P.periksa([L], ada=R.ADA), P.periksa([R.SEMUA["denah"]()], ada=R.ADA))
+        with L.lapis("TEKS"): L.teks("NYASAR", 380, 60)
+        self.assertTrue(any("NYASAR" in q for q in P.numpuk(L)))
+
+    def test_yang_dicetak_penggambar_ikut_digerbang(self):
+        lama = os.getcwd()
+        with tempfile.TemporaryDirectory() as m:
+            with open(os.path.join(m, "daftar.json"), "w") as h: h.write("[]")
+            os.chdir(m)
+            try: import jalan as JL
+            finally: os.chdir(lama)
+        def f(*t): L = R.SEMUA["denah"](); [print(q) for q in t]; return L
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(P.peringatan(JL.bangun(lambda: f("deret 3 gagal: []", "kode AR-0201 belum dapat tempat: []", "kolom 24"))), [])
+            self.assertEqual(len(P.peringatan(JL.bangun(lambda: f("  ! tidak ada tempat buat tanda E5", "kode belum dapat tempat: ['PG1']", "gagal: ['AC4']")))), 3)
+
     def test_tiap_aturan_punya_kasus(self): self.assertEqual(set(P.ATURAN) - {a for _, _, a, _ in SALAH}, set())
 
     def test_aturan_cocok_dengan_checklist(self):
@@ -181,7 +249,16 @@ class Mesin(unittest.TestCase):
         d = R.SEMUA["denah"](); n = lambda **o: {a for _, a, _ in P.periksa([d], **o)}
         self.assertIn("rujukan", n()); self.assertNotIn("rujukan", n(ada=R.ADA + ["AR-0401", "AR-1201"]))
         J = {i["kode"]: 1 for i in info(d, "bukaan")}; self.assertNotIn("kode_di_jadwal", n(kusen=J)); self.assertIn("kode_di_jadwal", n(kusen={**J, "J9": 2}))
+        i = {k: v for k, v in next(iter(info(d, "bukaan"))).items() if k != "jenis"}; d.catat("bukaan", **{**i, "sisi": 2}); self.assertNotIn("kode_di_jadwal", n(kusen=J))      # jendela sudut: kaki keduanya nggak dihitung unit baru
+        d.catat("bukaan", **i); self.assertIn("kode_di_jadwal", n(kusen=J))
         d.jenis = "gambar bebas"; self.assertIn("jenis_lembar", n())
+
+    def test_satu_kode_satu_benda(self):
+        """31 Des 2026: janggutan J1 sampai J18 dan pile cap P1 sempat sama dengan kode jendela dan pintunya"""
+        d = R.SEMUA["denah"](); k = next(i["kode"] for i in info(d, "bukaan")); n = lambda *L: [t for _, a, t in P.periksa([d, *L]) if a == "kode_ganda"]
+        def struktur(s): l = Lembar("ST-9999", "UJI", "1:10", "str_detail", {}); l.teks(s, 60, 60, 2.5); return l
+        self.assertEqual(n(struktur("JG1"), struktur("LIHAT KUSEN " + k)), []); self.assertTrue(n(struktur(k)))
+        l = struktur(k); l.catat("bukaan ditunjuk", kode=k); self.assertEqual(n(l), [])      # tabel latei yang memang nunjuk pintunya
 
     def test_satu_bahan_satu_ukuran(self):
         """tegakan ditulis 1 cm di satu lembar dan 8 mm di lembar lain: kejadian beneran waktu bikin contoh, 30 Des 2026"""
@@ -197,6 +274,7 @@ class Mesin(unittest.TestCase):
         for l, kode, kolom, salah, benar, pesan in ((p, "CL1", "RUANG", "TOILET LT 1", "TOILET LT 2", "lantai 2"), (p, "FD1", "JUMLAH", "1", "4", "di tabel produk 1"), (p, "SW1", "KODE", "SW9", "SW1", "tidak ada di tabel produk"), (d, "J1", "JUMLAH", "3", "1", "di tabel 3"), (d, "F55", "KODE", "F56", "F55", "tidak ada di tabelnya"), (a, "RD3", "KODE", "RD4", "RD3", "tidak digambar")):
             with self.subTest(pesan): isi(l, kode, kolom, salah); self.assertTrue([t for t in n() if pesan in t], n()); isi(l, salah if kolom == "KODE" else kode, kolom, benar)
         self.assertEqual(n(), []); self.assertTrue([t for t in n(lengkap=True) if "FD1" in t])
+        q = Lembar("EL-9999", "PRODUK LAMPU", "TANPA SKALA", "produk", {}); S.tabel(q, 60, 60, [("KODE", 12), ("ALAT", 40)], [("E5", "DOWNLIGHT")]); self.assertEqual([x for _, a_, x in P.periksa([d, a, p, q]) if a_ == "kode_tabel"], [])      # tabel lampu nggak wajib muat kloset
 
 
     def test_daftar_gambar(self):

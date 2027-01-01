@@ -27,9 +27,10 @@ def lubang(b):
     return kotak4(b["dari"], b["c"] - t, b["sampai"], b["c"] + t) if b["sumbu"] == "h" else kotak4(b["c"] - t, b["dari"], b["c"] + t, b["sampai"])
 
 
-def dinding_denah(v, dinding, kolom, bukaan, batas_gambar=None):
+def dinding_denah(v, dinding, kolom, bukaan, batas_gambar=None, polos=()):
     """garis luar tebal, garis plester kelihatan, inti diarsir per bahan, kolom abu penuh. Dinding yang ketemu nyambung tanpa garis di tengah.
-    dinding: {kotak | poli, bahan, plester}. kolom: {kotak | poli, kode}. bukaan dibolongi dulu, jadi tidak ada garis dinding yang nyebrang pintu."""
+    dinding: {kotak | poli, bahan, plester}. kolom: {kotak | poli, kode}. bukaan dibolongi dulu, jadi tidak ada garis dinding yang nyebrang pintu.
+    polos: [(x0, y0, x1, y1)] jalur setebal plester yang tidak diplester, misalnya muka luar yang menempel rumah sebelah. Garis luarnya pindah ke muka bata."""
     bentuk = lambda d: kotak4(*d["kotak"]) if "kotak" in d else [tuple(p) for p in d["poli"]]; K = v.K; w = tebal_potong(v)
     kol = [bentuk(k) for k in kolom]; bol = [lubang(b) for b in bukaan]; D = gabung([bentuk(d) for d in dinding], bol); U = gabung([D] + kol) if kol else D
     with K.lapis("GARIS POTONG"), K.tag("dinding"):
@@ -38,7 +39,7 @@ def dinding_denah(v, dinding, kolom, bukaan, batas_gambar=None):
             if bahan == "beton": v.bidang(gabung(punya, bol + kol), W["beton"]); continue
             inti = gabung(punya, bol + kol + lain + (pinggir(U, ps) if ps else []))
             if inti: arsir_bahan(v, inti, bahan); v.bidang(inti, None, G["bantu"])
-        v.bidang(U, None, w)
+        v.bidang(gabung([gabung([D], [kotak4(*p) for p in polos])] + kol) if polos else U, None, w)
     with K.lapis("GARIS POTONG"):
         for k, d in zip(kol, kolom):
             with K.tag("kolom:" + d.get("kode", "")): v.poli(k, w, isi=W["beton"])
@@ -99,7 +100,7 @@ def bukaan_denah(v, b):
         if not pintu:                                        # bibir ambang kelihatan di dua muka dinding
             for y in (-t / 2, t / 2): p.garis(0, y, L, y, G["lihat"])
         for x0 in (0, L - ks) if ks else (): p.kotak(x0, -f / 2, x0 + ks, f / 2, wk, isi="#fff")
-        if j == "pintu": _daun(p, ks, t / 2, L - 2 * ks, b.get("tebal_daun", 40))
+        if j == "pintu": _daun(p, ks, t / 2, L - 2 * ks, b.get("tebal_daun", 40), b.get("sudut", 90))      # sudut = daun berhenti di penahannya
         elif j == "pintu ganda":
             m = (L - 2 * ks) / 2; _daun(p, ks, t / 2, m, 40); q, _, _ = lokal_bukaan(v, b, "akhir" if b.get("engsel", "awal") == "awal" else "awal", b.get("buka")); _daun(q, ks, t / 2, m, 40)
         elif j in ("geser", "pintu geser"):
@@ -116,11 +117,18 @@ def bukaan_denah(v, b):
             n = b.get("daun", 4); d = (L - 2 * ks) / n
             for i in range(n): a, e = ks + i * d, ks + (i + 1) * d; y0, y1 = (0, d * .5) if i % 2 == 0 else (d * .5, 0); p.garis(a, y0, e, y1, G["kusen"])
         elif j == "pintu lipat":                             # digambar kebuka: daunnya numpuk di sisi engsel, lubangnya kosong, relnya garis titik
-            n = b.get("daun", 4); d = (L - 2 * ks) / n; g = b.get("jarak_lipat", 58); td = b.get("tebal_daun", 36)
-            for i in range(n):
-                a, e = ks + 12 + i * g, ks + 12 + (i + 1) * g; y0, y1 = (0, d) if i % 2 == 0 else (d, 0); r = math.hypot(e - a, y1 - y0); nx, ny = -(y1 - y0) / r * td / 2, (e - a) / r * td / 2
-                p.poli([(a + nx, y0 + ny), (e + nx, y1 + ny), (e - nx, y1 - ny), (a - nx, y0 - ny)], G["sedang"], isi="#fff")
-            p.garis(ks + 20 + n * g, 0, L - ks, 0, G["bantu"], pola="halus")
+            # pisah = jumlah daun yang kebuka ke ujung seberang engsel (bawaannya 0, semua ke satu sisi); kalau cuma satu, dia daun ayun. tiang = lebar tiang di sisi engsel yang ikut kehitung di lubang
+            n = b.get("daun", 4); s = b.get("pisah", 0); m = b.get("tiang", 0); d = (L - 2 * ks - m) / n; g = b.get("jarak_lipat", 58); td = b.get("tebal_daun", 36)
+            def tumpuk(p, x0, banyak):
+                for i in range(banyak):
+                    a, e = x0 + i * g, x0 + (i + 1) * g; y0, y1 = (0, d) if i % 2 == 0 else (d, 0); r = math.hypot(e - a, y1 - y0); nx, ny = -(y1 - y0) / r * td / 2, (e - a) / r * td / 2
+                    p.poli([(a + nx, y0 + ny), (e + nx, y1 + ny), (e - nx, y1 - ny), (a - nx, y0 - ny)], G["sedang"], isi="#fff")
+            if m: p.kotak(ks, -t / 2, ks + m, t / 2, wk, isi="#fff")
+            tumpuk(p, ks + m + 12, n - s); p.garis(ks + m + 20 + (n - s) * g, 0, L - ks - s * d, 0, G["bantu"], pola="halus")
+            if s:
+                q = lokal_bukaan(v, b, "akhir" if b.get("engsel", "awal") == "awal" else "awal", b.get("buka"))[0]
+                if s == 1: _daun(q, ks + 12, t / 2, d, td)
+                else: tumpuk(q, ks + 12, s)
         elif j == "campur":                                  # satu kusen beberapa kaca. panel = [(jenis, lebar)] dari engsel ke kunci: geser, mati, kaca (tanpa rangka), tiang
             A_ = b["panel"]; kali = (L - 2 * ks) / sum(q for _, q in A_); x = ks
             for jj, q in A_:
@@ -132,12 +140,16 @@ def bukaan_denah(v, b):
         elif j == "pintu pivot":
             r = L - 2 * ks; q = r * .15; p.kotak(ks + q - 20, -q, ks + q + 20, r - q, wk, isi="#fff"); p.busur(ks + q, 0, r - q, 90, 0, G["bantu"]); p.busur(ks + q, 0, q, 270, 180, G["bantu"])
         else: raise ValueError("jenis bukaan %s belum ada di pustaka" % j)
-    K.catat("bukaan", kode=b.get("kode", ""), pintu=pintu, lubang=v.P(lubang(b)), boven=b.get("ambang", 0) > 1200, ambang=b.get("ambang"), kode_ada=False)
+    K.catat("bukaan", kode=b.get("kode", ""), pintu=pintu, lubang=v.P(lubang(b)), boven=b.get("ambang", 0) > 1200, ambang=b.get("ambang"), kode_ada=False, sisi=b.get("sisi", 1))      # sisi 2 = kaki kedua jendela sudut, satu unit sama sisi 1
 
 
-def _daun(p, ks, y, r, t):
-    p.busur(ks, y, r, 90, 0, G["bantu"]); p.kotak(ks, y, ks + t, y + r, G["kusen"], isi="#fff")
-    for x in (ks - 22, ks + t + 22): p.bulat(x, y + r - 75, 14, G["bantu"])
+def _daun(p, ks, y, r, t, sudut=90):
+    """daun pintu waktu terbuka, diputar di sudut engselnya. Bawaannya 90 derajat"""
+    c, s = (0, 1) if sudut == 90 else (math.cos(math.radians(sudut)), math.sin(math.radians(sudut))); T = lambda a, b: (ks + a * c + b * s, y + a * s - b * c)
+    p.busur(ks, y, r, sudut, 0, G["bantu"])
+    if sudut == 90: p.kotak(ks, y, ks + t, y + r, G["kusen"], isi="#fff")
+    else: p.poli([T(0, 0), T(r, 0), T(r, t), T(0, t)], G["kusen"], isi="#fff")
+    for b in (-22, t + 22): p.bulat(*T(r - 75, b), 14, G["bantu"])
 
 
 def _panel(p, x, y, d, t):
@@ -146,13 +158,13 @@ def _panel(p, x, y, d, t):
 
 
 def kode_kusen(v, x, y, kode, ket=None, untuk=None, dx=0, dy=0):
-    """lingkaran kode seragam. ket buat boven: tinggi ambangnya"""
+    """lingkaran kode seragam. ket buat boven: tinggi ambangnya. Boleh dua baris: ("SISI", "SAMPING")"""
     K = v.K; a, b = v.T(x, y); a += dx; b += dy; r = 2.9 if len(kode) < 4 else 3.3
     with K.lapis("NOTASI"), K.tag("kode:" + kode):
         K.bulat(a, b, r, G["sedang"], isi="#fff"); K.teks(kode, a, b, 1.7 if len(kode) < 4 else H["kecil"], "cc", b=True)
-        if ket: K.teks(ket, a, b + r + 1.5, H["kecil"], "cc", latar=True)
+        for i, q in enumerate([ket] if isinstance(ket, str) else ket or ()): K.teks(q, a, b + r + 1.5 + i * 2.5, H["kecil"], "cc", latar=True)
     for i in K.info:
-        if i["jenis"] == "bukaan" and i["kode"] == kode: i["kode_ada"] = True; i["ket"] = ket or i.get("ket")
+        if i["jenis"] == "bukaan" and i["kode"] == kode: i["kode_ada"] = True; i["ket"] = (ket if isinstance(ket, str) else " ".join(ket or ())) or i.get("ket")
 
 
 # ================================================================== DENAH: ruang, void, shaft, undakan
@@ -214,18 +226,20 @@ def shaft(v, x0, y0, x1, y1, pipa=(), nama="SHAFT", tunjuk_ke=None, boks=False):
     K.catat("shaft", kotak=(min(a, c), min(b, d), max(a, c), max(b, d)), pipa=len(pipa), nama=nama)
 
 
-def undakan(v, x, y, mm, turun="atas", garis=None, angka="kanan"):
+def undakan(v, x, y, mm, turun="atas", garis=None, angka="kanan", antara=None):
     """tanda beda tinggi lantai: sisi tinggi, turunannya, sisi rendah, plus angkanya. turun = arah kertas yang lebih rendah.
-    garis (x0, y0, x1, y1) = tepi undakan. Di bukaan pintu jangan dikasih garis, tandanya aja, supaya bukaannya kebaca kosong"""
+    Lantai yang rendah selalu digambar lebih ke bawah (atau lebih ke kanan) di kertas dan arsir tanahnya di bawah garis, jadi kebaca seperti potongan, bukan terbalik.
+    garis (x0, y0, x1, y1) = tepi undakan. Di bukaan pintu jangan dikasih garis, tandanya aja, supaya bukaannya kebaca kosong.
+    antara = dua level ruang (m) yang disambung, dipakai kalau lantainya miring sehingga angka di titik itu beda dari selisih levelnya"""
     K = v.K
     if garis:
         with K.lapis("LANTAI"), K.tag("undakan"): v.garis(*garis, G["bantu"])
-    X, Y = v.T(x, y); a = {"atas": 0, "kanan": 90, "bawah": 180, "kiri": 270}[turun]; c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); q = lambda u, w: (X + u * c - w * s, Y + u * s + w * c)
+    X, Y = v.T(x, y); a, k = {"atas": (0, 1), "kanan": (90, 1), "bawah": (0, -1), "kiri": (90, -1)}[turun]; q = (lambda u, w: (X + u, Y + w * k)) if a == 0 else (lambda u, w: (X - w * k, Y + u))
     with K.lapis("NOTASI"), K.tag("undakan"):
-        K.poli([q(-2, 3.6), q(1.8, 3.6), q(1.8, -3.9), q(-2, -3.9)], None, isi="#fff"); K.poli([q(-1, 3.4), q(-1, 0), q(.8, 0), q(.8, -3.4)], G["kusen"], tutup=False)
-        K.banyak([(*q(-1, 3.2 - i * .85), *q(-1.8, 2.6 - i * .85)) for i in range(4)] + [(*q(.8, -.4 - i * .85), *q(0, -1 - i * .85)) for i in range(4)], G["bantu"])
-        t = "-%d" % mm; w = lebar(t, H["ukuran"]) / 2; u = (2.1 + w if angka == "kanan" else -2.2 - w); K.teks(t, X + u if a in (0, 180) else X, Y + (-1.6 if a == 0 else 1.6) if a in (0, 180) else Y + (u if angka else 0), H["ukuran"], "cc", b=True, latar=True)
-    K.catat("undakan", mm=mm, x=X, y=Y)
+        K.poli([q(-1.2, 3.7), q(1.8, 3.7), q(1.8, -3.7), q(-1.2, -3.7)], None, isi="#fff"); K.poli([q(-1, 3.4), q(-1, 0), q(.8, 0), q(.8, -3.4)], G["kusen"], tutup=False)
+        K.banyak([(*q(-1, 3.2 - i * .85), *q(-.2, 3.6 - i * .85)) for i in range(4)] + [(*q(.8, -.4 - i * .85), *q(1.6, 0 - i * .85)) for i in range(4)], G["bantu"])
+        t = "-%d" % mm; w = lebar(t, H["ukuran"]) / 2; u = (2.1 + w if angka == "kanan" else -2.2 - w); K.teks(t, X + u if a == 0 else X, Y + (-1.6 if turun == "atas" else 1.6) if a == 0 else Y + (u if angka else 0), H["ukuran"], "cc", b=True, latar=True)
+    K.catat("undakan", mm=mm, x=X, y=Y, **({"antara": [round(q * 1000) for q in sorted(antara)]} if antara else {}))
 
 
 def miring(v, x0, y0, x1, y1, t="1%", c="#000", pangkal=False):
@@ -324,12 +338,14 @@ def kloset_jongkok(v, x, y, hadap, kode="", jarak=0, di=None):
     return _sanitair(v, x, y, hadap, "kloset jongkok", kode, f, jarak + 500, di)
 
 
-def wastafel(v, x, y, hadap, lebar_meja=880, dalam_=500, kode="", meja=True, di=None):
-    """wastafel di meja, keran di belakang. meja=False buat wastafel gantung"""
+def wastafel(v, x, y, hadap, lebar_meja=880, dalam_=500, kode="", meja=True, di=None, oval=None):
+    """wastafel di meja, keran di belakang. meja=False buat wastafel gantung. oval = (lebar, dalam, jarak dari dinding) wastafel oval yang bibirnya duduk di atas meja"""
     def f(p):
         k = dict(isi="#fff"); b = min(290, lebar_meja / 2 - 60)
         if meja: p.kotak(-lebar_meja / 2, 0, lebar_meja / 2, dalam_, G["lihat"], **k)
-        p.kbulat(-b, 105 if meja else 0, b, dalam_ - 65, 110, G["lihat"], **k); p.bulat(0, dalam_ * .51, 18, G["bantu"]); p.kotak(-15, 25, 15, 145, G["bantu"], **k); p.bulat(0, 38, 22, G["bantu"], isi="#fff")
+        if oval: a, d, m = oval; p.poli([(a / 2 * math.cos(math.radians(q)), m + d / 2 + d / 2 * math.sin(math.radians(q))) for q in range(0, 360, 6)], G["lihat"], **k)
+        else: p.kbulat(-b, 105 if meja else 0, b, dalam_ - 65, 110, G["lihat"], **k)
+        p.bulat(0, oval[2] + oval[1] / 2 if oval else dalam_ * .51, 18, G["bantu"]); p.kotak(-15, 25, 15, 145, G["bantu"], **k); p.bulat(0, 38, 22, G["bantu"], isi="#fff")
     return _sanitair(v, x, y, hadap, "wastafel", kode, f, dalam_, di)
 
 
@@ -662,7 +678,7 @@ def kolom_tunjuk(K, tx, isi, sisi="kanan", atas=10, bawah=280, tepi=None, h=None
         for i in range(len(P) - 1, -1, -1):
             y = min(P[i][0], b - P[i][1]); P[i] = (y, P[i][1]); b = y
     for (x, y, t), (y0, g) in zip(I, P):
-        ym = y0 + g / 2; e = tepi if tepi is not None else tx - s * 12
+        ym = y0 + g / 2; e = min(s * (tepi if tepi is not None else tx - s * 12), s * tx - 4.6) * s      # titik belok berhenti 1 mm sebelum garis label, supaya garisnya nggak balik arah
         with K.lapis("NOTASI"), K.tag("tunjuk"): K.poli([(x, y)] + ([(e, y)] if (e - x) * s > .5 else []) + [(tx - s * 3.6, ym), (tx - s, ym)], G["bantu"], "#333", tutup=False); K.bulat(x, y, .45, None, isi="#000")
         with K.lapis("TEKS"), K.tag("tunjuk"):
             for i, q in enumerate(t): K.teks(q, tx, ym + (i - (len(t) - 1) / 2) * h * 1.45, h, "cl" if s > 0 else "cr")
@@ -697,11 +713,12 @@ def sambungan_cor(v, x0, z0, x1, z1):
     v.K.catat("sambungan cor", p=v.P([(x0, z0), (x1, z1)]))
 
 
-def dinding_potong(v, x0, z0, x1, z1, bahan="hebel", plester=25, bebas=(), w=None):
-    """dinding terpotong. bebas = sisi yang ujungnya diplester juga: atas, bawah. Sisanya nempel ke beton"""
-    w = w or tebal_potong(v)
+def dinding_potong(v, x0, z0, x1, z1, bahan="hebel", plester=25, bebas=(), w=None, polos=()):
+    """dinding terpotong. bebas = sisi yang ujungnya diplester juga: atas, bawah. Sisanya nempel ke beton. polos = muka yang tidak diplester (menempel rumah sebelah): kiri, kanan, atau (muka, z) kalau cuma sampai tinggi z"""
+    w = w or tebal_potong(v); q = {k if isinstance(k, str) else k[0]: z1 if isinstance(k, str) else min(z1, max(z0, k[1])) for k in polos}
+    sisi = lambda m, luar, dalam: [(luar, z0), (luar, z1)] if q.get(m, z0) <= z0 else [(dalam, z0), (dalam, z1)] if q[m] >= z1 else [(dalam, z0), (dalam, q[m]), (luar, q[m]), (luar, z1)]
     with v.K.lapis("GARIS POTONG"), v.K.tag("dinding"):
-        v.kotak(x0, z0, x1, z1, w, isi="#fff"); i = kotak4(x0 + plester, z0 + (plester if "bawah" in bebas else 0), x1 - plester, z1 - (plester if "atas" in bebas else 0)); arsir_bahan(v, [i], bahan); v.poli(i, G["bantu"])
+        ki = sisi("kiri", x0, x0 + plester); v.poli(ki[:1] + sisi("kanan", x1, x1 - plester) + ki[:0:-1], w, isi="#fff"); i = kotak4(x0 + plester, z0 + (plester if "bawah" in bebas else 0), x1 - plester, z1 - (plester if "atas" in bebas else 0)); arsir_bahan(v, [i], bahan); v.poli(i, G["bantu"])
     v.K.catat("dinding potong", x=(v.X(x0), v.X(x1)), z=(z0, z1), kotak=(*v.T(x0, z1), *v.T(x1, z0)), bebas=list(bebas), klip=v.K._klip)
 
 
@@ -720,20 +737,20 @@ def kedap_air(v, p, tutup=False):
     with v.K.lapis("GARIS POTONG"), v.K.tag("kedap air"): v.poli(p, G["kusen"] if v.skala > 12 else .5, c=W["kedap_air"], tutup=tutup)
 
 
-def plafon(v, x0, x1, z, atas, t=9, jarak=600, mulai=150):
+def plafon(v, x0, x1, z, atas, t=9, jarak=600, mulai=150, lapis=1, h=40):
     """langit-langit terpotong. Skala 1:20 ke atas: papannya satu garis, isi dalamnya cuma abu pucat tanpa garis. Skala besar: rangka digambar lengkap.
-    atas = ketinggian gantungannya, angka atau fungsi x"""
-    K = v.K; at = atas if callable(atas) else (lambda x: atas); kecil = v.skala >= 20
+    atas = ketinggian gantungannya, angka atau fungsi x. lapis=1: hollow utama dan pembagi sama tinggi (paling hemat rongga, pipa lebih gampang lewat), lapis=2: utama di atas pembagi"""
+    K = v.K; at = atas if callable(atas) else (lambda x: atas); kecil = v.skala >= 20; zr = z + t + h * lapis
     with K.lapis("HATCH" if kecil else "SANITAIR"), K.tag("isi plafon"):
-        A = dict(isi="#e3e3e3") if kecil else dict(w=G["sedang"], isi="#fff"); v.kotak(x0, z + t + 38, x1, z + t + 76, **A); x = x0 + mulai
+        A = dict(isi="#e3e3e3") if kecil else dict(w=G["sedang"], isi="#fff"); v.kotak(x0, zr - h, x1, zr, **A); x = x0 + mulai
         while x < x1 - 30:
-            if kecil: v.kotak(x - 20, z + t, x + 20, z + t + 38, **A)
-            else: hollow(v, x, z + t + 19, 38)
+            if kecil: v.kotak(x - h / 2, z + t, x + h / 2, z + t + h, isi="#cfcfcf")
+            else: hollow(v, x, z + t + h / 2, h)
             x += jarak
         x = x0 + mulai + jarak / 2
         while x < x1 - 30:
-            if kecil: v.kotak(x - 6, z + t + 76, x + 6, at(x), isi="#e3e3e3")
-            else: v.garis(x, z + t + 76, x, at(x), G["lihat"]); v.kotak(x - 14, at(x) - 6, x + 14, at(x), None, isi="#000")
+            if kecil: v.kotak(x - 6, zr, x + 6, at(x), isi="#e3e3e3")
+            else: v.garis(x, zr, x, at(x), G["lihat"]); v.kotak(x - 14, at(x) - 6, x + 14, at(x), None, isi="#000")
             x += jarak
     with K.lapis("GARIS POTONG"), K.tag("papan plafon"): v.kotak(x0, z, x1, z + t, G["lihat"] if kecil else G["kusen"], isi="#fff")
     K.catat("plafon", z=z, rangka=True)
@@ -1042,16 +1059,17 @@ def tabel(K, x, y, kolom, baris, h=None, judul_=None, warna_kepala="#ececec", ti
     return y
 
 
-def catatan(K, x, y, judul_, isi, w=80, h=None):
+def catatan(K, x, y, judul_, isi, w=80, h=None, mulai=1):
+    """catatan bernomor. mulai = nomor pertamanya, buat catatan yang disambung di kolom lain (judul_ kosong = langsung isinya)"""
     h = h or H["ukuran"]
     with K.lapis("TEKS"), K.tag("catatan"):
-        K.teks(judul_, x, y, H["sub"], "tl", b=True); y += H["sub"] + 2.2
+        if judul_: K.teks(judul_, x, y, H["sub"], "tl", b=True); y += H["sub"] + 2.2
         for i, t in enumerate(isi):
             b = ""; o = []
             for k in t.split():
                 if b and lebar(b + " " + k, h) > w - 5: o.append(b); b = k
                 else: b = (b + " " + k).strip()
-            K.teks("%d." % (i + 1), x, y, h, "tl")
+            K.teks("%d." % (i + mulai), x, y, h, "tl")
             for q in o + [b]: K.teks(q, x + 4, y, h, "tl"); y += h * 1.55
             y += .8
     return y

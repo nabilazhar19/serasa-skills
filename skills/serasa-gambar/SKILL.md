@@ -19,7 +19,7 @@ python3 scripts/periksa.py ceklis denah atap potongan     # tanpa nama kelompok 
 
 4. [logika-konstruksi.md](../serasa-os/references/logika-konstruksi.md) di serasa-os. Kalau modelnya belum lulus logika konstruksi, modelnya dulu yang dibereskan, bukan gambarnya yang dipoles: SKP disalin, temuannya dibetulkan sampai pemeriksanya bersih, lalu yang berubah dilaporkan singkat. Yang mengubah desain ditanyakan dulu.
 
-Kerjanya pakai effort paling tinggi, di thread gambar maupun thread pemeriksa. Itu permintaan Nabil.
+Struktur, MEP, cek bentrok, rancangan detail, dan penilaian lembar pakai effort paling tinggi. Yang sudah jadi skrip (mengeluarkan lembar, LayOut, PDF, cek angka, centang, halaman progres) pakai medium. Paling banyak empat jalur jalan bareng. Pembagian ini keputusan Nabil 31 Des 2026, mutunya tidak boleh turun.
 
 ## Buat gambar
 
@@ -27,7 +27,7 @@ Kerjanya pakai effort paling tinggi, di thread gambar maupun thread pemeriksa. I
 |---|---|
 | 1. Data | Angka diambil dari `_serasa/viewport/elemen.json`, `struktur.json`, RAB, dan gambar pabrik. Yang tidak ada ditanyakan ke pengguna |
 | 2. Skrip proyek | Satu skrip di `<proyek>/_serasa_tools/work/gambar/`, bentuknya ikut [contoh/rumah_contoh.py](contoh/rumah_contoh.py): data di atas, satu fungsi per lembar di bawah |
-| 3. Gambar | Semua benda lewat `scripts/simbol.py`. Yang belum ada ditambah ke situ, bukan digambar di skrip proyek. Daftar gambar dan notasi dipanggil dari `scripts/umum.py` |
+| 3. Gambar | Semua benda lewat `scripts/simbol.py` dan modul `simbol_<jenis>.py`, daftarnya di `cara-gambar.md` bagian "Fungsinya di mana". Yang belum ada ditambah ke situ, bukan digambar di skrip proyek. Daftar gambar dan notasi dipanggil dari `scripts/umum.py` |
 | 4. Lihat | `L.simpan("folder/AR-0201")` mengeluarkan SVG dan PNG. Buka PNG-nya, utuh lalu per bagian |
 | 5. Periksa | `periksa([L, ...])` sampai daftarnya kosong |
 | 6. Nilai | Sesi atau agen lain yang cuma dikasih PNG atau PDF, `periksa.py pertanyaan`, dan checklist. Hasilnya ke `nilai.json` |
@@ -53,14 +53,18 @@ SGKLembar.buat('<lembar.json>', '<proyek>/04 Gambar Kerja/LayOut/<nama>.layout')
 
 ## Dikerjakan bareng, dilihat di satu halaman
 
+Urutan kerja satu set, susunan folder, pembagian jalur, titipan ke penggambar baru, dan cara memperbarui halaman progres ada di `references/cara-kerja.md`. Alatnya `scripts/jalan.py` (gambar dan cek gerbang), `scripts/silang.py` (angka dan kode yang beda antar lembar, dijalankan sebelum dinilai), dan `scripts/progres.py` (halaman progres). Penilaian lembar dicatat lewat `scripts/nilai.py`, dan penilainya bukan yang menggambar. Paling banyak 3 sampai 4 jalur jalan bareng: medium buat kerjaan yang sudah jadi skrip, MAX buat struktur, MEP, bentrok, dan penilaian.
+
 - Data bangunan (as, level, dinding, bukaan, tangga, atap) dikunci di satu berkas. Sesudah itu arsitektur, struktur, dan MEP digambar paralel, semuanya membaca berkas yang sama. Aturannya di `cara-gambar.md`, bagian "Dikerjakan bareng".
 - Yang ditunjukkan ke Nabil gambar kerjanya, bukan daftar temuan model 3D. Sediakan satu halaman progres berisi status dan gambar tiap lembar, dan perbarui tiap ada lembar yang keluar. Lembar yang belum lulus boleh tampil di situ asal statusnya ditulis.
+- Di halaman itu tiap lembar punya tombol setuju dan tombol revisi per titik gambar, jadi keputusan Nabil nempel ke lembar dan letaknya, tidak hilang di chat. Persetujuan dicatat bareng sidik gambarnya: gambarnya berubah, setujunya gugur. Komentar di halaman dibaca tiap mau memperbarui.
+- Tiap lembar dilihat dulu sama yang ngatur jalur sebelum tampil di halaman.
 - Yang menilai tidak pernah yang menggambar.
 
 ## Tiga pintu
 
 1. **Mesin:** aturan di `scripts/periksa.py`, tiap aturan lahir dari kesalahan yang pernah kejadian. Aturan baru wajib punya kasus di `tests/test_periksa.py`.
-2. **Mata:** dua nilai per lembar, gampang dipahami dan cocok teknis, masing-masing minimal 8 dari 10. Gambar berubah, nilainya hangus. Set buat lapangan tidak boleh dinilai penggambarnya sendiri.
+2. **Mata:** dua nilai per lembar, gampang dipahami dan cocok teknis, masing-masing minimal 8 dari 10. Gambar berubah, nilainya hangus. Set buat lapangan tidak boleh dinilai penggambarnya sendiri. Satu penilaian penuh per lembar, cek ulang cuma buat catatan wajibnya, dan cek penutup cuma buat struktur, pondasi, pipa, listrik, dan lembar yang berubah terakhir: `references/cara-kerja.md`, bagian Berapa kali dicek.
 3. **Centang:** semua butir di `sgk/checklist.json` dijawab dengan nomor lembar, `tidak ada: <alasan>`, atau `nanti: <alasan>`. Set penuh tidak boleh punya `nanti`.
 
 Koreksi baru dari Nabil masuk ke empat tempat sekaligus: aturannya di `cara-gambar.md`, butirnya di `checklist.json`, bentuknya di `simbol.py`, dan kalau bisa diukur, penangkapnya di `periksa.py` berikut kasus ujinya. Lalu cek semua lembar dan modelnya, bukan cuma lembar yang dikomentari.
@@ -70,6 +74,10 @@ Koreksi baru dari Nabil masuk ke empat tempat sekaligus: aturannya di `cara-gamb
 - `buat` membaca SKP dari file yang tersimpan, jadi modelnya tidak perlu dibuka. Model dibuka oleh pengguna, jangan lewat skrip: SketchUp pernah tertutup waktu file dibuka lewat `eval_ruby` saat belum ada model yang terbuka.
 - Editan tangan ditaruh di layer `MANUAL` atau layer buatan sendiri. Waktu lembar dibuat ulang, yang diganti cuma isi layer standar yang terdaftar di `sgk/standar.json` bagian `lapis`.
 - Yang digambar ulang cuma lembar yang ada di `lembar.json`. File yang berubah sejak terakhir dibuat skrip disalin dulu ke `_arsip`.
+- Cara tambal itu cuma buat file kecil, di bawah 6 MB atau sekitar 35 lembar. Set yang lebih besar dibuat dari nol ke nama file baru: 138 lembar sekitar 10 menit lewat antrean. Dibuka lagi lewat skrip, memorinya habis dan SketchUp beku.
+- Lebih dari 4 lembar otomatis masuk antrean, satu lembar tiap giliran. Lihat `SGKLembar.kabar` sampai `'selesai' => true`, dan jangan panggil `buat` lagi selama antreannya jalan. Acuan waktunya: 71 lembar 147 detik termasuk PDF.
+- SketchUp yang tidak menjawab belum tentu macet. Lihat dulu prosesnya masih makan CPU atau tidak dan berkas hasilnya sudah muncul atau belum, baru minta pengguna menutupnya. Yang menutup selalu pengguna.
+- PDF buat dilihat dulu tidak butuh SketchUp (macOS): `swiftc scripts/svg2pdf.swift -o svg2pdf`, lalu `CAP=PREVIEW ./svg2pdf keluar.pdf cek/AR-0201.svg cek/AR-0202.svg`. Yang resmi tetap keluar dari LayOut.
 - Sesudah `buat`, ekspor PDF dan lihat lagi. Keluaran `buat` menyebut `silang` dan `tumpuk` per lembar. Rantai ukuran `dim 150` di denah boleh diabaikan, sisanya harus kosong.
 
 ## AutoCAD

@@ -66,8 +66,11 @@ module SGK
     e.style = s; e
   end
 
-  def garis(x0, y0, x1, y1, w = TB[:tipis], o = {}); taruh gaya(Layout::Path.new(pt(x0, y0), pt(x1, y1)), w, o); end
+  # LayOut nolak ruas yang panjangnya nol, jadi titik kembar yang berurutan dibuang dulu
+  def sama?(a, b); (a[0] - b[0]).abs < 0.005 && (a[1] - b[1]).abs < 0.005; end
+  def garis(x0, y0, x1, y1, w = TB[:tipis], o = {}); return if sama?([x0, y0], [x1, y1]); taruh gaya(Layout::Path.new(pt(x0, y0), pt(x1, y1)), w, o); end
   def poli(ps, w = TB[:sedang], o = {})
+    ps = ps.each_with_object([]) { |p, h| h << p if h.empty? || !sama?(p, h[-1]) }; ps.pop if ps.size > 2 && o.fetch(:tutup, true) && sama?(ps[0], ps[-1]); return if ps.size < 2 || (ps.size == 2 && !w); o = o.merge(tutup: false) if ps.size == 2
     e = Layout::Path.new(pt(*ps[0]), pt(*ps[1])); ps[2..].each { |p| e.append_point(pt(*p)) }
     e.close if o.fetch(:tutup, true); taruh gaya(e, w, o)
   end

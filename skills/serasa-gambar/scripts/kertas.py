@@ -226,6 +226,12 @@ def tanpa_lubang(loops):
     return out
 
 
+def gelap(c):
+    """garis tipis warna gelap tetap nyoret tulisan, garis tipis pucat tidak"""
+    c = c or "#000"; c = "#" + "".join(x * 2 for x in c[1:]) if len(c) == 4 else c
+    return c[0] == "#" and sum(int(c[i:i + 2], 16) for i in (1, 3, 5)) / 3 < 0x78
+
+
 def kena_kotak(p, q, b):
     """garis p-q lewat dalam kotak b"""
     t0, t1 = 0.0, 1.0
@@ -256,8 +262,20 @@ def _titik_dalam(l):
 
 
 # ------------------------------------------------------------------ kertas
+def ke_png(nama, w=420, h=297, px=4200):
+    """nama.svg yang kanvasnya bujur sangkar jadi nama.png seukuran kertas w x h mm. Di Mac pakai qlmanage, di tempat lain Chromium lewat Playwright"""
+    q = px / max(w, h); W_, H_ = str(int(w * q)), str(int(h * q))
+    if shutil.which("qlmanage"):
+        d = os.path.dirname(os.path.abspath(nama)); subprocess.run(["qlmanage", "-t", "-s", str(px), "-o", d, nama + ".svg"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
+        t = nama + ".svg.png"; subprocess.run(["sips", "-c", H_, W_, t, "--out", nama + ".png"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True); os.remove(t)
+    elif shutil.which("node"):
+        js = "const{chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:%d,height:%d}});await p.setContent('<style>*{margin:0}svg{width:%dpx;height:%dpx}</style>'+require('fs').readFileSync(process.argv[1],'utf8'));await p.screenshot({path:process.argv[2],clip:{x:%d,y:%d,width:%s,height:%s}});await b.close()})()" % (px, px, px, px, (px - w * q) / 2, (px - h * q) / 2, W_, H_)
+        subprocess.run(["node", "-e", js, nama + ".svg", nama + ".png"], check=True)
+    return nama + ".png"
+
+
 class Kertas:
-    def __init__(s, w=420.0, h=297.0): s.w, s.h, s.B, s.lp, s._tag, s._klip, s._svg, s._pucat = w, h, [], "GARIS POTONG", None, None, False, None; s.info = []; s.asx, s.asy = [], []
+    def __init__(s, w=420.0, h=297.0): s.w, s.h, s.B, s.lp, s._tag, s._klip, s._svg, s._pucat = w, h, [], "GARIS POTONG", None, None, False, None; s.info = []; s.asx, s.asy = [], []; s._tumpuk = (None,)
 
     @contextmanager
     def lapis(s, n):
@@ -327,6 +345,7 @@ class Kertas:
             for l in loops: s.poli(l, w, c)
 
     def bulat(s, x, y, r, w=None, c="#000", isi=None, pola=None):
+        if r <= 0: raise ValueError("lingkaran di (%.1f, %.1f) jari-jarinya %.2f: LayOut berhenti di sini" % (x, y, r))
         k = s._klip
         if k and not (x - r >= k[0] and y - r >= k[1] and x + r <= k[2] and y + r <= k[3]):
             s.poli([(x + r * math.cos(i * math.pi / 24), y + r * math.sin(i * math.pi / 24)) for i in range(48)], w, c, isi); return
@@ -362,8 +381,29 @@ class Kertas:
         if len(n) > 1:
             with s.lapis("DIMENSI"): s._(j="ukur", arah=arah, pos=float(pos), ps=n, skala=skala, ext=None if ext is None else float(ext), h=h or H["ukuran"])
 
-    def _angka(s, o):
-        """letak angka tiap ruas ukuran. Ruas sempit: angkanya naik satu baris. Kena garis as: angkanya geser. khusus = bukan letak bawaan"""
+    def _coret(s, o, t, x, y, h, rot):
+        """angka ukuran yang dilewati garis tipis benda di bawahnya dikasih kotak putih. Kalau yang lewat garis tebal (potongan), angkanya dibiarkan dan ditolak gerbang: harus digeser"""
+        k = (len(s.B), id(s.B[-1]))
+        if s._tumpuk[0] != k:
+            U = s.urut(); ext = lambda b: [((u, b["pos"]), (u, b["ext"])) if b["arah"] == "h" else ((b["pos"], u), (b["ext"], u)) for u in b["ps"]] if b["ext"] is not None else []
+            R = [(n, b, batas(ext(b)) if b["j"] == "ukur" else batas([b["p"]]) if b["j"] == "poli" else (b["x"] - b["r"], b["y"] - b["r"], b["x"] + b["r"], b["y"] + b["r"]) if b["j"] == "bulat" else (min(min(g[0], g[2]) for g in b["g"]), min(min(g[1], g[3]) for g in b["g"]), max(max(g[0], g[2]) for g in b["g"]), max(max(g[1], g[3]) for g in b["g"])))
+                                for n, b in enumerate(U) if b["lp"] != "KOP" and b["j"] in ("poli", "banyak", "bulat", "ukur") and (b["j"] != "banyak" or b["g"]) and (b["j"] != "ukur" or ext(b))]
+            s._tumpuk = (k, R[::-1], {id(b): n for n, b in enumerate(U)})
+        u, v = (lebar(t, h) / 2 - .25, h / 2 - .25)[::-1 if rot else 1]; q = (x - u, y - v, x + u, y + v); i = s._tumpuk[2][id(o)]; kena = False
+        for n, b, d in s._tumpuk[1]:                         # dari yang paling atas di bawah angkanya
+            if n > i or d[2] < q[0] or d[0] > q[2] or d[3] < q[1] or d[1] > q[3]: continue
+            w = b.get("w") or 0
+            if b["j"] == "ukur": kena = kena or n < i and any(kena_kotak(*(((e, b["pos"]), (e, b["ext"])) if b["arah"] == "h" else ((b["pos"], e), (b["ext"], e))), q) for e in b["ps"]); continue      # garis bantu rantai lain
+            if b["j"] != "bulat" and (w >= .25 or w >= .13 and gelap(b.get("c"))):
+                p = b.get("p"); G_ = [((e[0], e[1]), (e[2], e[3])) for e in b["g"]] if b["j"] == "banyak" else zip(p, p[1:] + p[:1]) if b["tutup"] else zip(p, p[1:])
+                if any(kena_kotak(e, f, q) for e, f in G_):
+                    if w >= .35: return False
+                    kena = True
+            if b.get("isi") and (b["j"] == "bulat" and math.hypot(max(abs(q[0] - b["x"]), abs(q[2] - b["x"])), max(abs(q[1] - b["y"]), abs(q[3] - b["y"]))) < b["r"] or b["j"] == "poli" and dalam([b["p"]], q[0], q[1]) and dalam([b["p"]], q[2], q[3])): break      # yang di bawah isian ini sudah tertutup
+        return kena
+
+    def _angka(s, o, coret=False):
+        """letak angka tiap ruas ukuran. Ruas sempit: angkanya naik satu baris. Kena garis as: angkanya geser. khusus = bukan letak bawaan, atau berkotak putih (coret=True: dicek lawan garis benda di bawahnya)"""
         q, h, r = o["pos"], o["h"], []; hz = o["arah"] == "h"; A = s.asx if hz else s.asy
         for a, b in zip(o["ps"], o["ps"][1:]):
             t = "%d" % round((b - a) * o["skala"]); w = lebar(t, h) / 2; m = (a + b) / 2; n = q - ANGKA[h] - h / 2; k = False
@@ -376,7 +416,8 @@ class Kertas:
             for i, j in zip(r, r[1:]):
                 g = i[5] + j[5] + .7 - (j[1] - i[1])
                 if i[4] and j[4] and abs(i[2] - j[2]) < .1 and g > 0: i[1] -= g / 2; j[1] += g / 2
-        return [(t, m, n, h, 0, k) if hz else (t, n, m, h, 90, k) for t, m, n, h, k, _ in r]
+        r = [(t, m, n, h, 0, k) if hz else (t, n, m, h, 90, k) for t, m, n, h, k, _ in r]
+        return [(*a[:5], a[5] or s._coret(o, *a[:5])) for a in r] if coret else r
 
     # ---- keluar
     def urut(s): return sorted(s.B, key=lambda o: LAPIS.index(o["lp"]))
@@ -411,20 +452,13 @@ class Kertas:
                     if o["ext"] is not None and abs(o["ext"] - q) > .3: r = 1 if o["ext"] > q else -1; E.append('<path d="%s" stroke="#777" stroke-width="%s" fill="none"/>' % (jalan([T(u, q - r * 1.2), T(u, o["ext"])], 0), gb))
                     a, b = (u, q) if o["arah"] == "h" else (q, u); r = -1 if o["arah"] == "h" else 1; E.append('<path d="M%s %sl1.8 %s" stroke="#000" stroke-width="%s"/>' % (f(a - .9), f(b - .9 * r), 1.8 * r, G["lihat"]))
                 E.append('<path d="%s" stroke="#000" stroke-width="%s"/>' % (jalan([T(P[0] - 1.4, q), T(P[-1] + 1.4, q)], 0), gb))
-                for t, x, y, hh, rot, khusus in s._angka(o): tulis(t, x, y, hh, "cc", False, "#000", rot, khusus)
+                for t, x, y, hh, rot, khusus in s._angka(o, True): tulis(t, x, y, hh, "cc", False, "#000", rot, khusus)
         k = kotak or (0, 0, s.w, s.h); m = max(k[2] - k[0], k[3] - k[1]); x0, y0 = (k[0] + k[2] - m) / 2, (k[1] + k[3] - m) / 2      # kanvas bujur sangkar, gambarnya di tengah
         return '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s" font-family="\'Arial Narrow\',\'Liberation Sans Narrow\',\'Helvetica Neue\',Arial,sans-serif"><rect x="%s" y="%s" width="%s" height="%s" fill="#fff"/>%s</svg>' % (f(m * 4), f(m * 4), f(x0), f(y0), f(m), f(m), f(x0), f(y0), f(m), f(m), "".join(E))
 
     def simpan(s, nama, px=4200, atas=(), kotak=None):
-        """nama.svg dan nama.png. kotak (x0, y0, x1, y1) mm kertas buat ngintip sebagian. Di Mac pakai qlmanage, di tempat lain Chromium lewat Playwright"""
-        open(nama + ".svg", "w", encoding="utf-8").write(s.svg(atas, kotak)); k = kotak or (0, 0, s.w, s.h); w, h = k[2] - k[0], k[3] - k[1]; q = px / max(w, h); W_, H_ = str(int(w * q)), str(int(h * q))
-        if shutil.which("qlmanage"):
-            d = os.path.dirname(os.path.abspath(nama)); subprocess.run(["qlmanage", "-t", "-s", str(px), "-o", d, nama + ".svg"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-            t = nama + ".svg.png"; subprocess.run(["sips", "-c", H_, W_, t, "--out", nama + ".png"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True); os.remove(t)
-        elif shutil.which("node"):
-            js = "const{chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:%d,height:%d}});await p.setContent('<style>*{margin:0}svg{width:%dpx;height:%dpx}</style>'+require('fs').readFileSync(process.argv[1],'utf8'));await p.screenshot({path:process.argv[2],clip:{x:%d,y:%d,width:%s,height:%s}});await b.close()})()" % (px, px, px, px, (px - w * q) / 2, (px - h * q) / 2, W_, H_)
-            subprocess.run(["node", "-e", js, nama + ".svg", nama + ".png"], check=True)
-        return nama + ".png"
+        """nama.svg dan nama.png. kotak (x0, y0, x1, y1) mm kertas buat ngintip sebagian"""
+        open(nama + ".svg", "w", encoding="utf-8").write(s.svg(atas, kotak)); k = kotak or (0, 0, s.w, s.h); return ke_png(nama, k[2] - k[0], k[3] - k[1], px)
 
     def layout(s):
         """daftar isi buat SGKLembar: [fungsi, lapis, isian, pilihan]"""
@@ -446,7 +480,7 @@ class Kertas:
             elif j == "teks": O.append(["teks", lp, [o["s"] if not o["s"].startswith(":") else " " + o["s"], R3(o["x"]), R3(o["y"]), o["h"]], {"j": ":" + o["a"], "asli": True, **({"b": True} if o["b"] else {}), **({"c": rgb(o["c"])} if o["c"] != "#000" else {}), **({"rot": o["rot"]} if o["rot"] else {}), **({"latar": True} if o["latar"] else {})}])
             elif j == "foto": O.append(["gambar", lp, [o["path"], *map(R3, o["k"]), False], {}])
             elif j == "ukur":
-                A = s._angka(o); O.append(["dim", lp, [":" + o["arah"], R3(o["pos"]), o["ps"], o["skala"]], {"ext": R3(o["ext"] - o["pos"]) if o["ext"] is not None else None, "h": o["h"], **({"kosong": [i for i, q in enumerate(A) if q[5]]} if any(q[5] for q in A) else {})}])
+                A = s._angka(o, True); O.append(["dim", lp, [":" + o["arah"], R3(o["pos"]), o["ps"], o["skala"]], {"ext": R3(o["ext"] - o["pos"]) if o["ext"] is not None else None, "h": o["h"], **({"kosong": [i for i, q in enumerate(A) if q[5]]} if any(q[5] for q in A) else {})}])
                 O += [["teks", lp, [t, R3(x), R3(y), h], {"j": ":cc", "asli": True, "latar": True, **({"rot": rot} if rot else {})}] for t, x, y, h, rot, k in A if k]
         return O
 

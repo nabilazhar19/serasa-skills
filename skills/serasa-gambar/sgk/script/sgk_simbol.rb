@@ -100,6 +100,7 @@ module SGK
 
   # ---------------------------------------------------------------- kop A3 landscape, strip kanan
   # f: proyek, pemilik, konsultan, alamat, arsitek, struktur, kontraktor, logo dan logo_kontraktor (path PNG), alamat_kontraktor, judul, skala, nomor, rev, untuk, kode, tgl
+  # susun_judul: [[baris, ...], tinggi] dari lembar.susun_kop. Kalau ada, judul tidak dibungkus lagi di sini, jadi sama dengan pratinjaunya
   def kop(f)
     l, a, r, b = BINGKAI; x = KX; y = ->(mm) { b - mm }; tb = TB[:lihat]; hl = TB[:hatch]
     lapis('KOP') do
@@ -117,9 +118,9 @@ module SGK
         xa, xb = x + 17.5, x + 30.5; [xa, xb].each { |q| garis(q, y[13.3], q, b, hl) }; [['DIKELUARKAN UNTUK', (x + xa) / 2], ['KODE GAMBAR', (xa + xb) / 2], ['NO. GAMBAR', (xb + r) / 2]].each { |s, q| teks(s, q, y[11.7], 1.3, j: :cc) }
         garis(x, y[3.3], xa, y[3.3], hl); garis(xb, y[3.3], r, y[3.3], hl); teks("TGL  #{f[:tgl]}", x + 1, y[1.6], 1.4)
       end
-      c = (x + r) / 2; m = ->(s, yy, h, o = {}) { next if s.to_s.empty?; br = s.include?("\n") ? s.split("\n") : bungkus(s, (54 / h).floor); br.each_with_index { |q, i| teks(q, c, yy + (i - (br.size - 1) / 2.0) * h * 1.6, h, { j: :cc }.merge(o)) } }
+      c = (x + r) / 2; m = ->(s, yy, h, o = {}) { next if s.to_s.empty?; maks = o.delete(:maks); br = nil; loop { br = s.include?("\n") ? s.split("\n") : bungkus(s, (54 / h).floor); break if !maks || br.size * h * 1.6 <= maks || h <= 1.85; h -= 0.1 }; br.each_with_index { |q, i| teks(q, c, yy + (i - (br.size - 1) / 2.0) * h * 1.6, h, { j: :cc }.merge(o)) } }
       m[f[:proyek], y[158.2], 2.9]; m[f[:pemilik], y[143.2], 2.6]; m[f[:konsultan], y[117.5], 2.5]; m[f[:alamat], y[108], 1.7]
-      m[f[:arsitek], y[89.2], 2.3]; m[f[:struktur], y[77.2], 2.3]; m[f[:kontraktor], y[57], 2.3]; m[f[:alamat_kontraktor], y[52], 1.7]; m[f[:judul], y[33.6], 3.0]; teks(f[:skala].to_s, x + 14, y[19.5], 2.4, j: :cc)
+      m[f[:arsitek], y[89.2], 2.3]; m[f[:struktur], y[77.2], 2.3]; m[f[:kontraktor], y[57], 2.3]; m[f[:alamat_kontraktor], y[52], 1.7]; jb, jh = f[:susun_judul]; jb ? jb.each_with_index { |q, i| teks(q, c, y[33.2] + (i - (jb.size - 1) / 2.0) * jh * 1.6, jh, j: :cc) } : m[f[:judul], y[33.2], 3.0, { maks: 11 }]; teks(f[:skala].to_s, x + 14, y[19.5], 2.4, j: :cc)
       teks(f[:nomor].to_s, (x + 30.5 + r) / 2, y[6.8], 2.1, j: :cc); teks("REV. : #{f[:rev] || '-'}", x + 31.2, y[1.6], 1.5); teks(f[:untuk].to_s, x + 8.75, y[6.7], 1.6, j: :cc); teks(f[:kode].to_s, x + 24, y[6], 2.0, j: :cc)
       [[f[:logo], 126.0], [f[:logo_kontraktor], 63.5]].each do |g, q| # lebar tetap 29 mm, tingginya ikut perbandingan gambarnya
         next if g.to_s.empty?

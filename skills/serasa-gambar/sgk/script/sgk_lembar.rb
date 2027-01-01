@@ -1,7 +1,7 @@
 # SGK lembar: menggambar lembar dari daftar isi (JSON buatan susun.py) ke LayOut, lalu menyimpan .layout dan PDF.
 # Pakai di Ruby Console SketchUp: load '<folder>/script/sgk_lembar.rb'
 #   SGKLembar.scene('<lembar.json>')                    proyek baru: bikin scene GK- yang belum ada di model yang sedang dibuka, lalu simpan modelnya
-#   SGKLembar.buat('<lembar.json>', '<hasil.layout>')   bikin atau perbarui lembar. SKP dibaca dari file tersimpan, tidak perlu dibuka dan tidak diubah
+#   SGKLembar.buat('<lembar.json>', '<hasil.layout>')   bikin atau perbarui lembar. Lebih dari 4 lembar masuk antrean, lihat SGKLembar.kabar sampai 'selesai' => true. SKP dibaca dari file tersimpan, tidak perlu dibuka dan tidak diubah
 # Kalau file hasil sudah ada, yang digambar ulang cuma lembar yang ada di JSON, dan cuma isi layer standar (LAYERS di sgk.rb). Benda di layer lain
 # (pakai layer MANUAL untuk editan tangan) dibiarkan. File yang sudah diedit tangan disalin dulu ke _arsip.
 require 'json'
@@ -70,8 +70,8 @@ module SGK
   def catatan_kop(cat, y = 13.0)
     lapis('TEKS') { cat.each_with_index { |c, i| bungkus_mm("#{i + 1}. #{c}", 39, 1.45).each_with_index { |s, j| teks(s, j.zero? ? 371 : 373, y, 1.45); y += 3.4 } } }; y
   end
-  def draf # stempel di kolom catatan kop, jadi tidak pernah nutupin gambar
-    lapis('KOP') { grup { m = [198, 40, 40]; x0, y0, x1, y1 = KX + 4, 32.0, BINGKAI[2] - 4, 52.0; kotak(x0, y0, x1, y1, TB[:tebal], c: m); c = (x0 + x1) / 2
+  def draf # stempel di kolom perbaikan kop, jadi tidak pernah nutupin gambar atau catatan kopnya (DITUNDA dan sejenisnya)
+    lapis('KOP') { grup { m = [198, 40, 40]; x0, y0, x1, y1 = KX + 4, 93.0, BINGKAI[2] - 4, 113.0; kotak(x0, y0, x1, y1, TB[:tebal], c: m, isi: 255); c = (x0 + x1) / 2
       teks('DRAF', c, y0 + 7.4, 5.2, j: :cc, b: true, c: m); teks('BELUM LULUS PERIKSA', c, y0 + 15.2, 2.3, j: :cc, b: true, c: m) } }
   end
   def pakai(hal, nama); @pg = hal; @pg.name = nama; @ly = 'NOTASI'; @kump = nil; mulai_cek; @pg; end
@@ -109,8 +109,36 @@ module SGKLembar
   def kosongkan(hal) # buang isi layer standar di satu halaman. Grup yang salah satu isinya di layer lain dibiarkan
     hal.nonshared_entities.to_a.each { |e| SGK.doc.remove_entity(e) if (layer_benda(e) - SGK::LAYERS).empty? }
   end
+  # Lembar yang banyak dikerjain satu per putaran lewat UI.start_timer, jadi SketchUp tetap bisa dipakai dan memorinya dilepas tiap lembar.
+  # Waktu masih sekali panggil, 27 lembar pernah nahan SketchUp berjam-jam dengan memori 64 GB. Lewat antrean, 71 lembar jadi 147 detik termasuk PDF dan memorinya tidak naik.
+  # Jalannya antrean dilihat lewat SGKLembar.kabar. Jangan panggil buat lagi sebelum 'selesai' => true
+  LANGSUNG = 4
   def buat(json, file)
-    d = JSON.parse(File.read(json, encoding: 'UTF-8')); t0 = Time.now; r = {}; ada = File.exist?(file)
+    raise "antrean sebelumnya belum kelar: #{kabar}" if @k && !@k[:selesai] && !@k[:galat]
+    siapin(json, file); n = @k[:d].size
+    return putar && { 'antri' => n, 'lihat' => 'SGKLembar.kabar' } if n > LANGSUNG
+    n.times { satu }; beres; kabar
+  rescue StandardError => e
+    @k[:galat] = e.message if @k; raise
+  end
+  def kabar
+    return 'belum ada' unless @k
+    { 'lembar' => "#{@k[:i]}/#{@k[:d].size}", 'selesai' => !!@k[:selesai], 'galat' => @k[:galat], 'pdf' => @k[:pdf], 'total_detik' => (Time.now - @k[:t0]).round(1) }.merge(@k[:selesai] || @k[:galat] ? @k[:r] : {})
+  end
+  def putar
+    UI.start_timer(0.05, false) do
+      begin @k[:i] < @k[:d].size ? (satu; putar) : beres
+      rescue StandardError => e then @k[:galat] = "#{e.message} #{e.backtrace.first(2).join(' | ')}" end
+    end
+    true
+  end
+
+  # Layout::Document.open menahan isi semua halaman di memori sampai panggilannya selesai. File 138 lembar (23 MB) pernah makan 71 GB, swap penuh, dan SketchUp dibekukan macOS.
+  # Jadi file besar tidak dibuka lagi lewat skrip: lembarnya dibuat dari nol ke nama file baru, lewat antrean, memorinya tidak naik
+  BESAR = 6_000_000
+  def siapin(json, file)
+    d = JSON.parse(File.read(json, encoding: 'UTF-8')); r = {}; ada = File.exist?(file)
+    raise "#{File.basename(file)} #{File.size(file) / 1_000_000} MB, terlalu besar buat dibuka lewat skrip. Buat semua lembarnya dari nol ke nama file baru, jangan tambal sebagian" if ada && File.size(file) > BESAR
     if ada
       if diedit?(json, file)
         ar = File.join(File.dirname(file), '_arsip'); FileUtils.mkdir_p(ar); s = File.join(ar, "#{File.basename(file, '.layout')} #{File.mtime(file).strftime('%Y%m%d-%H%M%S')}.layout"); FileUtils.cp(file, s); r['disimpan_dulu'] = s
@@ -118,15 +146,18 @@ module SGKLembar
       SGK.buka(file); SGK::LAYERS.each_with_index { |n, i| q = SGK.doc.layers.find { |l| l.name == n } || SGK.doc.layers.add(n, false); SGK.doc.layers.reorder(q, i) }; SGK.doc.layers.each { |l| l.locked = false if SGK::LAYERS.include?(l.name) && l.locked? }
     else SGK.baru end
     SGK.doc.layers.add(MANUAL, false) unless SGK.doc.layers.any? { |l| l.name == MANUAL }
-    d['lembar'].each_with_index do |l, i|
-      t = Time.now; nama = "#{l['no']} #{l['judul']}"; h = ada ? SGK.doc.pages.find { |q| q.name.start_with?("#{l['no']} ") } : nil
-      if h then kosongkan(h); SGK.pakai(h, nama) else SGK.halaman(nama, ada || i > 0) end
-      SGK.kop(ubah(l['kop'])); SGK.draf unless lulus?(l); isi(l['isi']); r[l['no']] = cek.merge(detik: (Time.now - t).round(1), draf: !lulus?(l))
-    end
-    urut = SGK.doc.pages.to_a.sort_by(&:name); urut.each_with_index { |q, i| SGK.doc.pages.reorder(q, i) } if SGK.doc.pages.to_a.map(&:name) != urut.map(&:name)
+    @k = { d: d['lembar'], json: json, file: file, ada: ada, i: 0, r: r, t0: Time.now }
+  end
+  def satu
+    l = @k[:d][@k[:i]]; t = Time.now; nama = "#{l['no']} #{l['judul']}"; h = @k[:ada] ? SGK.doc.pages.find { |q| q.name.start_with?("#{l['no']} ") } : nil
+    if h then kosongkan(h); SGK.pakai(h, nama) else SGK.halaman(nama, @k[:ada] || @k[:i] > 0) end
+    SGK.kop(ubah(l['kop'])); SGK.draf unless lulus?(l); isi(l['isi']); @k[:r][l['no']] = cek.merge(detik: (Time.now - t).round(1), draf: !lulus?(l)); @k[:i] += 1
+  end
+  def beres
+    json, file = @k.values_at(:json, :file); urut = SGK.doc.pages.to_a.sort_by { |q| [%w[GN AR ST EL ME PL].index(q.name[0, 2]) || 9, q.name] }; urut.each_with_index { |q, i| SGK.doc.pages.reorder(q, i) } if SGK.doc.pages.to_a.map(&:name) != urut.map(&:name)
     FileUtils.mkdir_p(File.dirname(file)); SGK.doc.save(file); pdf = file.sub(/\.layout\z/i, '.pdf'); SGK.doc.export(pdf)
     c = JSON.parse(File.read(catatan_hasil(json), encoding: 'UTF-8')) rescue {}; c[file] = File.mtime(file).to_i; File.write(catatan_hasil(json), JSON.generate(c))
-    r.merge('total_detik' => (Time.now - t0).round(1), 'pdf' => pdf)
+    @k[:pdf] = pdf; @k[:selesai] = true
   end
 
   # scene GK- untuk lembar yang belum punya scene. Mengubah model: menambah gaya SGK Hitam Putih, bidang potong, dan scene. Model harus disimpan setelahnya

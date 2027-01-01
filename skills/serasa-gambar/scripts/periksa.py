@@ -16,7 +16,8 @@ Lembar yang gagal di satu aturan tidak boleh dikirim. Tiga pintu, tiga-tiganya h
 import hashlib, itertools, json, math, os, re, sys
 from collections import Counter
 SINI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, SINI)
-from kertas import G, H, LAPIS, _titik_dalam, batas, dalam, kena_kotak, latar_teks, lebar
+from kertas import G, H, LAPIS, _titik_dalam, batas, dalam, gelap, kena_kotak, latar_teks, lebar
+_gelap = gelap
 
 
 def _baca(*f):
@@ -27,7 +28,9 @@ def _baca(*f):
 
 
 CEKLIS = _baca(SINI, "..", "sgk", "checklist.json")
+ISTILAH = [(re.compile(r"\b(?:%s)\b" % a), b) for a, b in _baca(SINI, "..", "sgk", "standar.json").get("istilah", ())]      # satu benda satu nama: kiri tidak dipakai, kanan gantinya
 RUANG = (14.0, 10.5, 366.0, 286.5)                         # daerah gambar, sama dengan lembar.py
+CATATAN_KOP = (371.0, 12.4, 412.5, 89.5)                   # kotak CATATAN di kop. Cuma buat Lembar.catatan_kop
 FD_SUDUT, FD_DEKAT = 250, 900                              # mm asli: dari sudut ruang, dari tengah sanitairnya
 BESI_MULAI = 25                                            # skala 1:25 dan lebih besar, besi di dalam beton wajib kelihatan
 UTUH = ("pipa", "bahan jadi", "naik", "talang", "bidang atap", "tangga", "miring", "kaca", "parapet", "dinding", "beton", "kusen")    # setipis apa pun garisnya, tidak boleh keputus label
@@ -58,7 +61,7 @@ def semua_teks(l):
     for i, o in enumerate(l.urut()):
         if o["lp"] == "KOP": continue
         if o["j"] == "teks": q = (o["s"], o["x"], o["y"], o["h"], o["a"], o["rot"], o["b"]); R.append((kotak_teks(*q), o["s"], i, tag(o), kotak_teks(*q, latar=True) if o["latar"] else None))
-        elif o["j"] == "ukur": R += [(kotak_teks(t, x, y, h, "cc", rot), t, i, "ukur", kotak_teks(t, x, y, h, "cc", rot, latar=k)) for t, x, y, h, rot, k in l._angka(o)]
+        elif o["j"] == "ukur": R += [(kotak_teks(t, x, y, h, "cc", rot), t, i, "ukur", kotak_teks(t, x, y, h, "cc", rot, latar=True) if k else None) for t, x, y, h, rot, k in l._angka(o, True)]
     return R
 
 
@@ -95,7 +98,7 @@ terang = lambda c: sum(int((c if len(c) > 4 else "#" + "".join(q * 2 for q in c[
 # ------------------------------------------------------------------ aturan. Tiap fungsi: (lembar) -> daftar pesan
 def skala(l):
     s = re.findall(r"1:(\d+)", l.skala); J = info(l, "judul"); R = []
-    if not s: return [] if {"umum", "str_bbs"} & set(jenis(l)) else ["skala di kop kosong"]      # daftar gambar, notasi, dan daftar besi memang tanpa skala
+    if not s: return [] if {"umum", "str_bbs", "produk"} & set(jenis(l)) or l.skala.strip().upper().startswith("TANPA SKALA") else ["skala di kop kosong"]      # daftar gambar, notasi, daftar besi, diagram, dan isometri memang tanpa skala, tapi harus ditulis
     if J:
         R += ["%s digambar 1:%d, tapi kop nulis %s" % (j["nama"], j["skala"], l.skala) for j in J if str(j["skala"]) not in s]; R += ["kop nulis 1:%s, gambarnya tidak ada" % q for q in s if int(q) not in [j["skala"] for j in J]]
     elif "produk" not in jenis(l): R.append("belum ada judul gambar dan skala batangnya")
@@ -156,7 +159,8 @@ def beton_menyatu(l):
 
 
 def undakan(l):
-    """semua level lantai di satu denah harus tersambung lewat tanda undakan. Anak tangga kecil boleh dihitung: dua atau tiga undakan yang sama nyambungin beda 300 dari 150"""
+    """semua level lantai di satu denah harus tersambung lewat tanda undakan. Anak tangga kecil boleh dihitung: dua atau tiga undakan yang sama nyambungin beda 300 dari 150.
+    Lantai yang miring ke saringan: turunnya di garis undakan boleh lebih kecil dari selisih level ruangannya, asal tandanya nyebut dua level itu (antara). Lebih besar tetap salah"""
     if not utama(l) & {"denah", "toilet", "lantai"}: return []
     f = sorted({round(i["ffl"] * 1000) for i in info(l, "ruang") if isinstance(i.get("ffl"), (int, float))}); u = [abs(i["mm"]) for i in info(l, "undakan")]; K = {a: a for a in f}
     def akar(a):
@@ -164,7 +168,7 @@ def undakan(l):
         return a
     for i, a in enumerate(f):
         for b in f[i + 1:]:
-            if b - a < 5 or any(abs(m * k - (b - a)) <= 1 for m in u for k in (1, 2, 3)): K[akar(a)] = akar(b)
+            if b - a < 5 or any(abs(m * k - (b - a)) <= 1 for m in u for k in (1, 2, 3)) or any(i.get("antara") == [a, b] and 0 < abs(i["mm"]) <= b - a for i in info(l, "undakan")): K[akar(a)] = akar(b)
     return ["lantai beda %d mm (%+.3f dan %+.3f) belum ada tanda undakannya" % (b - a, a / 1000, b / 1000) for a, b in zip(f, f[1:]) if b - a <= 400 and akar(a) != akar(b)]
 
 
@@ -172,18 +176,27 @@ def level_ganda(l):
     return ["%s cuma punya satu level, harusnya level jadi dan level struktur" % i["nama"] for i in info(l, "ruang") if (i.get("ffl") is None) != (i.get("sfl") is None)] + ["level %s cuma satu" % i["nama"] for i in info(l, "level") if "LANTAI" in i["nama"].upper() and (i.get("ffl") is None or i.get("sfl") is None)]
 
 
+def kebaca_satu(a, s, b, t, sela=.45):
+    """dua tulisan sebaris yang jaraknya lebih rapat dari satu spasi: 150 dan 200 kebaca 150200"""
+    p, q = (len(u) > 1 and k[3] - k[1] > k[2] - k[0] for k, u in ((a, s), (b, t))); i = 1 if p or q else 0
+    if (p and len(t) > 1 and not q) or (q and len(s) > 1 and not p): return False            # yang satu tegak, yang satu datar
+    return min(a[3 - i], b[3 - i]) - max(a[1 - i], b[1 - i]) > .6 * min(a[3 - i] - a[1 - i], b[3 - i] - b[1 - i]) and max(a[i], b[i]) - min(a[2 + i], b[2 + i]) < sela
+
+
 def numpuk(l):
     T = semua_teks(l); R = []; U = l.urut()
     for k, s, i, g, _ in T:
-        if k[0] < RUANG[0] - .3 or k[1] < RUANG[1] - .3 or k[2] > RUANG[2] + .3 or k[3] > RUANG[3] + .3: R.append("tulisan %r di %s keluar dari daerah gambar" % (s, cm(k)))
+        D = CATATAN_KOP if g == "catatan kop" else RUANG
+        if k[0] < D[0] - .3 or k[1] < D[1] - .3 or k[2] > D[2] + .3 or k[3] > D[3] + .3: R.append("tulisan %r di %s keluar dari daerah gambar" % (s, cm(k)))
     for (a, s, i, g, _), (b, t, j, h, z) in itertools.combinations(T, 2):
-        if min(a[2], b[2]) - max(a[0], b[0]) > .35 and min(a[3], b[3]) - max(a[1], b[1]) > .35: R.append("tulisan %r numpuk sama %r di %s" % (s, t, cm(a)))
+        if min(a[2], b[2]) - max(a[0], b[0]) > .15 and min(a[3], b[3]) - max(a[1], b[1]) > .12: R.append("tulisan %r numpuk sama %r di %s" % (s, t, cm(a)))
         elif z and h != "ukur" and min(a[2], z[2]) - max(a[0], z[0]) > .2 and min(a[3], z[3]) - max(a[1], z[1]) > .2: R.append("tulisan %r di %s ketutup kotak putihnya %r" % (s, cm(a), t))
+        elif kebaca_satu(a, s, b, t): R.append("tulisan %r dan %r di %s nempel, kebaca satu" % (s, t, cm(a)))
     for o in U:                                                           # lingkaran kode, detail, dan nomor tidak boleh nyenggol tulisan lain
         if o["j"] != "bulat" or not o.get("isi") or o["r"] < 1.4 or o["lp"] == "KOP": continue
         k = next(((b, t) for b, t, _, _, _ in T if math.hypot((b[0] + b[2]) / 2 - o["x"], (b[1] + b[3]) / 2 - o["y"]) > o["r"] and math.hypot(max(b[0] - o["x"], 0, o["x"] - b[2]), max(b[1] - o["y"], 0, o["y"] - b[3])) < o["r"] + .3), None)
         if k: R.append("lingkaran %s di (%.0f, %.0f) nyenggol tulisan %r" % (tag(o) or o["lp"], o["x"], o["y"], k[1]))
-    garis = [(n, o, ruas(o)) for n, o in enumerate(U) if o["lp"] != "KOP" and o["j"] in ("poli", "banyak", "ukur") and (o["j"] == "ukur" or (o.get("w") or 0) >= .25 or ((o.get("w") or 0) >= .13 and _gelap(o.get("c"))))]
+    garis = [(n, o, ruas(o)) for n, o in enumerate(U) if o["lp"] != "KOP" and o["j"] in ("poli", "banyak", "ukur") and (o["j"] == "ukur" or (o.get("w") or 0) >= .25 or ((o.get("w") or 0) >= .13 and gelap(o.get("c"))))]
     tutup = [(n, o) for n, o in enumerate(U) if o.get("isi") and o["j"] in ("poli", "bulat")]
     for k, s, i, g, latar in T:
         q = (k[0] + .25, k[1] + .25, k[2] - .25, k[3] - .25); mulai = -1
@@ -191,7 +204,7 @@ def numpuk(l):
         else:
             for n, o in tutup:
                 if n < i and (dalam([o["p"]], q[0], q[1]) and dalam([o["p"]], q[2], q[3]) if o["j"] == "poli" else math.hypot(max(abs(q[0] - o["x"]), abs(q[2] - o["x"])), max(abs(q[1] - o["y"]), abs(q[3] - o["y"]))) < o["r"]): mulai = n
-        kena = next((o for n, o, r in garis if n > mulai and any(kena_kotak(p, e, q) for p, e in r)), None)
+        kena = next((o for n, o, r in garis if n > mulai and not (g == "ukur" and n == i) and any(kena_kotak(p, e, q) for p, e in r)), None)      # angka sempit boleh mepet garis ukurannya sendiri
         if kena: R.append("tulisan %r di %s ketiban garis %s" % (s, cm(k), tag(kena) or kena["lp"]))
         atas = next((o for n, o in tutup if n > i and (_nutup(o["p"], q) if o["j"] == "poli" else math.hypot(max(q[0] - o["x"], 0, o["x"] - q[2]), max(q[1] - o["y"], 0, o["y"] - q[3])) < o["r"])), None)
         if atas: R.append("tulisan %r di %s ketutup %s" % (s, cm(k), tag(atas) or atas["lp"]))
@@ -204,12 +217,6 @@ def numpuk(l):
         b = batas([o["p"]]) if o["j"] == "poli" else (o["x"] - o["r"], o["y"] - o["r"], o["x"] + o["r"], o["y"] + o["r"])
         if b[0] < RUANG[0] - .6 or b[1] < RUANG[1] - .6 or b[2] > RUANG[2] + .6 or b[3] > RUANG[3] + .6: R.append("%s di %s keluar dari daerah gambar" % (tag(o) or o["lp"], cm(b)))
     return R
-
-
-def _gelap(c):
-    """garis tipis warna gelap tetap nyoret tulisan, garis tipis pucat tidak"""
-    c = c or "#000"; c = "#" + "".join(x * 2 for x in c[1:]) if len(c) == 4 else c
-    return c[0] == "#" and sum(int(c[i:i + 2], 16) for i in (1, 3, 5)) / 3 < 0x78
 
 
 def _nutup(p, q):
@@ -238,6 +245,46 @@ def besi_di_beton(l):
             if not dalam(i["loops"], *_titik_dalam(p)): continue
             if not any(dalam([p], *q) for q in P): R.append("beton di %s belum ada besinya, padahal skalanya 1:%d" % (cm(batas([p])), i["skala"]))
     return R
+
+
+# tukang, pengawas, dan klien baca lembar yang sama: tulisannya bahasa baku, bukan bahasa chat
+BAHASA = re.compile(r"\b(UDAH|CUMAN?|NGGAK|ENGGAK|GAK|NGGA|GUA|LU|BIAR|KAYAK|KALO|AJA|DOANG|PAKE|SAMPE|TETEP|BARENG\w*|BIKIN\w*|NYAMBUNG\w*|NAHAN|NEMPEL|NGIKUT\w*|LIAT|DIKASIH|SOALNYA|MAKANYA|NERUS|NURUN|KETUTUP|KEPOTONG|DITARUH|COCOKIN|PASANGIN)\b|\bDI(?!SALIN|JAMIN|PIMPIN|JALIN|IZIN|PILIN)\w{3,}IN\b")
+
+
+def bahasa(l): return ["kata %r nggak baku di %r" % (m.group(0), s[:60]) for s in dict.fromkeys(t[1] for t in semua_teks(l)) for m in [BAHASA.search(s.upper())] if m]
+
+
+def istilah(l):
+    """satu benda satu nama di semua lembar dan semua proyek. Daftarnya di sgk/standar.json, bagian istilah"""
+    return ["%s ditulis %s, di %r" % (m.group(0), b, s[:60]) for s in dict.fromkeys(t[1] for t in semua_teks(l)) for a, b in ISTILAH for m in [a.search(s.upper())] if m]
+
+
+# tukang pegang meteran dan as, bukan kompas atau titik nol di komputer penggambar
+ARAH = re.compile(r"\b(UTARA|SELATAN|TIMUR|TENGGARA|BARAT)\b"); TITIK = re.compile(r"(?:^[XY]\s?=?\s?\d{1,2}\.\d{3}\b|(?:[,(]\s*|\b(?:DI|KE|DAN|PADA|DARI|SAMPAI)\s+)[XY]\s?=?\s?\d{1,2}\.?\d{3}\b)")
+
+
+def letak_dari_as(l):
+    """arah ditulis KE ARAH AS 4, letak ditulis dari as. Mata angin cuma di lembar umum dan situasi"""
+    if utama(l) & {"umum", "situasi"}: return []
+    T = dict.fromkeys(t[1] for t in semua_teks(l))
+    return ["arah pakai mata angin di %r, tulis KE ARAH AS" % s[:60] for s in T if ARAH.search(s.upper())] + ["letak pakai X atau Y di %r, tulis jaraknya dari as" % s[:60] for s in T if TITIK.search(s.upper())]
+
+
+# hollow, siku, dan pelat dibeli pakai tebalnya. Pelat strip 50X10 sudah lengkap: lebar dan tebal
+PROFIL = re.compile(r"\b(HOLLOW|SIKU|PELAT)\b[^,.;:()]*?\b(\d{2,3})X(\d{2,3})(?!\d|X|,\d)")
+
+
+def tebal_profil(l):
+    """tiap ukuran hollow, siku, dan pelat ketemu tebalnya di lembar yang sama: 40X40X2, atau catatan HOLLOW PLAFON GALVANIS 0,4"""
+    T = [t.upper() for t in dict.fromkeys(q[1] for q in semua_teks(l))]; A = " | ".join(T); R = []
+    for t in T:
+        for j, a, b in PROFIL.findall(t):
+            if "PVC" in t or j == "PELAT" and min(int(a), int(b)) <= 20 or j == "HOLLOW" and max(int(a), int(b)) > 150: continue
+            if not re.search(r"\b%sX%sX\d" % (a, b), A) and not re.search(r"\b%s\b[^|]{0,60}?(\bTEBAL \d|\b\d,\d\b)" % j, A): R.append("tebal %s %sX%s belum ditulis di %r" % (j, a, b, t[:50]))
+    return R
+
+
+def kop_muat(l): return ["tulisan kop %r tidak muat di kotaknya, pendekin" % s[:60] for s in getattr(l, "kop_lewat", [])]
 
 
 def harga(l): return ["ada harga di gambar: %r" % s for _, s, _, _, _ in semua_teks(l) if re.search(r"\bRP\.?\s*\d|\bHARGA\b|\bRUPIAH\b", s)]
@@ -346,14 +393,44 @@ def level_cor(l):
 def produk(l): return ["%s belum ada %s" % (i.get("kode") or i.get("nama") or "produk", k) for i in info(l, "produk") for k in ("kode", "nama", "sumber") if not i.get(k)] if "produk" in jenis(l) else []
 
 
-ATURAN = {f.__name__: f for f in (skala, utara, key_plan, huruf, tebal, lubang, beton_menyatu, undakan, level_ganda, numpuk, tunjuk_silang, besi_di_beton, harga, dinding_lapis, pintu_kosong, kode_bukaan, kode_kolom, potongan_kolom, kode_sanitair, tangga_denah, fd_sudut, arah_air, struktur_atap, dinding_nempel, nomor_anak, level_cor, produk)}
+# angka yang belum keisi: yang kecetak kode programnya, misalnya MINIMAL %d KG
+KODE_PROGRAM = re.compile(r"%[-+ #.0-9]*[DSFGR]\b|\{\w*\}|\b(NONE|NAN)\b")
+
+
+def peringatan(l):
+    """yang dicetak penggambarnya sendiri waktu bikin lembar: kode belum dapat tempat, ukuran nyebut benda yang nggak ada. Ditangkap jalan.py, atau dicatat langsung: L.catat("peringatan", nama=...). Sama tulisan yang angkanya belum keisi"""
+    return ["penggambarnya masih protes: %s" % str(i["nama"])[:110] for i in info(l, "peringatan")] + ["angkanya belum keisi di %r" % s[:60] for s in dict.fromkeys(t[1] for t in semua_teks(l)) if KODE_PROGRAM.search(s.upper())]
+
+
+ATURAN = {f.__name__: f for f in (skala, bahasa, istilah, letak_dari_as, tebal_profil, kop_muat, utara, key_plan, huruf, tebal, lubang, beton_menyatu, undakan, level_ganda, numpuk, tunjuk_silang, besi_di_beton, harga, dinding_lapis, pintu_kosong, kode_bukaan, kode_kolom, potongan_kolom, kode_sanitair, tangga_denah, fd_sudut, arah_air, struktur_atap, dinding_nempel, nomor_anak, level_cor, produk, peringatan)}
+
+
+def judul_bernomor(l):
+    """(nomor atau huruf, nama) tiap gambar di satu lembar: dari bulatan judulnya, atau dari judul yang nyebut hurufnya (POTONGAN A, SISI B)"""
+    return [(str(j.get("no") or m.group(1)), str(j.get("nama"))) for j in info(l, "judul") for m in [re.match(r"(?:[A-Z ]+: )?(?:POTONGAN|TAMPAK|SISI)\s+(\d{1,2}|[A-Z])\b", str(j.get("nama")))] if j.get("no") or m]
+
+
+def nomor_gambar(l):
+    """semua nomor dan huruf gambar yang ada di satu lembar"""
+    return {n for n, _ in judul_bernomor(l)} | {str(t[1]) for t in semua_teks(l) if t[3] == "judul" and re.fullmatch(r"[1-9]\d?[A-Z]?|[A-Z]", str(t[1]))}
+
+
+def rujuk(l):
+    """(nomor gambar, lembar) yang dirujuk satu lembar, dari lingkarannya dan dari tulisannya: 3 / AR-1115, DETAIL 7 AR-0604, AR-0803 DETAIL 3"""
+    Z = [(str(i["no"]), i["lembar"] or l.no) for n in ("garis potong", "tanda detail") for i in info(l, n) if i["no"]]; L_ = r"([A-Z]{2}-\d{3,4}[A-Z]?)\b"; A = r"(\d{1,2}[A-Z]?|[A-Z])"
+    for t in dict.fromkeys(str(t[1]) for t in semua_teks(l)):
+        Z += re.findall(r"(?<![\w.,/-])" + A + r"\s*/\s*" + L_, t) + re.findall(r"\b(?:DETAIL|GAMBAR)\s+" + A + r"\s+(?:DI\s+)?(?:LEMBAR\s+)?" + L_, t) + [(b, a) for a, b in re.findall(L_ + r"\s+(?:DETAIL|GAMBAR)\s+" + A + r"(?![\w/])", t)]
+    return list(dict.fromkeys(Z))
 
 
 def rujukan(LL, ada=None, lengkap=False):
-    """tanda potongan dan detail harus nunjuk lembar yang ada, dan tiap detail harus ada yang manggil"""
+    """tanda potongan dan detail harus nunjuk lembar yang ada, nomor gambarnya ada di lembar itu, dan tiap detail harus ada yang manggil"""
     N = {l.no for l in LL} | set(ada or ()); R = [(l.no, "rujukan", "%s %s nunjuk ke %s, lembarnya tidak ada" % (i["jenis"], i["no"], i["lembar"])) for l in LL for n in ("garis potong", "tanda detail") for i in info(l, n) if i["lembar"] and i["lembar"] not in N]
+    G = {l.no: nomor_gambar(l) for l in LL}; R += [(l.no, "rujukan", "%s / %s: di %s tidak ada gambar nomor %s" % (n, k, k, n)) for l in LL for n, k in rujuk(l) if k in G and n not in G[k]]
+    for l in LL:                                                          # satu nomor satu gambar, kalau tidak rujukannya punya dua alamat
+        N_ = {}; [N_.setdefault(n, {}).setdefault(a) for n, a in judul_bernomor(l)]; R += [(l.no, "rujukan", "nomor %s dipakai dua gambar: %s" % (n, " dan ".join(a))) for n, a in N_.items() if len(a) > 1]
     if lengkap:
-        P = {(i["lembar"], str(i["no"])) for l in LL for i in info(l, "tanda detail")}
+        P = {(i["lembar"], str(i["no"])) for l in LL for n in ("tanda detail", "garis potong") for i in info(l, n)}
         R += [(l.no, "rujukan", "detail %s tidak dipanggil dari lembar mana pun" % j["no"]) for l in LL if set(jenis(l)) & {"detail", "str_detail"} for j in info(l, "judul") if j["no"] and (l.no, str(j["no"])) not in P]
     return R
 
@@ -364,7 +441,7 @@ def kode_di_jadwal(LL, kusen):
     n = {}
     for l in LL:
         if "denah" in jenis(l):
-            for i in info(l, "bukaan"): n[i["kode"]] = n.get(i["kode"], 0) + 1
+            for i in info(l, "bukaan"): n[i["kode"]] = n.get(i["kode"], 0) + (i.get("sisi", 1) == 1)
     return [("semua", "kode_di_jadwal", "%s: di denah %d, di jadwal %d" % (k, n.get(k, 0), kusen.get(k, 0))) for k in sorted(set(n) | set(kusen)) if n.get(k, 0) != kusen.get(k, 0)]
 
 
@@ -372,7 +449,7 @@ def kode_tabel(LL, lengkap=False):
     """kode, jumlah, dan lantai di tabel harus sama dengan yang digambar. Tabel di lembar denah dicocokin ke denahnya sendiri,
     tabel produk dicocokin ke semua denah lewat kolom RUANG ("TOILET LT 1, 2")"""
     R = []; suku = lambda K: {re.match(r"[A-Z]*", k).group() for k in K}; angka = lambda s: int(s) if str(s).strip().isdigit() else None
-    gambar = lambda l: {n: Counter(i["kode"] for i in info(l, n) if i.get("kode")) for n in ("bukaan", "sanitair", "fd", "rd", "ruang")}
+    gambar = lambda l: {n: Counter(i["kode"] for i in info(l, n) if i.get("kode") and i.get("sisi", 1) == 1) for n in ("bukaan", "sanitair", "fd", "rd", "ruang")}
     def tabel(l):
         T = {}; [T.setdefault(tuple(i["kepala"]), {}).setdefault(i["isi"][i["kepala"].index("KODE")], dict(zip(i["kepala"], i["isi"]))) for i in info(l, "baris tabel") if "KODE" in i["kepala"]]; return T.values()
     for l in LL:
@@ -387,6 +464,7 @@ def kode_tabel(LL, lengkap=False):
         if "produk" in jenis(l):
             for T in tabel(l):
                 n = Counter()
+                if not any(k in T for d in LL if "denah" in utama(d) for q in ("sanitair", "fd") for k in gambar(d)[q]): continue      # tabel produk listrik, bukan tabel sanitair
                 for d in LL:
                     m = re.search(r"LANTAI (\d)", d.judul.upper())
                     if "denah" not in utama(d) or not m: continue
@@ -398,6 +476,14 @@ def kode_tabel(LL, lengkap=False):
                     b = angka(T.get(k, {}).get("JUMLAH"))
                     if b is not None and (n[k] > b or lengkap and n[k] != b): R.append((l.no, "kode_tabel", "%s di semua denah %d, di tabel produk %d" % (k, n[k], b)))
     return R
+
+
+def kode_ganda(LL):
+    """satu kode satu benda. Kode pintu dan jendela tidak dipakai lagi buat pile cap, janggutan, pipa, atau benda lain di lembar struktur dan MEP.
+    Boleh kalau yang dimaksud memang bukaannya: latei di atas P5 ditulis lewat catat("bukaan ditunjuk", kode="P5")"""
+    K = {i["kode"] for l in LL if "denah" in jenis(l) for i in info(l, "bukaan") if i.get("kode")}; tunjuk = lambda l: {i["kode"] for i in info(l, "bukaan ditunjuk")}
+    return [(l.no, "kode_ganda", "%s di lembar ini sama dengan kode pintu atau jendela di denah, ganti huruf depannya" % k)
+            for l in LL if any(j.startswith("str_") or j in MEP for j in jenis(l)) for k in sorted((K - tunjuk(l)) & {str(t[1]).strip().upper() for t in semua_teks(l)})]
 
 
 def spek(LL, beda=None):
@@ -442,7 +528,7 @@ def jenis_lembar(LL, lengkap=False):
 
 def periksa(LL, ada=None, kusen=None, lengkap=False, beda=None):
     """pintu 1. Keluarannya daftar pelanggaran. Kosong = lulus"""
-    return [(l.no, n, p) for l in LL for n, f in ATURAN.items() for p in f(l)] + jenis_lembar(LL, lengkap) + rujukan(LL, ada, lengkap) + kode_di_jadwal(LL, kusen) + kode_tabel(LL, lengkap) + spek(LL, beda) + daftar_gambar(LL, ada, lengkap)
+    return [(l.no, n, p) for l in LL for n, f in ATURAN.items() for p in f(l)] + jenis_lembar(LL, lengkap) + rujukan(LL, ada, lengkap) + kode_di_jadwal(LL, kusen) + kode_tabel(LL, lengkap) + kode_ganda(LL) + spek(LL, beda) + daftar_gambar(LL, ada, lengkap)
 
 
 # ------------------------------------------------------------------ pintu 2: nilai manusia

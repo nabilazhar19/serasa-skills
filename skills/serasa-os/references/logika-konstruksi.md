@@ -75,6 +75,12 @@ Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pa
 | Tanjakan cor pertama dan terakhir beda dari yang lain, supaya sesudah bahan jadi dipasang semuanya sama tinggi | | L |
 | Letak sambungan cor, sparing pipa, dan stek ditentukan sebelum cor. Pipa tidak lewat kolom | | L |
 | Besi yang dilem ke beton lama dihitung sekuat lemnya di dalam segitu, bukan sampai leleh. Selimutnya ikut dalam lubangnya: 30 mm + 0,06 x dalam, atau 0,02 x kalau bornya pakai penuntun lurus ([ETA-17/1056, tabel B5.1](https://www.dibt.de/pdf_storage/2020/ETA-17!1056(8.06.01-80!20)e.pdf)) | kaki sengkang pembungkus sloof masuk 150 mm dianggap leleh, padahal cuma dapat seperempatnya | L |
+| Kaki tiang railing dihitung: 0,89 kN di pegangan, ke segala arah ([AISC](https://www.aisc.org/globalassets/modern-steel/archives/2009/02/2009v02_holding_on.pdf)). Kalau betonnya belum dicor, pakai pelat tanam dengan stek yang ikut dicor, dan steknya dicocokkan dulu ke besi tepi | dua dynabolt M8 di pelat 100x100 ketarik 11,5 kN tiap baut, lebih dari kuatnya | L |
+| Stek yang berdiri di beton yang belum dicor ikut dicor. Bor dan lem cuma buat beton yang sudah jadi, sesudah letak besi di bawahnya diketahui | stek tiang meja ditulis dilem, padahal besi atas baloknya cuma 56 mm dari muka | L |
+| Sebelum beton lama dibor, selimut besi utamanya diukur, dan batas berhentinya ditulis di gambar | sisa jarak bor ke besi kolom lama tinggal 1 mm | L |
+| Dua lubang plat yang sisa betonnya kurang dari 50 mm dihitung satu lubang, besi tepinya mengelilingi dua-duanya | selongsong freon dan pipa air berjarak 1,6 mm | L |
+| Yang harus ada sebelum cor ditulis di lembar beton yang dicor, lengkap letaknya dari as: pelat tanam, stek, selongsong, pipa kabel, dop | kaki railing dan kaki gerbang cuma ada di lembar bendanya | L |
+| Latei duduk di hebel utuh di dua sisinya dan tidak kena pipa di atas bukaan. Lubang akses ikut dicek | dua pipa menembus latei di atas panel akses | L |
 | Struktur yang mengganggu ruang, tangga, atau bukaan mengalah duluan ("Prioritas rancangan" di `aturan.md`) | kolom berdiri di jalur tangga | L |
 
 ## MEP
@@ -97,6 +103,11 @@ Yang ditelusuri selalu perjalanan airnya, dari titik jatuh sampai keluar persil.
 | Kipas plafon digantung ke beton, dan balingnya minimal 2,3 m dari lantai jadi ([buku pasang MT.EDMA](https://www.mtedma.com/assets/file/GENERAL-FAN-SF-M-172-INDONESIA.pdf)). Rangkanya digambar | kipas di model tidak punya gantungan | L |
 | Pipa atau kabel yang baru muncul di lembar detail tetap dicek ke beton di model, termasuk pembungkus dan plat yang belum dicor | selongsong kabel pompa kolam digambar lewat di dalam pembungkus sloof | L |
 | Pipa dan freon tidak lewat di titik kasau atau kuda-kuda bertumpu di balok | freon Ø52 di dalam tebal atap, persis di tumpuan rusuknya | M, L |
+| Pipa kabel di tangga lewat di belakang kaki besi anak tangga, dan di kolom tidak makan tempat besi. Letaknya digambar di lembar yang dicor | empat pipa kabel jatuh pas di kaki besi anak tangga | L |
+| Pipa dan kabel yang naik di dinding dipasang sebelum dinding itu ditutup, dan urutannya ditulis. Yang naik di rongga dua dinding dipasang sebelum dinding keduanya | pipa kabel pompa naik di rongga dinding depan yang dibangun paling akhir | L |
+| Pipa air diuji tekan sebelum ditutup plester, adukan, atau beton. Tekanan dan lamanya ditulis di lembar pipa | urutannya tidak ada di lembar mana pun | L |
+| Alat yang ditunda dapat pipa kabel dan kawat penarik. Kabelnya dipasang bareng alatnya, jadi tidak ada ujung hidup yang menganggur | kabel pompa yang ditunda menumpang sirkuit yang menyala | L |
+| Isolasi pipa yang lewat di adukan lantai dihitung di tebal lantainya | freon berisolasi lebih tebal dari adukannya | L |
 | Unit dalam AC depannya bebas: tidak di dalam lemari atau rak, tidak di balik kisi. Ruang samping dan atasnya ikut pabrik. Diputuskan waktu desain, sebelum lemarinya digambar (Nabil, 31 Des 2026, buat proyek berikutnya) | dua unit di balik kisi kayu, ruang sampingnya 94 mm padahal pabrik minta 120 | L |
 
 SNI 8153:2015 dibaca dari [salinan pindaian di archive.org](https://archive.org/details/SNI81532015SistemPlambingPadaBangunanGedung). Sebelum angkanya dikutip ke gambar atau laporan, cocokkan sekali lagi ke halaman aslinya.
