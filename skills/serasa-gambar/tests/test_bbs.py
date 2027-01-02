@@ -47,6 +47,17 @@ class Bentuk(unittest.TestCase):
             for s in ([600, 900], [300, 1200, 300], [210, 4000, 210]):
                 b = B.bentuk(d, s); self.assertGreaterEqual(B.potong(b), B.panjang(b)); self.assertLess(B.panjang(b), sum(s))
 
+    def test_besi_u_rebah(self):
+        """besi U panjang yang dipasang rebah: panjang potongnya dihitung tangan, gambarnya dari atas (dua kaki dan lengkung), dan dua ukurannya ketulis di dalam selnya"""
+        # D10: luar 40, sumbu 35. 735 + 80 + 735 - 2 x (80 - 55,0) = 1500
+        for u in ("kanan", "kiri"):
+            b = B.bentuk(10, [735, 80, 735], u=u); self.assertAlmostEqual(B.panjang(b), 1499.96, 1); self.assertEqual(B.potong(b), 1500); self.assertEqual(B.cek_bentuk(b), [])
+            l = Lembar("ST-9999", "UJI", "-", "str_bbs", {}); B.gambar_besi(l, (20, 20, 80, 26), b); g = [o for o in l.B if o["j"] == "poli" and o.get("tag") == "bentuk besi"]; self.assertEqual(len(g), 1); P_ = g[0]["p"]; self.assertAlmostEqual(P_[0][0], P_[-1][0], 6); self.assertGreater(abs(P_[0][1] - P_[-1][1]), 1); far = max if u == "kanan" else min
+            self.assertEqual(far(range(len(P_)), key=lambda i: P_[i][0]) not in (0, len(P_) - 1), True); T = self.__class__.kotak(l); self.assertEqual(sorted(t for t, _ in T), ["735", "U 80"]); self.assertTrue(all(20 <= k[0] and k[2] <= 80 and 20 <= k[1] and k[3] <= 26 for _, k in T), T)
+
+    @staticmethod
+    def kotak(l): return [(o["s"], (x, o["y"] - h / 2, x + w, o["y"] + h / 2)) for o in l.B if o["j"] == "teks" and o.get("tag") == "bbs" for h in [o.get("h") or B.H["kecil"]] for w in [B.lebar(o["s"], h)] for x in [o["x"] - {"l": 0, "c": w / 2, "r": w}[o["a"][1]]]]
+
     def test_tekukan_yang_tidak_muat(self):
         self.assertEqual(B.cek_bentuk(B.bentuk(10, [300, 400, 300])), []); self.assertTrue(any("lebih pendek" in q for q in B.cek_bentuk(B.bentuk(10, [300, 60, 300]))))
         self.assertTrue(any("lebih dari batang" in q for q in B.cek_bentuk(B.lurus(13, 12500))))

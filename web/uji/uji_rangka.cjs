@@ -18,7 +18,9 @@ H=R.selesai({simpul:[[0,0,0],[2,1,3],[4,0,0],[2,5,0]],batang:[{a:0,b:1,s:'T',l:3
 {const S={jenis:'beton',L0:0,simpul:[[0,0,0],[0,0,300],[400,0,300],[400,0,0]],batang:[{a:0,b:1,s:'K',g:'kolom',e:0},{a:1,b:2,s:'B',g:'balok',e:1},{a:3,b:2,s:'K',g:'kolom',e:2}],tumpuan:[[0,'jepit',0,0,'PD-P1',9],[3,'jepit',400,0,'PD-P1',8]],
  penampang:{K:{b:.15,h:.3,tipe:'K1',g:'kolom',n:'K1'},B:{b:.15,h:.2,tipe:'B1',g:'balok',n:'B1'}},bahan:{fc:25,fy:400,fys:240,selimut:{kolom:40,balok:40,pelat:20}},
  tipe:{K1:{n:6,d:13,sk:[10,150,200]},B1:{atas:[[2,13],[2,13],[2,13]],bawah:[[2,13],[2,13],[2,13]],sk:[8,150,200]}},pelat:[{kat:'lantai',t:.12,bagi:[[1,6]]}],dinding:[[1,2.8,4]],titik:[],lantai:[300],pondasi:{'PD-P1':{tiang:1}},pondasi_el:{},pelat_tipe:{'S-1':{t:120,pendek:[8,150],panjang:[8,200]}},panel:[{n:'p',lx:3,ly:4,z:300}]};
- const H=R.hitungGedung(S,{}),qD=.15*.2*24*4+.15*.3*24*3*2+6*(.12*24+1.2)+.9*2.8*4,sz=(f)=>H.M.tumpuan.reduce((s,t)=>s+H.reak(t[0],f)[2],0);ok('gedung ΣRz beban mati',sz([1,0,0,0]),qD);ok('gedung ΣRz hidup',sz([0,1,0,0]),6*1.92);
+ const H=R.hitungGedung(S,{}),qD=.15*.2*24*4+.15*.3*24*3*2+6*(.12*24+1.2)+.9*2.8*4,sz=(f)=>H.M.tumpuan.reduce((s,t)=>s+H.reak(t[0],f)[2],0);ok('gedung ΣRz beban mati',sz([1,0,0,0]),qD);
+ // beban dan lokasi milik proyek di struktur.json ikut kepakai tanpa ditulis pemanggil, dan yang ditulis pemanggil tetap menang
+ {const mati=(S2,P2)=>{const q=R.hitungGedung(S2,P2);return q.M.tumpuan.reduce((s,t)=>s+q.reak(t[0],[1,0,0,0])[2],0)},S2={...S,beban:{dinding:1.7},lokasi:{Ss:1.1,S1:.4}};ok('beban dinding milik proyek',mati(S2,{}),qD+(1.7-.9)*2.8*4);ok('beban dari pemanggil menang',mati(S2,{dinding:.9}),qD);const b=R.bebanG(S2);ok('Ss lokasi proyek',b.ss,1.1);ok('S1 lokasi proyek',b.s1,.4);ok('situs bawaan',b.situs==='SD'?1:0,1)}ok('gedung ΣRz hidup',sz([0,1,0,0]),6*1.92);
  const sx=H.M.tumpuan.reduce((s,t)=>s+H.reak(t[0],[0,0,0,1])[0],0);ok('gedung ΣRx = −V',-sx,H.B.V);
  // B1 15/20 2D13 bawah: d=200−40−8−6,5, a=As·fy/(0,85·fc·b)
  const As=2*Math.PI*13*13/4,d=200-40-8-6.5,a=As*400/(.85*25*150);ok('φMn B1 2D13',.9*As*400*(d-a/2)/1e6,12.3105,1e-3);

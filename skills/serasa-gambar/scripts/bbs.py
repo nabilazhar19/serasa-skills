@@ -521,8 +521,13 @@ def tulis_kait(k): return "%d° %d" % (k[0], k[1])
 
 def gambar_besi(K, k, b, xa=None, xb=None, naik=False, datar=(False, False)):
     """besi memanjang di satu baris tabel: sisi panjangnya mendatar, di tiap ujung boleh ada satu kaki 90 derajat atau kait 180 derajat. k: kotak sel. xa, xb: letak dua ujungnya, supaya kelihatan di sebelah mana baloknya.
-    naik: kakinya ke atas (besi bawah). datar: kaki di ujung itu dipasang mendatar, digambar miring. Panjang tiap sisi ditulis luar ke luar"""
-    x0, y0, x1, y1 = k; h, hp = H["kecil"], H["ukuran"]; s = b["sisi"]; eg = b.get("engkol"); tk = b.get("takik"); m = (eg or tk)[0] if eg or tk else s.index(max(s)); kaki = [s[0] if m == 1 else None, s[-1] if m + (2 if eg else 4 if tk else 0) < len(s) - 1 else None]; kt = b["kait"]; f = 1.85; r = .8
+    naik: kakinya ke atas (besi bawah). datar: kaki di ujung itu dipasang mendatar, digambar miring. Panjang tiap sisi ditulis luar ke luar.
+    b["u"] = "kanan" atau "kiri": besi U panjang yang dipasang rebah, lengkungnya di ujung itu. Digambar dari atas: dua kaki dan lengkungnya"""
+    x0, y0, x1, y1 = k; h, hp = H["kecil"], H["ukuran"]; s = b["sisi"]
+    if b.get("u"):
+        xa = x0 + TEPI_BENTUK if xa is None else xa; xb = x1 - TEPI_BENTUK if xb is None else xb; d, xt, xo = (-1, xb, xa) if b["u"] == "kanan" else (1, xa, xb); r = .75; y = (y0 + y1) / 2 + (hp + .45) / 2 - r; t = "%d" % s[0]; w = lebar(t, hp) / 2 + .2
+        _garis(K, [(xo, y)] + [(xt + d * (r - r * math.sin(math.radians(a))), y + r - r * math.cos(math.radians(a))) for a in range(0, 181, 15)] + [(xo, y + 2 * r)]); _tulis(K, "U %d" % s[1], xt - d * .5, y + r, j="cl" if d < 0 else "cr"); return _tulis(K, t, min(max((xa + xb) / 2, x0 + w), x1 - w), y - (hp / 2 + .45), hp)
+    eg = b.get("engkol"); tk = b.get("takik"); m = (eg or tk)[0] if eg or tk else s.index(max(s)); kaki = [s[0] if m == 1 else None, s[-1] if m + (2 if eg else 4 if tk else 0) < len(s) - 1 else None]; kt = b["kait"]; f = 1.85; r = .8
     xa = x0 + TEPI_BENTUK if xa is None else xa; xb = x1 - TEPI_BENTUK if xb is None else xb; v = -1 if naik else 1; y = (y0 + y1) / 2 + v * (hp + .45 - f) / 2 - (.9 if eg or tk else 0); P = []; tr = 1.1 if eg else 0; ya = y
     for i, x, d in ((0, xa, 1), (1, xb, -1)):                              # d: arah dari ujung ke badan besi
         y = ya + tr * i
