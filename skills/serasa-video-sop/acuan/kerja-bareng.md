@@ -25,5 +25,13 @@ Daftar SOP-nya sendiri di `katalog/daftar-sop.js`. Bagian internal (tautan sheet
 ## Laporan
 Telegram topik `sop-konstruksi`: `update_project` id `sop-konstruksi`, lalu `kirim_laporan` maksimal 8 baris, hanya waktu ada yang nunggu user atau ada video yang selesai. Isinya: yang selesai, yang nunggu lu, langkah berikutnya.
 
+Tiap `keluar/final.mp4` baru (video baru atau hasil revisi) langsung dikirim ke topik itu, tanpa nunggu diminta:
+
+1. `update_project` id `sop-konstruksi`.
+2. `kirim_berkas` dengan `topik: 'sop-konstruksi'`, `jenis: 'video'`, `nama: '<kode>.mp4'`, `keterangan`: laporannya, maksimal 900 huruf (judul, durasi, caption, yang nunggu user). `url` dan `isi` dikosongkan. Hasilnya link unggah sekali pakai, berlaku 30 menit.
+3. `await T.kirim(N, LINK)` dari `kirim.mjs`. Di atas 49 MB dikompres sendiri, berkas asli tetap. Keluar "terkirim ke Telegram" baru dianggap selesai.
+
+Laporannya sudah ikut di video, jadi jangan `kirim_laporan` lagi untuk hal yang sama. Link unggah jangan ditulis di chat, berkas, atau GitHub. Kalau `kirim_berkas` minta url atau isi, jembatannya belum versi baru: kirim laporan saja dan bilang videonya belum terkirim. Jangan unggah video ke tempat lain.
+
 ## Serasa OS
 Halaman SOP di os.serasa.cloud memakai `daftar-sop.js` yang sama. Deploy Cloudflare dan merge ke cabang `serasa-os` butuh izin Nabil tiap kali.

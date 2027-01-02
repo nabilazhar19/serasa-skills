@@ -26,7 +26,7 @@ Video 40 sampai 75 detik, satu pekerjaan lapangan, bahasa Indonesia santai (gua/
 | Naskah | user setuju | tabel dari `--naskah` disetujui di chat |
 | Foto gaya | user setuju | lembar foto disetujui atau revisinya beres |
 | Render final | AI | semua shot ada, video + suara tersambung |
-| Masuk katalog | AI | potongan reels, sampul, caption, checklist lapangan, laporan |
+| Masuk katalog | AI | potongan reels, sampul, caption, checklist lapangan, video + laporan masuk Telegram |
 
 Catat kemajuan tiap SOP di `alur/<kode>` pada basis data artefak katalog (bentuknya di `acuan/kerja-bareng.md`). Itu sekaligus checklist tugas AI dan laporan buat user.
 
@@ -53,6 +53,8 @@ await K.simpanShot(E, N); // ulangi sampai "render selesai"
 await K.gabung(E, N);   // keluar/final.mp4, sekitar 3 detik
 await K.gabung(E, N, { dari: 3, sampai: 5, nama: 'reel-1.mp4' }); // potongan reels
 await K.tutup(E);
+// sesudah final.mp4 jadi: kirim video + laporan ke Telegram. LINK dari alat kirim_berkas, lihat acuan/kerja-bareng.md
+const T = await import('file:///Users/nabilazhar/Documents/Video%20SOP%20Serasa/_mesin/v2/kirim.mjs'); await T.kirim(N, LINK);
 ```
 
 Waktu di Mac M5: render 1080 x 1920 sekitar 0,2 sampai 0,32 detik per frame, jadi video 60 detik sekitar 9 menit. Cek gerak 3 detik, foto 12, narasi 22, campuran 2, gabung 3. Selama render jalan, kerjakan naskah SOP berikutnya.

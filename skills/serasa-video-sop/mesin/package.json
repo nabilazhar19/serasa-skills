@@ -1,1 +1,1 @@
-{"name":"mesin-video-sop","version":"2.0.0","private":true,"type":"module","dependencies":{"esbuild":"^0.28.2","mediabunny":"^1.66.8","playwright-core":"^1.66.1","three":"^0.188.0"}}
+{"name":"mesin-video-sop","version":"2.0.1","private":true,"type":"module","dependencies":{"esbuild":"^0.28.2","mediabunny":"^1.66.8","playwright-core":"^1.66.1","three":"^0.188.0"}}
