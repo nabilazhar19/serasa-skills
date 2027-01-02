@@ -211,6 +211,16 @@ Kalau beton baru ditempel ke beton lama (bungkus sloof, tambah kolom, sambung pl
 
 Bekisting sisi luar yang mepet rumah sebelah digambar sendiri: lebar celah paling sempitnya, papannya dimasukkan dan dicabut dari mana, ditahan pakai apa, dan tinggi sekali cor. Kalau celahnya lebih sempit dari itu, ditulis papan yang ditinggal di situ. Beton basah tidak pernah ditahan ke dinding tetangga.
 
+Sesudah besi atau tipenya ganti, semua tulisan yang menyebutnya ikut dicek. Ini yang lolos dari mata di Andara (2 Jan 2027):
+
+- Tipe dan kode di catatan dibaca dari data elemennya. Yang diketik tetap tipe lama: catatannya menulis balok B25-A, padahal balok di situ sudah B25-D.
+- Tabel di program menunjuk kode elemen (`B2-L330-E4-2`), bukan nomor urut besi (`B25-D.1`). Nomor urut bergeser tiap ada tipe baru.
+- Satu kode yang ditulis buat beberapa balok ("4 SISI") cuma boleh kalau semua baloknya masih satu tipe.
+- Kode yang tidak muat di badan baloknya ditaruh paling dekat ke balok itu, dan dikasih garis penunjuk kalau kurang dari separuhnya sejajar dengan baloknya (`denah_letak` di `bbs.py` sudah begitu). Belum bisa juga: denahnya dibesarkan.
+- Jadwal tipe menyebut juga elemen yang besinya beda dari tipenya: besi tambahan di satu ujung, atau kolom pendek yang besinya lebih kecil.
+- Angka hitungan di catatan dibaca dari hasil cek yang terakhir. Lembarnya menolak digambar kalau tabel besinya lebih baru dari hasil itu.
+- Benda yang baru ditambah ke gambar (batu taman, tanaman, perabot) dicek ke lampu, kabel, dan pipa yang sudah ada di situ. Satu lampu taman sempat berdiri di tengah batu alam.
+
 ### BBS (daftar potong dan bengkok besi)
 
 Yang membaca tukang besi dan orang yang belanja. Urutannya ikut **tahap cor**, jadi besi bisa dipesan dan dirakit bertahap. Yang sudah dicor tetap ditulis, ditandai, dan tidak ikut dipesan. Isinya tabel, jadi kopnya tanpa skala dan jenisnya `str_bbs`.

@@ -9,7 +9,8 @@ Koordinat bangunan: cm, koordinat dunia SketchUp. Peil: meter terhadap ±0.000. 
  "skp": "/path/model.skp",      // file tersimpan yang punya scene gambar kerja
  "L0": 19.8,                    // elevasi model untuk ±0.000 (cm)
  "tanah": -20,                  // muka tanah terhadap ±0.000 (cm)
- "kop": {"proyek": "RUMAH\nCONTOH", "pemilik": "", "konsultan": "", "arsitek": "", "struktur": "", "kontraktor": "", "untuk": "PERSETUJUAN", "tgl": "16-12-2026", "rev": "-"},
+ "kop": {"proyek": "RUMAH\nCONTOH", "pemilik": "", "konsultan": "", "arsitek": "", "struktur": "", "kontraktor": "", "untuk": "PERSETUJUAN", "tgl": "16-12-2026", "rev": "-",
+         "revisi": {"ST-0301": [["2", "BESI KOLOM", "02-01-27"]]}},      // boleh kosong: lembar yang berubah sesudah setnya keluar, jadi nomor revisi dan tabel PERBAIKAN di kop lembar itu
  "catatan": ["UKURAN DALAM MM, PEIL DALAM M"],                 // catatan kop semua lembar, dinomori sendiri
  "as": {"x": [["1", 0], ["2", 400]], "y": [["A", 0], ["B", 300]]},
  "level": [[-0.8, "DASAR PASIR URUG"], [-0.2, "TANAH"], [0, "LANTAI"], [2.57, "ATAS RING BALOK"]],

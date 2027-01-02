@@ -110,7 +110,7 @@ const tanah=(S,H)=>{const P=H.P,at=S.tumpuan,cari=(x,y)=>at.find(t=>Math.abs(t[3
  for(const[n,[x,y]]of S.pondasi.setempat){const t=cari(x,y),R=t?H.reak(t[0],f)[2]:0;out.push({n,q:(R+22*.16*.4+24*.0225*.4)/.16,R,L:null,qa:P.qa})}return out};
 
 /* ---------- gedung beton bertulang (data dari struktur.json jenis 'beton') ---------- */
-const BAWAAN_G={L1:1.92,Ldak:1.92,Lkanopi:.96,Ltangga:1.92,sidl:1.2,sidlDak:1.2,dinding:.9,ss:.75,s1:.35,situs:'SD',Rs:3,Ie:1,rho:1,v:32,arah:'x',qTiang:0};
+const BAWAAN_G={L1:1.92,Ldak:1.92,Lkanopi:.96,Ltangga:1.92,sidl:1.2,sidlDak:1.2,dinding:.9,ss:.75,s1:.35,situs:'SD',Rs:3,Ie:1,rho:1,v:32,arah:'x',qTiang:0,Le:1};
 const FV={SB:[.8,.8,.8,.8,.8,.8],SC:[1.5,1.5,1.5,1.5,1.5,1.4],SD:[2.4,2.2,2,1.9,1.8,1.7],SE:[4.2,3.3,2.8,2.4,2.2,2]},fv=(s1,k)=>{const x=[.1,.2,.3,.4,.5,.6],y=FV[k];if(s1<=x[0])return y[0];for(let i=1;i<6;i++)if(s1<=x[i])return y[i-1]+(y[i]-y[i-1])*(s1-x[i-1])/(x[i]-x[i-1]);return y[5]};
 const CD={3:2.5,5:4.5,8:5.5},SISTEM={3:'rangka pemikul momen biasa',5:'rangka pemikul momen menengah',8:'rangka pemikul momen khusus'};
 const kds=(sds,sd1)=>{const a=sds<.167?'A':sds<.33?'B':sds<.5?'C':'D',b=sd1<.067?'A':sd1<.133?'B':sd1<.2?'C':'D';return a>b?a:b};
@@ -137,7 +137,8 @@ const hitungGedung=(S,P)=>{P={...bebanG(S),...P};const M=keMeter(S),PN=penampang
   /* Pelat menahan gerak mendatar di semua kasus. Tapi untuk beban tegak, lentur dan geser sumbu kuat balok tetap diambil dari rangka tanpa pelat,
      supaya balok tidak diringankan aksi busur lewat pelat. Dari hitungan berpelat cuma dipakai lentur menyamping balok (dipikul pelat) dan gaya kolom */
   R=tanpaBantuan(M,selesai(M,PN,ks)),ns=9,G=M.batang.map((_,i)=>ks.map((_,cc)=>R.gaya(cc,i,ns))),d1=1.2+.2*sds,d2=.9-.2*sds,r=P.rho;
- const kom=[['1,4D',[1.4,0,0,0]],['1,2D + 1,6L',[1.2,1.6,0,0]],['1,2D + 1,0L + 1,0W',[1.2,1,1,0]],['0,9D + 1,0W',[.9,0,1,0]],[`${fx2(d1)}D + 1,0L + ${fx2(r)}E`,[d1,1,0,r]],[`${fx2(d1)}D + 1,0L − ${fx2(r)}E`,[d1,1,0,-r]],[`${fx2(d2)}D + ${fx2(r)}E`,[d2,0,0,r]],[`${fx2(d2)}D − ${fx2(r)}E`,[d2,0,0,-r]]].map(([n,f])=>({n,f})),layan={n:'D + L (layan)',f:[1,1,0,0]};
+ /* Le: faktor beban hidup waktu gempa. Bawaannya 1. Boleh 0,5 kalau beban hidupnya paling besar 4,8 kN/m2 dan bukan garasi atau tempat orang berkumpul (SNI 2847 pasal 5.3.3) */
+ const le=P.Le===1?'1,0':fx2(P.Le),kom=[['1,4D',[1.4,0,0,0]],['1,2D + 1,6L',[1.2,1.6,0,0]],['1,2D + 1,0L + 1,0W',[1.2,1,1,0]],['0,9D + 1,0W',[.9,0,1,0]],[`${fx2(d1)}D + ${le}L + ${fx2(r)}E`,[d1,P.Le,0,r]],[`${fx2(d1)}D + ${le}L − ${fx2(r)}E`,[d1,P.Le,0,-r]],[`${fx2(d2)}D + ${fx2(r)}E`,[d2,0,0,r]],[`${fx2(d2)}D − ${fx2(r)}E`,[d2,0,0,-r]]].map(([n,f])=>({n,f})),layan={n:'D + L (layan)',f:[1,1,0,0]};
  const gab=(i,kk)=>{const f=(typeof kk==='object'?kk:kom[kk]).f,o=[];for(let q2=0;q2<ns;q2++){const rr={x:G[i][0][q2].x};for(const j of['N','Vy','Vz','T','My','Mz'])rr[j]=f.reduce((s,v,cc)=>s+v*G[i][cc][q2][j],0);o.push(rr)}return o};
  const reak=(i,f)=>{const rr=new Float64Array(6);f.forEach((v,cc)=>{if(v){const x=R.reaksi(cc,i);for(let q2=0;q2<6;q2++)rr[q2]+=v*x[q2]}});return rr};
  return{gedung:1,M,PN,R,P,gab,kom,layan,reak,ns,LV,B:{kasus:c,rin,W,V,Wv,q,massa,fx,gm:{Fa,Fv,sds,sd1,cs,T,k,hn,kds:kds(sds,sd1),Cd:CD[P.Rs]||P.Rs,sistem:SISTEM[P.Rs]||''}},lendut:(i,f)=>{const rr=[0,0,0];f.forEach((v,cc)=>{const u=R.u(cc,i);for(let q2=0;q2<3;q2++)rr[q2]+=v*u[q2]});return rr}}};

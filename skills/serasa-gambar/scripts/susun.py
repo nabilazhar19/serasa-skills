@@ -12,6 +12,7 @@ from shapely.geometry import LineString, Polygon, box
 
 SINI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, SINI)
 import proyeksi as Y
+from lembar import kop_lembar
 from proyeksi import satukan
 
 STD = json.load(open(os.path.join(SINI, "..", "sgk", "standar.json"), encoding="utf-8"))
@@ -90,7 +91,7 @@ class Lembar:
             if b == "hebel" or (b == "bata" and denah): s.dinding(g, b, STD["plester"].get(b, 1.25))
             else: w, lt = STD["gaya"].get(b, ["sedang", False]); s.bidang(g, {"kusen": "keramik", "atap": "logam"}.get(b, b), w, lt)
     def hasil(s):
-        K = s.G["kop"]; return {"no": s.L["no"], "judul": s.L["judul"], "kop": {**K, "judul": s.L["judul"], "skala": s.L.get("teks_skala") or f"1 : {s.k}", "nomor": s.L["no"], "kode": s.L["no"][:2]}, "isi": s.I}
+        K = kop_lembar(s.G["kop"], s.L["no"]); return {"no": s.L["no"], "judul": s.L["judul"], "kop": {**K, "judul": s.L["judul"], "skala": s.L.get("teks_skala") or f"1 : {s.k}", "nomor": s.L["no"], "kode": s.L["no"][:2]}, "isi": s.I}
 
 
 # ------------------------------------------------------------------ bagian bersama

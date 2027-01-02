@@ -9,7 +9,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import simbol as S
 from kertas import G, H, W, Pandang
-from lembar import Lembar
+from lembar import Lembar, kop_lembar
 
 K4 = S.kotak4
 
@@ -93,7 +93,7 @@ def notasi(kop, no="GN-0003", judul="NOTASI, ARSIR, DAN SINGKATAN", potongan=("1
 
 def daftar_gambar(kop, LL, no="GN-0002", judul="DAFTAR GAMBAR", baris=58):
     """LL: lembar yang dikirim, atau (nomor, judul, skala, rev). Lembar ini sendiri ikut ditulis kalau belum ada. Isinya dicocokin lagi sama gerbang (aturan daftar_gambar)"""
-    D = [q if isinstance(q, tuple) else (q.no, q.judul, q.skala, q.kop["rev"]) for q in LL]; D += [] if any(q[0] == no for q in D) else [(no, judul, "-", kop.get("rev", "0"))]
+    D = [q if isinstance(q, tuple) else (q.no, q.judul, q.skala, q.kop["rev"]) for q in LL]; D += [] if any(q[0] == no for q in D) else [(no, judul, "-", kop_lembar(kop, no).get("rev", "0"))]
     N = {"GN": "UMUM", "AR": "ARSITEKTUR", "ST": "STRUKTUR", "EL": "LISTRIK", "ME": "AC", "PL": "PIPA"}; U = list(N); D.sort(key=lambda q: (U.index(q[0][:2]) if q[0][:2] in U else 99, q[0])); L = Lembar(no, judul, "-", "umum", kop); x, y, n = 18, 27, 0
     with L.lapis("TEKS"), L.tag("judul"): L.teks(judul, x, 19, H["judul"], "bl", b=True); L.garis(x, 20.2, x + 110, 20.2, G["kusen"])
     for g in dict.fromkeys(q[0][:2] for q in D):

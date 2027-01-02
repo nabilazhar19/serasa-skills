@@ -44,7 +44,9 @@ Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pa
 | Satu benda dimodel satu kali. Dua benda padat tidak makan tempat yang sama | pintu terbuka dan tertutup dua-duanya terhitung, bidang atap saling tembus | M, L |
 | Satu bahan dan satu produk punya satu ukuran di model, gambar, dan RAB | enam tipe pintu ukurannya beda di RAB, DED, dan model | L |
 | Ukuran alat dan titik pipanya dari gambar teknis pabrik, bukan dari komponen 3D Warehouse | lubang kloset 395 mm dari dinding jadi, padahal tipenya butuh 470 | L |
-| Kode sesuai bendanya. Cocokkan ukuran dan letaknya, jangan percaya nama | kode shower dan pemanas air tertukar di dua toilet | L |
+| Kode sesuai bendanya. Cocokkan ukuran dan letaknya, jangan percaya nama | kode shower dan pemanas air tertukar di dua toilet. Kanopi baja berkode tangga, jadi sempat dihitung sebagai plat beton | L |
+| Benda yang kelihatan di model atau di DED lama muncul paling sedikit di satu lembar gambar | 14 batu alam di bibir kolam ada di model, tapi tidak ada di satu lembar pun | L |
+| Sesudah model diubah, luas dan volume tiap bahan per benda dibandingkan dengan sebelumnya | dua muka lantai jadi satu waktu dipotong ulang, luas bahannya ikut berubah | L |
 | Produk yang belum dipilih diisi yang setara dulu, dicek muat dari gambar pabriknya, lalu disebutkan ke PA. Keputusan desain yang belum ada ditulis MENUNGGU PUTUSAN dan ditanyakan | merek kran dan tipe kunci baru ketahuan kosong waktu digambar | L |
 
 ## Arsitektur
@@ -82,10 +84,31 @@ Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pa
 | Lebar bersih tangga diukur dari muka dalam pegangan, bukan dari tepi beton: paling sempit 800 kalau pegangannya di satu sisi, 690 kalau di dua sisi ([ringkasan IRC 2021 dari Boulder County](https://bouldercounty.gov/property-and-land/land-use/building/building-publications/residential-stairways-handrails-ramps-and-guards-b32/)). Tiang railing berdiri rata tepi beton di atas pelat tanam, tidak masuk ke tengah injakan | tiang di lembar contoh berdiri 95 dari tepi, jadi tangga selebar 840 tinggal 610 | L |
 | Stek yang berdiri di beton yang belum dicor ikut dicor. Bor dan lem cuma buat beton yang sudah jadi, sesudah letak besi di bawahnya diketahui | stek tiang meja ditulis dilem, padahal besi atas baloknya cuma 56 mm dari muka | L |
 | Sebelum beton lama dibor, selimut besi utamanya diukur, dan batas berhentinya ditulis di gambar | sisa jarak bor ke besi kolom lama tinggal 1 mm | L |
+| Sebelum menggali di sebelah beton lama, dipastikan dulu beton itu duduk di tanah atau di tiang. Batas dalam galiannya ditulis di lembar | | L |
 | Dua lubang plat yang sisa betonnya kurang dari 50 mm dihitung satu lubang, besi tepinya mengelilingi dua-duanya | selongsong freon dan pipa air berjarak 1,6 mm | L |
 | Yang harus ada sebelum cor ditulis di lembar beton yang dicor, lengkap letaknya dari as: pelat tanam, stek, selongsong, pipa kabel, dop | kaki railing dan kaki gerbang cuma ada di lembar bendanya | L |
 | Latei duduk di hebel utuh di dua sisinya dan tidak kena pipa di atas bukaan. Lubang akses ikut dicek | dua pipa menembus latei di atas panel akses | L |
 | Struktur yang mengganggu ruang, tangga, atau bukaan mengalah duluan ("Prioritas rancangan" di `aturan.md`) | kolom berdiri di jalur tangga | L |
+
+### Hitungan struktur
+
+Berlaku tiap kali hitungan dibuat, dibuka lagi, atau gambarnya berubah. Semua kejadiannya dari Andara, 2 Jan 2027: rangkanya lolos, tapi cek sambungannya memakai beban yang salah.
+
+| Aturan | Pernah kejadian | Cek |
+|---|---|---|
+| Hitungan lama baru boleh dipakai lagi kalau berat total dan gaya geser dasarnya keluar sama dengan catatannya. Pengali bebannya disimpan bersama hitungannya | sambungan dicek dengan dinding 0,9 kN/m², padahal rangkanya dirancang dengan 1,7 | L |
+| Sesudah gambar final, berat mati dijumlah ulang lapis per lapis dari gambarnya, lalu dibandingkan ke daftar beban. Tiap plat yang digambar harus ada bebannya | satu plat gudang belum pernah masuk, dinding roster nempel di balok yang salah, kanopi baja dihitung seperti plat beton. Selisihnya 2,6% berat rumah | L |
+| Dinding dan pasangan buat beban dipilih dari kode benda, bukan dari nama bahan atau grup, dan dihitung ulang tiap model berubah | beberapa dinding baru tidak ikut karena namanya beda | L |
+| Sambungan dicek dengan model yang sama dengan batangnya: tiang yang turun sesuai sondir, semua kondisi tanah, dan ujung yang melentur karena besinya mulur | ukuran lolos di satu model, steknya dicek di model lain | L |
+| Momen dicek di muka tumpuan, bukan di titik simpul. Tunggul lama di bawah kolom baru dicek dengan besinya sendiri | | L |
+| Beton baru yang ditempel ke beton lama dicek juga di tempat tempelannya berhenti. Di situ yang bekerja cuma beton lama, dengan lebar, tinggi, dan lengannya sendiri | ujung sloof dekat pipa lama dihitung kuat 39 kNm, aslinya 37 | L |
+| Puncak kolom dicek dari besi yang betul-betul tertahan di baloknya, dan dua arah sekaligus | kaitnya cuma masuk setengah, kuatnya dihitung penuh | L |
+| Ujung balok yang kaitnya pendek dicek dua kali: beban sehari-hari tidak boleh mulur, waktu gempa mulurnya dibatasi dan dimasukkan ke model. Selimut samping dihitung per batang, tinggi efektifnya dari semua lapis besi | | L |
+| Ujung balok yang besinya tidak bisa masuk ke penumpunya dikasih besi pengganti yang masuk kolom. Kalau dihitung sebagai engsel, kolom di sebelahnya dicek lagi | ujung yang dijadikan engsel bikin kolom kecil di sebelahnya lewat batas | L |
+| Jarak sengkang paling jauh setengah tinggi efektif di semua tempat yang butuh sengkang. `tulangan.cjs` membatasinya sendiri; tabel besi yang disusun tangan wajib dicek lagi | sepuluh balok setinggi 200 dan 250 sengkangnya 150 | L |
+| Tiap besi kolom atau balok ganti, susunan besi di pertemuannya dicek ulang. Dua kait berhadapan yang tidak muat: yang momennya kecil diputar ke luar dan dihitung sebagai besi lurus | | L |
+| Besi tambahan di plat dicek juga ke besi balok yang melintang di situ | dua kait tegak menembus besi atas balok | L |
+| Beban hidup waktu gempa boleh setengah, asal paling besar 4,8 kN/m² dan bukan garasi atau tempat orang berkumpul ([IBC 2018 pasal 1605.2](https://up.codes/s/load-combinations-using-strength-design-or-load-and-resistance-factor-design)). Di `struktur.json`: `beban.Le` | | L |
 
 ## MEP
 

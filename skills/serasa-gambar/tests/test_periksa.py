@@ -218,6 +218,17 @@ class Mesin(unittest.TestCase):
                 with L.lapis("PERABOT"): w and L.garis(285, 200, 310, 200, w)
                 L.ukur("v", 300, [180, 220], 50); o = L.B[-1]; self.assertEqual(o["j"], "ukur"); self.assertEqual(L._angka(o, True)[0][5], kotak); self.assertEqual(L._angka(o)[0][5], False)
 
+    def test_revisi_per_lembar(self):
+        """lembar yang berubah sesudah setnya keluar punya nomor revisi sendiri dan sebabnya di tabel PERBAIKAN. Lembar lain tetap nomor setnya, daftar gambar menulis nomor tiap lembar"""
+        import umum; from lembar import kop_lembar; k = {"rev": "1", "revisi": {"ST-0301": [["2", "BESI KOLOM", "02-01-27"], ["3", "SENGKANG", "05-01-27"]]}}
+        a, b = (Lembar(n, "JADWAL KOLOM", "1:20", "str_denah", k) for n in ("ST-0301", "ST-0302"))
+        self.assertEqual((a.kop["rev"], a.kop["perbaikan"], b.kop["rev"]), ("3", [["2. BESI KOLOM", "02-01-27"], ["3. SENGKANG", "05-01-27"]], "1")); self.assertNotIn("perbaikan", b.kop); self.assertNotIn("revisi", a.kop); self.assertEqual(a.kop_lewat, [])
+        self.assertEqual(kop_lembar({"rev": "1", "revisi": {}}, "GN-0002"), {"rev": "1"}); self.assertTrue(Lembar("ST-0301", "J", "1:20", "str_denah", {"revisi": {"ST-0301": [["2", "SENGKANG BALOK DAN SLOOF SEMUA LANTAI", "02-01-27"]]}}).kop_lewat)
+        T = umum.daftar_gambar(k, [a, b]).svg(); self.assertIn(">3<", T)
+        if not shutil.which("ruby"): self.skipTest("ruby tidak ada")
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "l.json"); json.dump({"lembar": [{"no": q.no, "judul": q.judul, "kop": q.kop, "isi": []} for q in (a, b)]}, open(f, "w")); r = subprocess.run(["ruby", "-W0", os.path.join(os.path.dirname(os.path.abspath(__file__)), "layout_tiruan.rb"), f], capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_catatan_kop(self):
         """catatan di kotak CATATAN di kop: lolos gerbang, ikut ke LayOut, dan yang kepanjangan ketangkep. Tulisan biasa di kop tetap ditolak"""
         b = lambda *isi: (lambda L: (L.catatan_kop("DITUNDA, JANGAN DIPASANG DULU", list(isi)), L)[1])(R.SEMUA["denah"]()); L = b("TANGKI AIR HUJAN DAN GALIANNYA.", "PIPA DI DALAM DINDING TETAP DIPASANG, DUA UJUNGNYA DITUTUP DOP.")

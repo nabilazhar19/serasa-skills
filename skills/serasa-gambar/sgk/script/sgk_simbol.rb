@@ -99,7 +99,7 @@ module SGK
   end
 
   # ---------------------------------------------------------------- kop A3 landscape, strip kanan
-  # f: proyek, pemilik, konsultan, alamat, arsitek, struktur, kontraktor, logo dan logo_kontraktor (path PNG), alamat_kontraktor, judul, skala, nomor, rev, untuk, kode, tgl
+  # f: proyek, pemilik, konsultan, alamat, arsitek, struktur, kontraktor, logo dan logo_kontraktor (path PNG), alamat_kontraktor, judul, skala, nomor, rev, untuk, kode, tgl, perbaikan [[isi, tgl], ...]
   # susun_judul: [[baris, ...], tinggi] dari lembar.susun_kop. Kalau ada, judul tidak dibungkus lagi di sini, jadi sama dengan pratinjaunya
   def kop(f)
     l, a, r, b = BINGKAI; x = KX; y = ->(mm) { b - mm }; tb = TB[:lihat]; hl = TB[:hatch]
@@ -113,6 +113,7 @@ module SGK
         # tabel perbaikan
         (0..7).each { |i| garis(x, y[200.4 - (i + 1) * 3.2], r, y[200.4 - (i + 1) * 3.2], hl) }; x1, x2 = x + 24.2, x + 35.5
         [x1, x2].each { |q| garis(q, y[200.4], q, y[168.5], hl) }; [['PERBAIKAN', (x + x1) / 2], ['TGL', (x1 + x2) / 2], ['PARAF', (x2 + r) / 2]].each { |s, q| teks(s, q, y[171.4], 1.6, j: :cc) }
+        (f[:perbaikan] || []).each_with_index { |(s, t), i| teks(s.to_s, x + 0.8, y[176.4 + i * 3.2], 1.45, j: :cl); teks(t.to_s, (x1 + x2) / 2, y[176.4 + i * 3.2], 1.3, j: :cc) }   # lembar yang berubah sesudah setnya keluar
         lb['PROYEK :', 168.5]; lb['PEMILIK :', 151.5]; lb['KONSULTAN :', 137.8]; lb['ARSITEK :', 96.4]; lb['STRUKTUR :', 85.3]; lb['KONTRAKTOR :', 72.0]; lb['JUDUL GAMBAR :', 44.0]
         lb['SKALA', 26.0]; xs = x + 28; garis(xs, y[26], xs, y[13.3], hl); garis(xs + 4.5, y[26], xs + 4.5, y[13.3], hl); 4.times { |i| garis(xs, y[26 - i * 3.175], r, y[26 - i * 3.175], hl) if i > 0; teks('TGL', xs + 2.25, y[26 - i * 3.175 - 1.6], 1.2, j: :cc) }
         xa, xb = x + 17.5, x + 30.5; [xa, xb].each { |q| garis(q, y[13.3], q, b, hl) }; [['DIKELUARKAN UNTUK', (x + xa) / 2], ['KODE GAMBAR', (xa + xb) / 2], ['NO. GAMBAR', (xb + r) / 2]].each { |s, q| teks(s, q, y[11.7], 1.3, j: :cc) }

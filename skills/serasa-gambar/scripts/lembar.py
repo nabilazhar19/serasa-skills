@@ -44,9 +44,16 @@ def susun_kop(t, h, maks=None, l=BINGKAI[2] - KX):
         h -= .1
 
 
+def kop_lembar(kop, no):
+    """kop satu lembar. kop["rev"] berlaku buat satu set. Lembar yang berubah sesudah setnya keluar ditulis di kop["revisi"]: {"ST-0301": [["2", "BESI KOLOM", "02-01-27"]]}, urut lama ke baru. Nomor revisinya jadi yang terakhir, isinya masuk tabel PERBAIKAN"""
+    k = dict(kop or {}); R = (k.pop("revisi", None) or {}).get(no)
+    if R: k["rev"], k["perbaikan"] = str(R[-1][0]), [["%s. %s" % (q[0], q[1]), q[2]] for q in R]
+    return k
+
+
 class Lembar(Kertas):
     def __init__(s, no, judul, skala, jenis, kop=None):
-        super().__init__(420.0, 297.0); s.no, s.judul, s.skala, s.jenis = no, judul, skala, jenis; s.kop = {"proyek": "", "pemilik": "", "konsultan": "", "alamat": "", "arsitek": "", "struktur": "", "kontraktor": "", "logo": "", "logo_kontraktor": "", "alamat_kontraktor": "", "tgl": "", "rev": "0", "untuk": "", "kode": no[:2], **(kop or {}), "judul": potong_judul(judul), "skala": skala, "nomor": no}
+        super().__init__(420.0, 297.0); s.no, s.judul, s.skala, s.jenis = no, judul, skala, jenis; s.kop = {"proyek": "", "pemilik": "", "konsultan": "", "alamat": "", "arsitek": "", "struktur": "", "kontraktor": "", "logo": "", "logo_kontraktor": "", "alamat_kontraktor": "", "tgl": "", "rev": "0", "untuk": "", "kode": no[:2], **kop_lembar(kop, no), "judul": potong_judul(judul), "skala": skala, "nomor": no}
         with s.cuma_svg(), s.lapis("KOP"): _kop(s, s.kop)
 
     def catatan_kop(s, judul, isi, warna="#c0161d"):
@@ -80,6 +87,9 @@ def _kop(K, f):
     x1, x2 = x + 24.2, x + 35.5
     for q in (x1, x2): K.garis(q, y(200.4), q, y(168.5), hl)
     for s, q in (("PERBAIKAN", (x + x1) / 2), ("TGL", (x1 + x2) / 2), ("PARAF", (x2 + r) / 2)): K.teks(s, q, y(171.4), 1.6, "cc")
+    for i, (s, t) in enumerate(f.get("perbaikan") or []):                     # yang paling lama paling bawah, tepat di atas judul kolomnya
+        K.teks(s, x + .8, y(176.4 + i * 3.2), 1.45, "cl"); K.teks(t, (x1 + x2) / 2, y(176.4 + i * 3.2), 1.3, "cc")
+        if lebar(s, 1.45) > x1 - x - 1.2 or i > 7: K.kop_lewat.append(s)
     for s, h in (("PROYEK :", 168.5), ("PEMILIK :", 151.5), ("KONSULTAN :", 137.8), ("ARSITEK :", 96.4), ("STRUKTUR :", 85.3), ("KONTRAKTOR :", 72.0), ("JUDUL GAMBAR :", 44.0), ("SKALA", 26.0)): lb(s, h)
     xs = x + 28; K.garis(xs, y(26), xs, y(13.3), hl); K.garis(xs + 4.5, y(26), xs + 4.5, y(13.3), hl)
     for i in range(4):

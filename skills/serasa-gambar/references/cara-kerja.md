@@ -83,6 +83,7 @@ Statusnya ditulis tiap satu lembar jadi, cukup lengkap supaya orang lain bisa me
 - Gambar dilihat sekali tiap versi yang sudah 0 salah, ditambah paling banyak dua potongan zoom di bagian padat.
 - Angka ukuran dan level dibaca dari data. Angka yang diketik basi begitu pipanya pindah.
 - Nilai menempel ke isi gambarnya. Tanggal dan revisi di kop diganti paling akhir, sekali, lalu `nilai.py kop`. Lembar yang isinya ikut berubah dicek bagian itu saja (`nilai.py beda`).
+- Set yang sudah dikirim lalu ada yang dibenerin: cuma lembar yang berubah yang naik nomor revisinya, dan sebabnya ditulis pendek di tabel PERBAIKAN di kopnya. Isinya di `kop["revisi"]`: `{"ST-0301": [["2", "BESI KOLOM", "02-01-27"]]}`. Daftar gambar menulis revisi tiap lembar, sampul menulis yang terbaru. Tanpa itu dua PDF dengan nomor revisi yang sama beredar di lapangan dan orang tidak tahu lembar mana yang harus diganti.
 - Satu lembar harus keluar persis sama tiap dirender. Isi `set()` diurutkan dulu sebelum digambar. Tiga lembar kabel pernah berubah urutan garisnya tiap dirender, jadi nilainya kedaluwarsa sendiri.
 - Keluaran `silang.py` itu daftar buat dibaca, bukan pasti salah. Di 138 lembar keluar sekitar 30 baris rujukan, dibaca lima menit, dan yang benar-benar salah ketangkap sebelum lembarnya dinilai orang.
 - Yang tidak pernah dipotong: melihat gambarnya, mencocokkan ke sumber, dan satu penilaian penuh dari orang lain.
