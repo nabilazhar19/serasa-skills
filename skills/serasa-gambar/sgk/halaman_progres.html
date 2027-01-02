@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progres gambar kerja {{PROYEK}}</title>
+<meta name="claude:search" content="Papan progres gambar kerja {{PROYEK}}, semua lembar A3 dipajang seperti di dinding studio. Tiap lembar ada statusnya, dari belum mulai sampai lolos cek, dan yang sudah digambar bisa dibuka lalu diperbesar. Bisa disaring per grup, misalnya denah, struktur, atau listrik. Nama lain: drawing set tracker, daftar lembar, pin-up wall.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d2d2d7,#424245);--fill:light-dark(#e8e8ed,#2c2c2e);--on:light-dark(#fff,#636366);--acc:light-dark(#0071e3,#2997ff);--ok:light-dark(#0e8a9e,#40c8e0);--acc4:light-dark(#1f7a36,#30d158);--jalan:#ff9f0a;--meja:light-dark(#dcdce1,#0c0c0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body:has(dialog[open]){overflow:hidden}
+h1,h2,p,ul{margin:0;padding:0}li{list-style:none}[hidden]{display:none!important}
+button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mut{color:var(--mut);font-size:14px}#jam{margin-top:3px}
+
+/* papan: angka, garis progres, jalur */
+#papan{background:var(--card);padding:20px 16px 16px}
+h1{font-size:22px;font-weight:600;letter-spacing:-.015em;line-height:1.15}
+.angka{display:flex;align-items:flex-end;gap:12px;margin:8px 0 12px}
+.angka b{flex:none;font-size:76px;font-weight:600;letter-spacing:-.045em;line-height:.86;font-variant-numeric:tabular-nums}
+.angka span{font-size:17px;line-height:1.25;max-width:11em;padding-bottom:1px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--fill);gap:1px}.bar i{display:block}
+.s1{background:var(--jalan)}.s2{background:var(--acc)}.s3{background:var(--ok)}.s4{background:var(--acc4)}.s0{box-shadow:0 0 0 1.5px var(--line) inset}
+.kunci{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 8px;font-size:15px}.kunci li{display:flex;align-items:center;gap:7px}.kunci b{font-weight:600;font-variant-numeric:tabular-nums}
+.dot{flex:none;width:9px;height:9px;border-radius:50%}
+#jalur{display:flex;gap:8px;overflow-x:auto;margin:14px -16px;padding:0 16px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px}#jalur::-webkit-scrollbar{display:none}
+#jalur li{flex:0 0 236px;scroll-snap-align:start;background:var(--bg);border-radius:14px;padding:11px 13px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-content:start}
+#jalur b{font-size:15px;font-weight:600}#jalur em{font:500 14px/1.5 inherit;font-style:normal;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}#jalur p{grid-column:1/-1;font-size:14px;line-height:1.35;color:var(--mut);min-height:2.7em}
+#jalur .bar{grid-column:1/-1;height:4px;margin-top:8px;border-radius:2px;background:var(--fill)}
+
+/* saringan */
+#saring{position:sticky;top:0;z-index:2;display:flex;gap:8px;padding:10px 16px;margin:0 -16px;background:var(--bg)}
+.mode{display:flex;background:var(--fill);border-radius:12px;padding:3px;flex:none}.mode button{min-height:44px;padding:0 9px;border-radius:9px;font-size:15px;white-space:nowrap}.mode [aria-pressed=true]{background:var(--on);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+select{flex:1 1 90px;max-width:260px;height:50px;border-radius:12px;padding:0 27px 0 12px;font-size:15px;appearance:none;-webkit-appearance:none;text-overflow:ellipsis;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 11px center}
+select option{background:var(--card);color:var(--ink)}
+
+/* dinding lembar */
+#dinding{padding:4px 16px 56px}
+h2{font-size:21px;font-weight:600;letter-spacing:-.015em;margin:22px 0 11px}#isi section:first-child h2{margin-top:8px}h2 span{font-size:15px;font-weight:400;letter-spacing:0;color:var(--mut);margin-left:5px;font-variant-numeric:tabular-nums}
+.kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px 12px;align-items:start}
+.lembar{display:block;width:100%;padding:0;text-align:left;border-radius:4px}
+.kertas{display:block;position:relative;width:100%;aspect-ratio:420/297;border-radius:3px;overflow:hidden}
+button .kertas{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.09),0 3px 10px rgba(0,0,0,.11);transition:transform .16s,box-shadow .16s}
+button .kertas img{display:block;width:100%;height:100%;object-fit:contain}
+@media(hover:hover){button.lembar:hover .kertas{transform:translateY(-3px);box-shadow:0 0 0 1px rgba(0,0,0,.09),0 10px 24px rgba(0,0,0,.2)}}
+.ket{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin-top:8px;font-size:14px;line-height:1.3}.ket b{font-weight:600}.ket span{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}.ket .dot{width:8px;height:8px}
+.lembar{position:relative}.cap{position:absolute;right:-5px;top:-7px;width:28px;height:28px;border-radius:50%;background:#1f7a36;box-shadow:0 0 0 2.5px var(--bg);display:grid;place-items:center}.cap svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.jd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:1.3;color:var(--mut);margin-top:1px}
+/* lembar yang belum ada: kertas kosong, garis kopnya doang */
+div.lembar .kertas{padding:9px 15.5% 6px 10px;font-size:13px;line-height:1.27;color:var(--mut);box-shadow:0 0 0 1px var(--line) inset;background:linear-gradient(90deg,#0000 87%,var(--line) 87% calc(87% + 1px),#0000 0)}
+div.lembar b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+div.lembar.kerja .kertas{box-shadow:0 0 0 1.5px var(--jalan) inset}div.lembar.kerja em{display:flex;align-items:center;gap:5px;font-style:normal;color:var(--ink);margin-top:3px}
+.hampa{padding:56px 0;max-width:30em;color:var(--mut)}
+
+/* lihat satu lembar */
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--meja);color:var(--ink);overflow:hidden}
+dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+.atas{display:flex;align-items:center;gap:6px;background:var(--card);padding:7px 14px 7px 6px;min-height:58px}
+.atas div{flex:1}.atas p{font-size:16px;line-height:1.25;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atas small{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}.atas small span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atas>span{font-size:14px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt{display:grid;place-items:center;min-width:46px;height:46px;border-radius:12px;padding:0 10px;font-size:15px;font-weight:500}.bt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bt:disabled{opacity:.28;cursor:default}
+@media(hover:hover){.bt:not(:disabled):hover{background:var(--fill)}}
+#meja{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#meja.tarik{cursor:grabbing}
+#kertas{position:absolute;left:0;top:0;background:#fff;box-shadow:0 2px 22px rgba(0,0,0,.22);transform-origin:0 0}#kertas img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+#muat{position:absolute;left:50%;bottom:14px;translate:-50%;background:var(--card);border-radius:20px;padding:6px 14px;font-size:14px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.16)}
+#cat{background:var(--card);border-top:1px solid var(--line);padding:0 16px;font-size:15px;max-height:34vh;overflow:auto}#cat summary{padding:11px 0;font-weight:600;cursor:pointer}#cat p{padding-bottom:10px;max-width:68ch}#cat ul{padding:0 0 12px 18px;max-width:68ch}#cat ul li{list-style:disc;padding:1px 0}
+.bawah{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--card);border-top:1px solid var(--line);padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px))}.bawah i{width:1px;background:var(--line);margin:9px 7px}
+#aksi{order:-1;flex:1 0 100%;display:flex;gap:8px;padding:3px 0 7px}#aksi button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 14px;border-radius:12px;font-weight:600;font-size:16px;background:var(--fill);white-space:nowrap}#aksi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#setuju{background:#1f7a36!important;color:#fff}#setuju[aria-pressed=true]{background:none!important;color:var(--acc4);box-shadow:0 0 0 2px var(--acc4) inset}#revisi[aria-pressed=true]{background:var(--jalan);color:#1d1d1f}#aksi button:disabled{opacity:.5}
+#meja.pilih{cursor:crosshair}#petunjuk{position:absolute;left:50%;top:12px;translate:-50%;background:var(--jalan);color:#1d1d1f;font-weight:600;border-radius:20px;padding:8px 16px;font-size:15px;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.2);pointer-events:none}
+
+@media(min-width:620px){.kisi{grid-template-columns:repeat(auto-fill,minmax(198px,1fr));gap:22px 18px}#papan{padding:26px 24px 18px}#jalur{margin-inline:-24px;padding-inline:24px}#dinding{padding-inline:24px}#saring{margin-inline:-24px;padding-inline:24px}.mode button{padding:0 16px}}
+@media(min-width:1000px){
+main{display:grid;grid-template-columns:352px minmax(0,1fr);align-items:start}
+#papan{position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 28px 22px;scrollbar-width:thin}
+h1{font-size:26px}.angka{margin:16px 0 14px}.angka b{font-size:96px}.angka span{font-size:19px;padding-bottom:2px}
+#jalur{display:block;overflow:visible;margin:16px 0;padding:0}#jalur li{background:none;border-radius:0;padding:8px 0 0}#jalur p{min-height:0}#jalur p:empty{display:none}#jalur .bar{height:3px;margin-top:7px}
+#dinding{padding:10px 32px 72px}#saring{margin-inline:-32px;padding:12px 32px}
+}
+@media(min-width:1000px){dialog[open]{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}.atas,.bawah{grid-column:1/-1}#cat{width:290px;max-height:none;border-top:0;border-left:1px solid var(--line);padding:6px 20px}}
+@media(min-width:760px){#aksi{order:1;flex:0 0 auto;padding:0;margin-left:auto}#aksi button{flex:none;min-width:132px;min-height:46px}.bawah{justify-content:flex-start;padding-inline:14px}}
+@media(max-height:600px){.atas{min-height:48px;padding-block:1px}.bawah{padding-block:0}#cat{max-height:42vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header id="papan">
+  <h1>Gambar kerja {{PROYEK}}</h1>
+  <p class="mut" id="jam">&nbsp;</p>
+  <p class="angka"><b id="n">0</b><span>dari <span id="tot">0</span> lembar udah bisa dilihat</span></p>
+  <div class="bar" id="bar" role="img" aria-label=""></div>
+  <ul class="kunci" id="kunci"></ul>
+  <p class="mut" id="cara">Preview: udah digambar, belum dicek. Lolos cek: udah diperiksa, dan yang nilai bukan yang gambar. Disetujui: Nabil udah oke. Buka lembarnya buat nyetujuin, atau pencet Revisi terus ketuk titik yang salah.</p>
+  <ul id="jalur" aria-label="Yang lagi dikerjain bareng"></ul>
+</header>
+<div id="dinding">
+  <div id="saring">
+    <div class="mode" role="group" aria-label="Lembar yang ditampilin"><button id="m-semua" data-m="semua">Semua</button><button id="m-ada" data-m="ada">Bisa dilihat</button><button id="m-baru" data-m="baru">Terbaru</button></div>
+    <select id="kel" aria-label="Pilih grup"></select>
+  </div>
+  <div id="isi"><p class="hampa">Lagi dimuat</p></div>
+</div>
+</main>
+
+<dialog id="lihat" aria-labelledby="ln">
+  <div class="atas">
+    <button class="bt" id="tutup" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div><p id="ln"></p><small><span class="dot" id="ld"></span><span id="ls"></span></small></div>
+    <span id="lk"></span>
+  </div>
+  <div id="meja"><div id="kertas"><img id="kecil" alt=""><img id="besar" alt=""></div><span id="muat">Lagi dimuat</span><span id="petunjuk" role="status" hidden></span></div>
+  <details id="cat"><summary>Catatan</summary><div id="catisi"></div></details>
+  <div class="bawah">
+    <div id="aksi" hidden><button id="revisi" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><path d="M12 7v5M9.5 9.5h5"/></svg><span>Revisi</span></button><button id="setuju" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Setujui</span></button></div>
+    <button class="bt" id="prv" aria-label="Lembar sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><i></i>
+    <button class="bt" id="kcl" aria-label="Kecilin"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="bt" id="pas">Pas layar</button>
+    <button class="bt" id="bsr" aria-label="Gedein"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><i></i>
+    <button class="bt" id="nxt" aria-label="Lembar berikutnya"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</dialog>
+
+<script>
+{
+const $ = i => document.getElementById(i), A = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const KATA = ['Belum mulai', 'Lagi digambar', 'Preview', 'Lolos cek', 'Disetujui'];
+const CEK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let hidup = null;      // persetujuan dari database. null = belum kebaca, sementara pakai yang ikut di status.json
+const acc = q => { const a = hidup ? hidup.get(q.no) : q.setuju; return a && q.g ? a.gambar === q.g ? 2 : 1 : 0 };      // 2 = disetujui, 1 = gambarnya berubah sesudah disetujui
+const st = q => acc(q) === 2 ? 4 : q.status;
+const label = q => acc(q) === 2 ? ['s4', 'Disetujui'] : acc(q) ? ['s1', 'Berubah, lihat lagi'] : q.revisi ? ['s1', `${q.revisi} revisi`] : ['s' + q.status, KATA[q.status]];
+const cari = no => D.lembar.find(q => q.no === no);
+const WIB = o => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...o }), JAM = WIB({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const S = { m: 'semua', k: '' }; let D = null, buka = '';
+const ingat = v => { try { if (v) localStorage.setItem('gk-saring', JSON.stringify(v)); else return JSON.parse(localStorage.getItem('gk-saring')) || {} } catch { } return {} };
+
+/* ---------- papan ---------- */
+const lalu = t => { const m = Math.floor((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'baru aja' : m < 60 ? `${m} menit lalu` : m < 1440 ? `${Math.floor(m / 60)} jam lalu` : `${Math.floor(m / 1440)} hari lalu` };
+const jam = () => { if (D) $('jam').textContent = `Keupdate ${JAM.format(new Date(D.waktu))} WIB, ${lalu(D.waktu)}` };
+const garis = G => { const n = i => G.filter(q => st(q) === i).length, ada = G.filter(q => q.g).length, semua = G.length; return [[4, n(4)], [3, n(3)], [2, ada - n(4) - n(3)], [1, G.filter(q => !q.g && q.status === 1).length]].filter(q => q[1] > 0).map(q => `<i class="s${q[0]}" style="width:${q[1] / semua * 100}%"></i>`).join('') };
+function papan() {
+  const L = D.lembar, ada = L.filter(q => q.g).length, n = KATA.map((_, i) => L.filter(q => st(q) === i).length);
+  $('n').textContent = ada; $('tot').textContent = L.length; $('bar').innerHTML = garis(L); $('bar').setAttribute('aria-label', `${ada} dari ${L.length} lembar udah bisa dilihat, ${n[3]} lolos cek, ${n[4]} disetujui`);
+  $('kunci').innerHTML = [4, 3, 2, 1, 0].map(i => `<li><i class="dot s${i}"></i><b>${n[i]}</b> ${KATA[i].toLowerCase()}</li>`).join('');
+  $('jalur').innerHTML = D.jalur.map(j => { const G = L.filter(q => q.jalur === j.id); return `<li><b>${A(j.nama)}</b><em>${A(j.ada)} / ${A(j.semua)}</em><p>${A(j.lagi)}</p><div class="bar">${garis(G)}</div></li>` }).join('');
+  $('kel').innerHTML = '<option value="">Grup</option>' + [...new Set(L.map(q => q.kelompok))].map(k => { const G = L.filter(q => q.kelompok === k); return `<option value="${A(k)}">${A(k)} (${G.filter(q => q.g).length}/${G.length})</option>` }).join(''); jam();
+}
+
+/* ---------- dinding ---------- */
+const cocok = () => { const L = D.lembar.filter(q => (!S.k || q.kelompok === S.k) && (S.m === 'semua' || q.g)); return S.m === 'baru' ? L.sort((a, b) => new Date(b.t) - new Date(a.t) || (a.no < b.no ? 1 : -1)) : L };
+const kartu = q => q.g
+  ? `<button class="lembar" data-no="${A(q.no)}" aria-label="Buka ${A(q.no)}, ${A(q.judul)}, ${A(label(q)[1].toLowerCase())}"><span class="kertas"><img src="${A(q.k)}" width="640" height="453" loading="lazy" decoding="async" alt=""></span><span class="ket"><b>${A(q.no)}</b><span class="sts"><i class="dot ${label(q)[0]}"></i>${S.m === 'baru' ? A(JAM.format(new Date(q.t))) : A(label(q)[1])}</span></span><span class="jd">${A(q.judul)}</span>${acc(q) === 2 ? `<span class="cap">${CEK}</span>` : ''}</button>`
+  : `<div class="lembar${q.status ? ' kerja' : ''}"><span class="kertas"><b>${A(q.no)}</b>${A(q.judul)}${q.status ? '<em><i class="dot s1"></i>Lagi digambar</em>' : ''}</span></div>`;
+function dinding() {
+  const L = cocok(), kisi = G => `<div class="kisi">${G.map(kartu).join('')}</div>`;
+  $('isi').innerHTML = !L.length ? `<p class="hampa">Belum ada yang bisa dilihat ${S.k ? 'di grup ini' : 'sekarang'}. Begitu ada lembar yang jadi, nongolnya di sini.</p>`
+    : S.m === 'baru' ? kisi(L) : [...new Set(L.map(q => q.kelompok))].map(k => { const G = D.lembar.filter(q => q.kelompok === k); return `<section><h2>${A(k)}<span> ${G.filter(q => q.g).length} dari ${G.length}</span></h2>${kisi(L.filter(q => q.kelompok === k))}</section>` }).join('');
+  for (const b of document.querySelectorAll('.mode button')) b.setAttribute('aria-pressed', b.dataset.m === S.m); $('kel').value = S.k; if ($('kel').selectedIndex < 0) $('kel').value = S.k = ''; antri();
+}
+function segar() {      // persetujuan berubah: tulis ulang angka dan tandanya di tempat, gambarnya nggak dimuat ulang
+  papan(); $('kel').value = S.k;
+  for (const b of document.querySelectorAll('button.lembar')) {
+    const q = cari(b.dataset.no), [c, t] = label(q), k = b.querySelector('.sts'); k.firstChild.className = 'dot ' + c; if (S.m !== 'baru') k.lastChild.textContent = t;
+    b.setAttribute('aria-label', `Buka ${q.no}, ${q.judul}, ${t.toLowerCase()}`); const p = b.querySelector('.cap'); if (acc(q) !== 2) p?.remove(); else if (!p) b.insertAdjacentHTML('beforeend', `<span class="cap">${CEK}</span>`);
+  }
+  if (buka) kepala();
+}
+const ganti = o => { Object.assign(S, o); ingat({ m: S.m }); const y = $('dinding').offsetTop; dinding(); if (scrollY > y) scrollTo(0, y) };
+document.querySelector('.mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ganti({ m: b.dataset.m }) });
+$('kel').addEventListener('change', e => ganti({ k: e.target.value }));
+$('isi').addEventListener('click', e => { const b = e.target.closest('button.lembar'); if (b) tampil(b.dataset.no) });
+
+/* ---------- lihat satu lembar ---------- */
+const meja = $('meja'), kertas = $('kertas'), kecil = $('kecil'), besar = $('besar'), W = 4200; let H = 2970, s = 1, x = 0, y = 0, pas = 1;      // s = piksel layar per piksel gambar
+const kotak = () => meja.getBoundingClientRect();
+function pasang() {
+  const r = kotak(), bw = W * s, bh = H * s, t = 40; x = bw <= r.width ? (r.width - bw) / 2 : Math.min(t, Math.max(r.width - bw - t, x)); y = bh <= r.height ? (r.height - bh) / 2 : Math.min(t, Math.max(r.height - bh - t, y));
+  kertas.style.width = bw + 'px'; kertas.style.height = bh + 'px'; kertas.style.transform = `translate(${x}px,${y}px)`; $('kcl').disabled = s <= pas * 1.001; $('bsr').disabled = s >= batas() * .999; antri();
+}
+const batas = () => Math.max(1.3, pas * 4);
+const zum = (f, cx, cy) => { const s0 = s; s = Math.min(batas(), Math.max(pas, s * f)); x = cx - (cx - x) * s / s0; y = cy - (cy - y) * s / s0; pasang() };
+const tengah = f => { const r = kotak(); zum(f, r.width / 2, r.height / 2) };
+function muatin() { const r = kotak(), m = Math.min(24, r.width * .03); pas = Math.max(.01, Math.min((r.width - 2 * m) / W, (r.height - 2 * m) / H)); s = pas; pasang() }
+const deret = () => { const L = cocok().filter(q => q.g); return L.some(q => q.no === buka) ? L : D.lembar.filter(q => q.g) };
+function kepala() {      // status dan tombol lembar yang lagi dibuka
+  const q = cari(buka), [c, t] = label(q), a = acc(q); $('ld').className = 'dot ' + c; $('ls').textContent = [t, q.skala && 'skala ' + q.skala, 'masuk ' + JAM.format(new Date(q.t))].filter(Boolean).join(', ');
+  const b = $('setuju'); b.hidden = !(db && pemilik && hidup); b.setAttribute('aria-pressed', a === 2); b.lastElementChild.textContent = a === 2 ? 'Disetujui' : a ? 'Setujui lagi' : 'Setujui';
+  const r = $('revisi'), p = pilih || mode; r.hidden = !CA; r.setAttribute('aria-pressed', p); r.lastElementChild.textContent = p ? 'Selesai' : 'Revisi'; $('aksi').hidden = b.hidden && r.hidden;
+  meja.classList.toggle('pilih', p); $('petunjuk').hidden = !p; $('petunjuk').textContent = 'Ketuk titik yang mau direvisi';
+}
+function tampil(no, z) {
+  const q = cari(no); if (!q?.g) return; buka = no; draf = null; if (!$('lihat').open) $('lihat').showModal();
+  $('ln').textContent = `${q.no}  ${q.judul}`; kepala();
+  const L = deret(), i = L.findIndex(r => r.no === no); $('lk').textContent = `${i + 1} / ${L.length}`; $('prv').disabled = i < 1; $('nxt').disabled = i > L.length - 2;
+  const c = (q.catatan ? `<p>${A(q.catatan)}</p>` : '') + (q.salah?.length ? `<p>Masih dibenerin:</p><ul>${q.salah.map(t => `<li>${A(t)}</li>`).join('')}</ul>` : '') + (q.paham != null ? `<p>Nilai gampang dipahami ${A(q.paham)} dari 10, teknis ${A(q.teknis)} dari 10.</p>` : '');
+  $('cat').hidden = !c; $('catisi').innerHTML = c; $('cat').open = innerHeight > 620;
+  H = 2970; kecil.src = q.k; besar.hidden = true; besar.removeAttribute('src'); kertas.setAttribute('aria-label', `${q.no} ${q.judul}`); $('muat').hidden = false; $('muat').textContent = 'Lagi dimuat'; muatin();
+  if (z) { const r = kotak(); s = Math.min(batas(), Math.max(pas, pas * z[0])); x = r.width / 2 - z[1] * W * s; y = r.height / 2 - z[2] * H * s; pasang() }
+  const b = new Image(); b.src = q.g; b.decode().then(() => {
+    if (buka !== no) return; const h = W * b.naturalHeight / b.naturalWidth; if (Math.abs(h - H) > 3) { H = h; muatin() } besar.src = b.src; besar.hidden = false; $('muat').hidden = true; const n = L[i + 1]; if (n) new Image().src = n.g;
+  }).catch(() => { if (buka === no) $('muat').textContent = 'Gambarnya gagal dimuat, coba buka lagi' });
+}
+const geser = d => { const L = deret(), n = L[L.findIndex(q => q.no === buka) + d]; if (n) tampil(n.no) };
+const tutup = () => { buka = ''; pilih = false; draf = null; $('lihat').close(); besar.removeAttribute('src'); antri() };
+$('tutup').onclick = tutup; $('prv').onclick = () => geser(-1); $('nxt').onclick = () => geser(1); $('kcl').onclick = () => tengah(1 / 1.6); $('bsr').onclick = () => tengah(1.6); $('pas').onclick = muatin;
+$('lihat').addEventListener('cancel', e => { e.preventDefault(); tutup() });
+$('lihat').addEventListener('keydown', e => { const f = { ArrowLeft: () => geser(-1), ArrowRight: () => geser(1), '+': () => tengah(1.6), '=': () => tengah(1.6), '-': () => tengah(1 / 1.6), '0': muatin }[e.key]; if (f && !e.metaKey && !e.ctrlKey) { e.preventDefault(); f() } });
+const jari = new Map(); let awal = null, ketuk = null;
+const sentuh = () => { const [a, b] = [...jari.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+meja.addEventListener('pointerdown', e => { if (e.button) return; meja.setPointerCapture(e.pointerId); jari.set(e.pointerId, { x: e.clientX, y: e.clientY }); awal = jari.size === 1 ? { x: e.clientX, y: e.clientY, t: Date.now(), pas: s <= pas * 1.01 } : null; meja.classList.add('tarik') });
+meja.addEventListener('pointermove', e => {
+  const p = jari.get(e.pointerId); if (!p) return; const q = { x: e.clientX, y: e.clientY };
+  if (jari.size === 1) { x += q.x - p.x; y += q.y - p.y; jari.set(e.pointerId, q); pasang(); return }
+  const a = sentuh(); jari.set(e.pointerId, q); const b = sentuh(), r = kotak(); x += b.x - a.x; y += b.y - a.y; zum(b.d / a.d, b.x - r.left, b.y - r.top);
+});
+const lepas = e => {
+  if (!jari.delete(e.pointerId)) return; if (!jari.size) meja.classList.remove('tarik'); if (!awal || jari.size || e.type === 'pointercancel') { awal = null; return }
+  const dx = e.clientX - awal.x, dy = e.clientY - awal.y, r = kotak(), kini = Date.now();
+  if ((pilih || mode) && CA && Math.hypot(dx, dy) < 10 && kini - awal.t < 600) { awal = null; tandai(e.clientX, e.clientY); return }
+  if (Math.hypot(dx, dy) < 10 && kini - awal.t < 350) { if (ketuk && kini - ketuk.t < 330 && Math.hypot(e.clientX - ketuk.x, e.clientY - ketuk.y) < 32) { ketuk = null; if (s > pas * 1.05) muatin(); else zum(3.2, e.clientX - r.left, e.clientY - r.top) } else ketuk = { x: e.clientX, y: e.clientY, t: kini } }      // ketuk dua kali: gedein, ketuk lagi: pas layar
+  else if (awal.pas && e.pointerType !== 'mouse' && Math.abs(dx) > 56 && Math.abs(dy) < 60) geser(dx < 0 ? 1 : -1);      // geser jari waktu pas layar: ganti lembar
+  awal = null;
+};
+meja.addEventListener('pointerup', lepas); meja.addEventListener('pointercancel', lepas);
+meja.addEventListener('wheel', e => { e.preventDefault(); const r = kotak(), k = e.ctrlKey ? .011 : e.deltaMode ? .06 : .0022; zum(Math.exp(-Math.max(-160, Math.min(160, e.deltaY)) * k), e.clientX - r.left, e.clientY - r.top) }, { passive: false });
+const ro = new ResizeObserver(() => { if (!buka) return; const p = s <= pas * 1.01, r = kotak(); if (p) muatin(); else { pas = Math.max(.01, Math.min(r.width * .94 / W, r.height * .94 / H)); pasang() } }); ro.observe(meja);
+
+/* ---------- setujui dan revisi. Persetujuan disimpan di database halaman, revisi jadi komentar yang nempel di titik gambarnya (jangkarnya "AR-0201@0.45,0.31": pecahan lebar dan tinggi kertas) ---------- */
+let db = null, pemilik = false, CA = null, mode = false, pilih = false, draf = null, utas = [], jadwal = 0;
+const kabar = t => { const p = $('petunjuk'); p.hidden = false; p.textContent = t; clearTimeout(kabar.t); kabar.t = setTimeout(() => { if (buka) kepala() }, 3500) };
+const letak = (u, v) => { const r = kotak(); return { x: r.left + x + u * W * s + scrollX, y: r.top + y + v * H * s + scrollY } };
+const urai = a => { const m = /^([A-Z]{2}-\d{4})@([\d.]+),([\d.]+)$/.exec(a); return m && { no: m[1], u: +m[2], v: +m[3] } };
+const titik = (X, Y) => { const r = kotak(), u = (X - r.left - x) / (W * s), v = (Y - r.top - y) / (H * s); return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? { no: buka, u, v } : null };
+const nama = p => [`${p.no}@${p.u.toFixed(4)},${p.v.toFixed(4)}`, letak(p.u, p.v), { label: `${p.no}, ${Math.round(p.u * 100)}% dari kiri, ${Math.round(p.v * 100)}% dari atas`, detail: `${cari(p.no).judul}, ${cari(p.no).g}` }];
+function taruh() {      // pin komentar: di lembar yang dibuka nempel ke titiknya, di dinding nempel ke gambar kecilnya
+  jadwal = 0; if (!CA) return; const M = {}, r = kotak();
+  for (const t of utas) {
+    const a = urai(t.anchor); if (!a) continue; M[t.id] = null;
+    if (buka) { if (a.no === buka) { const p = letak(a.u, a.v), X = p.x - scrollX, Y = p.y - scrollY; if (X >= r.left && X <= r.right && Y >= r.top && Y <= r.bottom) M[t.id] = p } }
+    else { const k = document.querySelector(`button.lembar[data-no="${a.no}"] .kertas`)?.getBoundingClientRect(); if (k) M[t.id] = { x: k.left + k.width * a.u + scrollX, y: k.top + k.height * a.v + scrollY } }
+  }
+  if (draf) M.composer = buka === draf.no ? letak(draf.u, draf.v) : null; CA.placed(M);
+}
+const antri = () => { if (CA && !jadwal && (utas.length || draf)) jadwal = requestAnimationFrame(taruh) };
+async function tandai(X, Y) {
+  const p = titik(X, Y); if (!p) return; draf = p;
+  try { if (!(await CA.compose(...nama(p))).opened) draf = null } catch { draf = null; kabar('Kotak catatannya gagal kebuka, coba lagi') }
+}
+$('revisi').onclick = () => { if (mode) CA.exitMode(); pilih = mode ? false : !pilih; kepala() };
+$('setuju').onclick = async () => {
+  const q = cari(buka), b = $('setuju'), d = db.doc('setuju/' + q.no), batal = acc(q) === 2; b.disabled = true;
+  try { await (batal ? d.delete() : d.set({ gambar: q.g, waktu: new Date().toISOString() })) } catch { kabar('Belum kesimpen, coba lagi') } b.disabled = false;
+};
+document.addEventListener('click', e => { if (mode && CA && !buka && !e.target.closest('button,select,a')) CA.compose(...CA.domAnchor(e.target, e)).catch(() => { }) });
+async function sambung() {
+  if (!window.claude?.use) return;
+  claude.use('comments').then(async k => {
+    CA = await k?.customAnchors?.({
+      mode: on => { mode = on; if (!on) utas = []; if (buka) kepala() }, threads: l => { utas = l; taruh() }, composing: b => { if (!b) draf = null },
+      reveal: id => { const a = urai(utas.find(t => t.id === id)?.anchor || ''); if (a) tampil(a.no, [3, a.u, a.v]) },
+      move: (id, at) => { const p = buka && titik(at.x - scrollX, at.y - scrollY); if (!p) return null; const [anchor, di, o] = nama(p); return { anchor, at: di, ...o } }
+    }) || null; if (buka) kepala();
+  }).catch(() => { });
+  const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]); pemilik = await u?.isOwner() ?? false; db = d;
+  db?.collection('setuju').onSnapshot(n => { hidup = new Map(n.docs.map(q => [q.id, q.data()])); segar() }, () => { hidup = null; segar() });
+}
+
+/* ---------- mulai. Tiap ada versi baru halamannya kemuat ulang sendiri, jadi saringan, posisi, dan lembar yang lagi dibuka dibalikin ---------- */
+async function mulai(d) {
+  d = d || {}; Object.assign(S, { m: 'semua', k: '' }, ingat(), d.S);
+  try { const r = await fetch('status.json', { cache: 'no-store' }); if (!r.ok) throw r.status; D = await r.json() } catch { $('isi').innerHTML = '<p class="hampa">Datanya gagal dimuat. Coba muat ulang halamannya.</p>'; return }
+  papan(); dinding(); if (d.y) scrollTo(0, d.y); setInterval(jam, 3e4); pilih = !!d.pilih; sambung().catch(() => { });
+  const dari = () => location.hash.slice(1); if (d.S ? d.no : dari()) tampil(d.S ? d.no : dari(), d.z);
+  addEventListener('hashchange', () => { if (dari()) tampil(dari()) });
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => { const r = buka && kotak(); return { S: { ...S }, y: Math.round(scrollY), no: buka, pilih, z: buka ? [s / pas, (r.width / 2 - x) / (W * s), (r.height / 2 - y) / (H * s)] : null } });
+if (hot?.ready) hot.ready(mulai); else mulai(hot?.data);
+}
+</script>
+</body>
+</html>

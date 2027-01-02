@@ -1,0 +1,18 @@
+{
+  "earth": {},
+  "wells": [
+    {"id":"A","feasible":true,"distances_m":{"septic":12,"resapan":7}},
+    {"id":"B","feasible":true,"distances_m":{"septic":11,"resapan":10.5}}
+  ],
+  "functional":[{"id":"tangga-putar","rab_row":"Akses atap"},{"id":"tangga-monyet"}],
+  "loads":[
+    {"id":"ac-kamar","house":"Rumah","qty":2,"va":800,"source":"MEP dan denah"},
+    {"id":"kulkas","house":"Rumah","qty":1,"w":160,"pf":0.8,"estimated":true,"source":"fungsi dapur, milik penghuni"}
+  ],
+  "structure":[
+    {"id":"K1","basis":"DED","source":"S-02 contoh","gross_m3":0.18,"overlap_m3":0.01,
+     "faces_m2":3.0,"excluded_m2":0.2,
+     "ulir":[{"qty":8,"cut_m":3.4,"kg_m":1.04}],
+     "polos":[{"qty":20,"cut_m":0.93,"kg_m":0.395}]}
+  ]
+}

@@ -8,6 +8,7 @@ Format mengikuti standar Agent Skills (`SKILL.md` + `scripts/` + `references/`),
 - `scripts/skp_extract.rb` — plugin SketchUp v2.4: take-off (`SerasaRAB.takeoff`), ekspor 3D, menu Extensions › Serasa RAB
 - `scripts/setup.py` (+ `setup.bat` Windows, `setup.command` Mac) — pemasang sekali klik: plugin ke semua versi SketchUp, viewport, library Python
 - `viewport/` — Viewport RAB lokal (`viewport/tools.py` untuk agen apa pun); lihat `references/viewport.md`
+- `scripts/frs.py` — [pemeriksaan FRS](references/frs.md) untuk sumur, datum, daya, akses fungsional dan rincian beton
 - `scripts/build_rab.py` — membangun & menulis sheet dari input JSON; `--push` via service account (mode `--prepare template` / `clone:<tab>`), atau file siap kirim untuk connector
 - `references/` — metode take-off, pemetaan pekerjaan → AHS live, rekonsiliasi volume, revisi bertahap, format input, format & jebakan Google Sheets
 - `examples/mini_input.json` — contoh ringkas format template Nov 2026 (baca ini dulu)
@@ -15,6 +16,9 @@ Format mengikuti standar Agent Skills (`SKILL.md` + `scripts/` + `references/`),
 - `examples/legacy/`, `scripts/legacy/` — format lama (MASTER AHS), hanya untuk file lama
 
 ## Instalasi
+
+Untuk impor portal, pasang [serasa-strfast 2.0](https://github.com/timserasaarchitect-code/serasa-skills/tree/serasa-strfast-2.0/skills/serasa-strfast) sebagai skill pendamping. Periksa keberadaan `scripts/placement.rb` dan `scripts/os_bridge.rb`. Versi StrFast lama belum menghasilkan daftar `placement`. Uji 3D RAB dari direktori skill dengan `python3 -m unittest discover -s scripts` dan `python3 viewport/tools.py check`.
+
 **Claude Code / Claude (desktop)**: salin folder ke `~/.claude/skills/serasa-3drab/` (personal) atau `<repo>/.claude/skills/serasa-3drab/` (per proyek).
 
 **Codex (CLI/IDE)**: salin folder ke `~/.codex/skills/serasa-3drab/` (atau `.codex/skills/` di repo). Codex membaca `SKILL.md` yang sama. Jika versi Codex belum mendukung skills, tambahkan ke `AGENTS.md`:

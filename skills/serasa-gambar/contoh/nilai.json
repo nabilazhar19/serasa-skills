@@ -1,0 +1,232 @@
+{
+ "GN-0002": {
+  "sidik": "583e825bd87e",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Sepuluh baris dicocokkan satu-satu dengan kop lembarnya: nomor, judul, skala, dan revisi sama semua. Judul DAFTAR GAMBAR sekarang ada di bidang gambarnya, jadi kebaca dari jauh."
+ },
+ "GN-0003": {
+  "sidik": "78e1a0fb96a5",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   1,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Tebal garis contohnya diukur dan pas 0,70 sampai 0,09, warna pipanya sama dengan denah dan atap, singkatan LT, PT, dan arah buka pintu sudah satu arti. Sisa satu: arsir titik dipakai dua bahan.",
+  "salah": [
+   {
+    "di": "Dilihat dari atas, baris SEMEN ACI, ATAU MEMBRAN BITUMEN BERBUTIR",
+    "apa": "Satu arsir titik buat dua bahan. Bedanya garis sambungan rol tiap 900, dan itu baru ditulis di legenda AR-0205.",
+    "harus": "Di proyek yang punya dua-duanya di satu lembar, kasih baris sendiri buat membran: titik dengan garis sambungan rol.",
+    "wajib": false
+   }
+  ]
+ },
+ "AR-0202": {
+  "sidik": "87a2e47699f9",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Pipa hujan tiap talang dan dak kelihatan turunnya di mana dan diukur dari as, beton shower ikut turun sampai SFL +3.150, meja wastafel muat badannya, dan pintu P2 nempel kolom. Angkanya sama dengan AR-0205, AR-0401, AR-0804, dan AR-1001."
+ },
+ "AR-0205": {
+  "sidik": "e3ec2206b4b5",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   1,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Bidang 7 derajat pakai membran, dak punya dua peluap, dan semua lubang air hujan diukur dari as, sama dengan AR-0202 dan AR-1201. Sisa satu: talang galvalum belakang belum punya detail sendiri.",
+  "salah": [
+   {
+    "di": "Talang galvalum belakang, 4.875 sampai 5.278 dari as 1",
+    "apa": "Bentuk dan dudukannya cuma kelihatan di Potongan 1 skala 1:50.",
+    "harus": "Di set lapangan tambah detail talang galvalum 1:10: hollow dudukan, lisplang, lipatan ke atap, dan corong pipanya.",
+    "wajib": false
+   }
+  ]
+ },
+ "AR-0401": {
+  "sidik": "ed169a44e424",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   1,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Tinggi plafon ditulis dari lantai jadi, rangkanya satu versi di semua lembar dan gantungannya nempel ke plat, kuda-kuda, atau hollow melintang, shower digambar dari sisi yang bener, talang galvalum duduk di hollow.",
+  "salah": [
+   {
+    "di": "Nama ruang TOILET, antara dinding as 2 dan kaca shower",
+    "apa": "Lima baris tulisan kejepit di bidang selebar 450, jadi kalah jelas dari nama ruang lain.",
+    "harus": "Kalau ruangnya sesempit ini, kotak nama ruang ditaruh di luar potongan dengan garis petunjuk.",
+    "wajib": false
+   }
+  ]
+ },
+ "AR-0804": {
+  "sidik": "9556662a0142",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   1,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Kedap air floor drain sekarang masuk ke sok 45 dan celah lubangnya diisi grout, pemanas punya tempat, tinggi, dan dudukan beton dengan dynabolt yang jarak tepinya sesuai pabrik. Sisa satu: titik pipa kloset jongkok belum ada angkanya.",
+  "salah": [
+   {
+    "di": "CL2, kloset jongkok TOTO CE7",
+    "apa": "Titik pipa buangnya ditulis IKUT BARANG DATANG, jadi lubang plat dibikin longgar 580X480.",
+    "harus": "Begitu barangnya ada, ukur as lubang buang dari dua sisi badan dan tulis angkanya.",
+    "wajib": false
+   }
+  ]
+ },
+ "AR-1001": {
+  "sidik": "accccd228e68",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Sisi luar tiang railing rata tepi beton, rantai as tiangnya ditulis, dan lebar bersih 760 dan 800 disebut di tabel. Railing lantai 2 digambar putus, hidung granit 32, sloof as D ada besi dan lantai kerjanya."
+ },
+ "AR-1002": {
+  "sidik": "f7ff51d3e719",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Panjang besi di tabel dijumlah ulang dan pas. Besi 12 menerus sampai balok bordes, lewatan stek 500, selimut balok 40, tiap tekukan sengkang melingkari besi, dan letak 22 pelat tanam diukur dari as. Kaki railing dihitung: pemakaian beton paling tinggi 0,87."
+ },
+ "AR-1003": {
+  "sidik": "72d9ebfa8472",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   1,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Tiang dilas ke pelat tanam yang ikut dicor, jadi nggak ada baut di beton atau hebel. Celah bawah rel 80 di bordes, bola 150 nggak lewat di anak tangga, dan tiang terakhir berdiri sendiri di depan dinding. Sisa satu: dua railing lain belum ada tampaknya.",
+  "salah": [
+   {
+    "di": "Tampak railing, catatan 2",
+    "apa": "Cuma jalur 1 yang punya tampak. Railing jalur 2 dan Lantai 2 lewat catatan dan tabel letak di AR-1002.",
+    "harus": "Di set lapangan tambah tampak jalur 2 dan Lantai 2, 1:20, lengkap jarak tiangnya.",
+    "wajib": false
+   }
+  ]
+ },
+ "AR-1201": {
+  "sidik": "bc8e55ba8966",
+  "oleh": "pemeriksa contoh 2 Jan 2027, catatannya dicek ulang satu per satu sesudah dibenerin",
+  "paham": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "teknis": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "alasan": "Talang punya level lengkap dari +5.300 sampai +6.150, pipa hujannya turun lurus di boks, kotak gypsum berhenti di 750 dari as 1, siku dan dynabolt-nya bisa dibeli dan jarak tepinya 75 sesuai pabrik, kedap air floor drain masuk ke sok."
+ }
+}

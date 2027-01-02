@@ -1,0 +1,126 @@
+[
+{
+"u": "(c) 1 m2 Pembersihan dan Pengupasan Permukaan Tanah (Striping ) s.d. Tanaman Ø 2cm",
+"c": "G12"
+},
+{
+"u": "1 m2 Pekerjaan Acian",
+"c": "D80"
+},
+{
+"u": "1 m2 Plesteran tebal 1 cm, dengan mortar tipe N (5,2 MPa)",
+"c": "D69"
+},
+{
+"u": "1 m3 pemadatan tanah per 20 cm menggunakan alat timbris secara manual",
+"c": "K91"
+},
+{
+"u": "1 m3 urukan kembali galian tanah ( >0 s.d 200 m3) tanpa pemadatan secara manual",
+"c": "K84"
+},
+{
+"u": "1 m3 urukan pasir uruk untuk volume s.d 200 m3 tanpa pemadatan secara manual",
+"c": "K85"
+},
+{
+"u": "Pekerjaan Waterproofing, Merek Asian",
+"c": "WP2"
+},
+{
+"u": "Pemasanga 1 Unit Saklar Ganda",
+"c": "K690"
+},
+{
+"u": "Pemasanga 1 Unit Saklar Tunggal",
+"c": "K689"
+},
+{
+"u": "Pemasangan 1 Unit Fitting + 9 Watt LED",
+"c": "K702"
+},
+{
+"u": "Pemasangan 1 Unit MCB Box",
+"c": "K688"
+},
+{
+"u": "Pemasangan 1 m pipa PVC D, DN. 1-1/2\" (40 mm)",
+"c": "K757"
+},
+{
+"u": "Pemasangan Batu Split Ground Cover",
+"c": "F115"
+},
+{
+"u": "Pemasangan Floor Drain TX1BV1N, Merek Toto",
+"c": "SF3"
+},
+{
+"u": "Pemasangan Hand Shower Onda / Setara",
+"c": "SS4"
+},
+{
+"u": "Pemasangan Insulasi Atap Bubble Aluminium Foil 4 mm",
+"c": "R14"
+},
+{
+"u": "Pemasangan Karpus Nok Spandek Metal",
+"c": "R24"
+},
+{
+"u": "Pemasangan Kran CLS, Merek Onda",
+"c": "SK1"
+},
+{
+"u": "Pemasangan Pipa PVC AW 2 inch, Merek Wavin / Rucika",
+"c": "PL6"
+},
+{
+"u": "Pemasangan Pipa PVC AW 3/4 inch, Merek Wavin / Rucika",
+"c": "PL2"
+},
+{
+"u": "Pemasangan Pipa PVC D 3 inch, Merek Wavin / Rucika",
+"c": "PL12"
+},
+{
+"u": "Pemasangan Pipa PVC D 4 inch, Merek Wavin / Rucika",
+"c": "PL13"
+},
+{
+"u": "Pemasangan Stop Kontak Dinding Leona White, Merek Schneider",
+"c": "E1"
+},
+{
+"u": "Pemasangan dan Material Instalasi Penerangan",
+"c": "PE1"
+},
+{
+"u": "Pemasangan dan Material Instalasi Stop Kontak",
+"c": "PE2"
+},
+{
+"u": "Pembuatan Bak Kontrol dengan Tutup Beton",
+"c": "BK1"
+},
+{
+"u": "Pengecatan Dinding Eksterior Putih 4 Season Exterior White, Merek TOA",
+"c": "W20"
+},
+{
+"u": "Pengecatan Dinding Interior Catylac Interior, Merek Dulux",
+"c": "W1"
+},
+{
+"u": "Penggalian 1 m3 tanah biasa sedalam 0 s.d. 1 m untuk volume s.d. 200 m3 secara manual",
+"c": "K36"
+},
+{
+"u": "Penggalian 1 m3 tanah biasa sedalam > 1 s.d. 2 m untuk volume s.d 200 m3 secara manual",
+"c": "K39"
+},
+{
+"u": "Penyediaan Listrik Kerja per Bulan (Token Listrik selama Pekerjaan Berlangsung)",
+"c": "PP5"
+}
+]

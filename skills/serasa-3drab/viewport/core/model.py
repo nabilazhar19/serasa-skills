@@ -166,6 +166,7 @@ def load(cfg, base=None):
         r["manual"] = (r["src"] or {}).get("manual")
         r["bind"] = ((r["src"] or {}).get("bind") or {}).get("mode")
         r["conflict"] = (r["src"] or {}).get("conflict")
+        if row.get("material_proposal"): r["material_proposal"] = row["material_proposal"]
         if row.get("estimated"): r["estimated"] = True; r["quantity_note"] = row.get("quantity_note")
         if k == "ahs":
             a = ahs_by.get(c[5], {})

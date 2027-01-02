@@ -34,7 +34,8 @@ boleh luwes sesuai jenis objek, tetapi setiap angka harus bisa ditelusuri ke obj
 | railing / handrail / list | panjang (m1) | |
 | kusen / pintu / jendela | unit + analisa bukaan | lihat analisa.md |
 | sanitair, lampu, perangkat | jumlah komponen (`parts.count`) | |
-| struktur (kolom, balok, pelat, pondasi) | **hanya bila pengguna menyatakan model struktur ada** (biasanya tag `STR`): volume beton per elemen, besi = rasio kg/m³ wajar (tandai estimasi), bekisting = luas muka | tanpa model struktur → pending |
+| tangga monyet, tangga putar, akses servis, catwalk, penutup lubang dan akses fungsional lain | jumlah, panjang, luas atau berat sesuai komponen dan AHS | cek rangka, anak tangga, bordes, pengaman, angkur, finishing dan pemasangan. Tautkan paket pemilik, termasuk objek generik |
+| struktur (kolom, balok, pelat, pondasi, tangga beton) | gambar dan detail struktur lalu StrFast untuk bagian yang belum tersedia | [empat komponen per elemen](kubikasi-beton.md), termasuk bekisting. Hanya data tanpa dasar tetap pending |
 | kontur / tapak | luas tapak (persiapan, pembersihan) | bukan dikecualikan bila dipakai pekerjaan persiapan |
 
 Yang boleh dikecualikan hanya yang jelas bukan pekerjaan konstruksi (vegetasi, mobil, orang, furnitur lepas, objek
@@ -58,11 +59,10 @@ tulis catatan untuk agen agar pekerjaannya ditambahkan.
 - Harga pasar wajar dari supplier/distributor resmi; bukan harga promo/terendah marketplace.
 
 ## Kewajaran total (acuan proyek Serasa)
-- Total biaya langsung **dengan struktur**: **Rp5,5–7 jt per m² luas ekuivalen**. Tanpa struktur (struktur pending) rentang
+- Total biaya langsung **dengan struktur**: **Rp5,5–7 jt per m² luas ekuivalen**. Bila struktur dikecualikan atau seluruhnya belum dapat dikuantifikasi, rentang
   dikurangi porsi struktur ±26% → ±Rp4,1–5,2 jt/m².
 - Acuan: RAB Royal Blossom House (full spec, HPP Rp1.005.273.650) — luas ekuivalen 149,4 m² → **Rp6,73 jt/m²**.
-- Luas ekuivalen (koefisien Serasa, sama dengan RBL): bangunan induk ×1 · teras ×0,5 · void/dak ×0,5 · carport beratap ×0,3 ·
-  carport tanpa atap ×0,1 · planter ×0,1. Tulis di input `luasan.ekuivalen` (m²) dan rinciannya di `luasan.note`.
+- Ambil luas konstruksi ekuivalen dan koefisien dari [Rekap RAB](rekap-rab.md). Tulis hasil pada `luasan.ekuivalen` (m²) dan dasarnya pada `luasan.note`.
 - Porsi bab RBL (pembanding kasar, rumah 2–3 lantai full spec): persiapan 5% · struktur 26% · dinding (pasangan+plester+aci) 11% ·
   kusen 11% · atap 8% · plumbing & sanitair 10% · listrik 8% · finishing (dinding+lantai+plafon) 15% · lain-lain 3% · kolam 3%.
 - Di bawah rentang → periksa cakupan (objek merah), bab yang porsinya jauh di bawah acuan, dan spek yang terlalu murah,
