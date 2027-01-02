@@ -87,11 +87,16 @@ def level_z(z, LV):
     return lv
 
 
-def tahap_el(e, T, L0):
-    c = e["c"]
-    if c == "plumbing" and e.get("b") and e["b"][5] < L0 + 1: c = "plumbing-bawah"
-    p = [t for t in T if c in t["c"]]
-    return (next((t["id"] for t in p if t["lv"] == e.get("lv")), None) or (p[0]["id"] if p else T[-1]["id"]))
+def tahap_el(e, T, L0, LV=None):
+    """tahap satu elemen. L0 = peil lantai dasar (cm), LV = [(kode level, ambang z)] buat elemen yang levelnya kosong"""
+    c, b, lv = e["c"], e.get("b"), e.get("lv")
+    # pipa yang sisi atasnya di bawah lantai dasar dipasang dan diuji sebelum tanahnya ditutup, bukan bareng pipa di dinding
+    if c == "plumbing" and "kolam" in str(e.get("sys") or ""): c = "luar"                  # pipa dan alat kolam ikut pekerjaan halaman
+    elif c == "plumbing" and b and b[5] < L0 - 4: c = "plumbing-bawah"
+    elif c == "pondasi" and b and b[2] > L0 + 100: c = "plumbing"                          # umpak alat di atap dipasang bareng alatnya, bukan bareng pondasi
+    p = [t for t in T if c in t["c"]]; ada = {t["lv"] for t in p}
+    if lv not in ada and b and LV: lv = level_z(b[2], [x for x in LV if x[0] in ada])      # toren, filter, menara tanpa level: ikut tingginya, bukan jatuh ke lantai dasar
+    return next((t["id"] for t in p if t["lv"] == lv), None) or (p[0]["id"] if p else T[-1]["id"])
 
 
 def bungkus(parts, mats, U=.05):
@@ -115,14 +120,14 @@ def paket(d, out):
         if isinstance(r, dict) and r.get("kode"): bar.setdefault(r["kode"], []).append([r.get("bentuk"), r.get("d"), r.get("jml"), r.get("potong"), r.get("kg")])
     lv = sorted({e.get("level") for e in me["elements"] if e.get("level")}, key=lambda s: float((re.search(r"[-+]?\d+(?:\.\d+)?", s) or re.match("", "0")).group(0) or 0)); inti = [x for x in lv if any(e.get("level") == x and kelas(e.get("tipe"), e.get("tag"), kat) in ("kolom", "dinding") for e in me["elements"])] or lv
     LVZ = sorted(((x["kode"], float(x.get("z") or 0)) for x in pj.get("level") or [] if isinstance(x, dict) and x.get("kode") in inti), key=lambda t: t[1])
-    T = urutan(meta.get("tier"), inti); L0 = next((float(x.get("z") or 0) for x in pj.get("level") or [] if isinstance(x, dict) and x.get("kode") == "L+000"), 0.0); E, peta = [], {}
+    T = urutan(meta.get("tier"), inti); L0 = next((float(x.get("elev") or 0) for x in pj.get("level") or [] if isinstance(x, dict) and x.get("kode") == "L+000"), 0.0); E, peta = [], {}
     for e in me["elements"]:
         c = ikut_disiplin(kelas(e.get("tipe"), e.get("tag"), kat), e); x = dict(i=len(E), k=e.get("kode"), t=e.get("tipe"), n=e.get("nama"), c=c, v=e.get("vol"), d=e.get("dims"), b=e.get("bbox"), lv=e.get("level"), r=e.get("ruang"))
         for a, b in (("sys", "sys"), ("D", "D")):
             if e.get(a) not in (None, ""): x[b] = e[a]
         if bar.get(e.get("kode")): x["bar"] = bar[e["kode"]]
         if e.get("fase"): x["fase"] = e["fase"]
-        x["th"] = tahap_el(x, T, L0); peta[e.get("kode")] = x["i"]; E.append(x)
+        x["th"] = tahap_el(x, T, L0, LVZ); peta[e.get("kode")] = x["i"]; E.append(x)
     mats, mi, parts, ekor = [], {}, [], {}
     for m in m3["meshes"]:
         if not m.get("p"): continue
@@ -136,7 +141,7 @@ def paket(d, out):
                 c0 = kelas(None, tg, kat)
                 if c0 == "lain":                               # kayu, kain, dan sejenisnya di tag arsitektur itu finishing, bukan perabot yang boleh disembunyikan
                     c0 = kelas_mat(ky[1]); c0 = "lain" if c0 == "perabot" and re.search(r"(^|/)ARS", tg, re.I) else c0
-                x = dict(i=len(E), k=None, t=None, n=f"{tg.split('/')[-1]} · {ky[1]} (belum berkode)", c=c0, b=None, lv=lvm); x["th"] = tahap_el(x, T, L0); ekor[ky] = x["i"]; E.append(x)
+                x = dict(i=len(E), k=None, t=None, n=f"{tg.split('/')[-1]} · {ky[1]} (belum berkode)", c=c0, b=None, lv=lvm); x["th"] = tahap_el(x, T, L0, LVZ); ekor[ky] = x["i"]; E.append(x)
             i = ekor[ky]; a = E[i]["b"]; b = [*v.min(0).tolist(), *v.max(0).tolist()]; E[i]["b"] = b if a is None else [*[min(p, q) for p, q in zip(a[:3], b[:3])], *[max(p, q) for p, q in zip(a[3:], b[3:])]]
         parts.append((i, mi[key], v))
     # tahap lantai teratas yang tidak punya objek sama sekali dibuang, nomor tahap dirapatkan lagi

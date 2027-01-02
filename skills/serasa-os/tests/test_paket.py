@@ -75,6 +75,19 @@ class RantaiData(unittest.TestCase):
             self.assertEqual(len(json.load(open(f))["lembar"]), len(GAMBAR_UJI["lembar"]))
 
 
+class TahapPipa(unittest.TestCase):
+    """pipa bawah lantai, pipa kolam, toren, dan umpak alat di atap masuk tahap yang benar walaupun lantai dasarnya +0,000 dan ambang levelnya minus"""
+    def test_pipa_ikut_letaknya(self):
+        sys.path.insert(0, os.path.join(OS_, "scripts")); import paket as P
+        LV = [("L+000", -100.0), ("L+330", 250.0), ("L+630", 560.0)]; T = P.urutan("M", [k for k, _ in LV]); nama = {t["id"]: t["n"] for t in T}
+        def n(c, z0, z1, lv="L+000", sys_=None): return nama[P.tahap_el(dict(c=c, b=[0, 0, z0, 10, 10, z1], lv=lv, sys=sys_), T, 0.0, LV)]
+        bawah = n("plumbing", -60, -49); self.assertIn("bawah lantai", bawah.lower())
+        self.assertNotEqual(n("plumbing", -60, 200), bawah)                                         # pipa tegak yang nembus lantai dipasang bareng dindingnya
+        self.assertEqual(n("plumbing", -60, -49, sys_="kolam"), nama[T[-1]["id"]])                  # pipa kolam ikut pekerjaan halaman
+        self.assertEqual(n("plumbing", 600, 700, lv=None), n("plumbing", 600, 700, lv="L+630"))     # toren tanpa level ikut tingginya
+        self.assertEqual(n("pondasi", 656, 664, lv="L+630"), n("plumbing", 656, 664, lv="L+630"))   # umpak alat di atap bukan pekerjaan pondasi
+
+
 class Kartu(unittest.TestCase):
     def test_kartu_kecil_dan_bertanya(self):
         with tempfile.TemporaryDirectory() as d:
