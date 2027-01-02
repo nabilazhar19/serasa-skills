@@ -810,7 +810,7 @@
    "butir": [
     {
      "id": "TG01",
-     "teks": "Denah: nomor dan level tiap anak tangga, arah naik, lebar, dan as.",
+     "teks": "Denah: nomor dan level tiap anak tangga, arah naik, lebar beton, lebar bersih di pegangan, dan as.",
      "asal": "review hal 17",
      "otomatis": "nomor_anak"
     },

@@ -10,7 +10,7 @@ Gambar kerja Serasa digambar dengan satu cara, di semua proyek. Lembar yang tida
 ## Baca dulu, tidak boleh dilewat
 
 1. [references/cara-gambar.md](references/cara-gambar.md): kenapa dan bagaimana tiap jenis lembar digambar, plus daftar salah dan benar.
-2. Lihat semua gambar di [contoh/lembar](contoh/lembar). Gayanya sudah dikomentari Nabil dan digambar ulang menurut koreksinya (30 Des 2026). Lembar baru harus kelihatan digambar tangan yang sama.
+2. Lihat semua gambar di [contoh/lembar](contoh/lembar). Gayanya sudah dikomentari Nabil dan digambar ulang menurut koreksinya (30 Des 2026), teknisnya dinilai pemeriksa lain dan dibetulkan (2 Jan 2027). Lembar baru harus kelihatan digambar tangan yang sama.
 3. Isi wajib jenis lembar yang mau dibuat:
 
 ```bash

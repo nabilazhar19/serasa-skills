@@ -271,7 +271,7 @@ class Mesin(unittest.TestCase):
         """kloset duduk digambar di Lantai 2, tabel produknya nulis Lantai 1: kejadian beneran waktu bikin contoh, 30 Des 2026"""
         d, a, p = (R.SEMUA[n]() for n in ("denah", "atap", "sanitair")); n = lambda **o: [t for _, a_, t in P.periksa([d, a, p], **o) if a_ == "kode_tabel"]; self.assertEqual(n(), [])
         def isi(l, kode, kolom, nilai): i = next(i for i in info(l, "baris tabel") if i["isi"][0] == kode); i["isi"][i["kepala"].index(kolom)] = nilai
-        for l, kode, kolom, salah, benar, pesan in ((p, "CL1", "RUANG", "TOILET LT 1", "TOILET LT 2", "lantai 2"), (p, "FD1", "JUMLAH", "1", "4", "di tabel produk 1"), (p, "SW1", "KODE", "SW9", "SW1", "tidak ada di tabel produk"), (d, "J1", "JUMLAH", "3", "1", "di tabel 3"), (d, "F55", "KODE", "F56", "F55", "tidak ada di tabelnya"), (a, "RD3", "KODE", "RD4", "RD3", "tidak digambar")):
+        for l, kode, kolom, salah, benar, pesan in ((p, "CL1", "RUANG", "TOILET LANTAI 1", "TOILET LANTAI 2", "lantai 2"), (p, "FD1", "JUMLAH", "1", "4", "di tabel produk 1"), (p, "SW1", "KODE", "SW9", "SW1", "tidak ada di tabel produk"), (d, "J1", "JUMLAH", "3", "1", "di tabel 3"), (d, "F55", "KODE", "F56", "F55", "tidak ada di tabelnya"), (a, "RD3", "KODE", "RD4", "RD3", "tidak digambar")):
             with self.subTest(pesan): isi(l, kode, kolom, salah); self.assertTrue([t for t in n() if pesan in t], n()); isi(l, salah if kolom == "KODE" else kode, kolom, benar)
         self.assertEqual(n(), []); self.assertTrue([t for t in n(lengkap=True) if "FD1" in t])
         q = Lembar("EL-9999", "PRODUK LAMPU", "TANPA SKALA", "produk", {}); S.tabel(q, 60, 60, [("KODE", 12), ("ALAT", 40)], [("E5", "DOWNLIGHT")]); self.assertEqual([x for _, a_, x in P.periksa([d, a, p, q]) if a_ == "kode_tabel"], [])      # tabel lampu nggak wajib muat kloset
@@ -317,8 +317,9 @@ class Gerbang(unittest.TestCase):
             with self.subTest(nama): self.assertIn(pesan, self.coba(f))
 
     def test_set_lapangan_dinilai_orang_lain(self):
-        lain = lambda n: [v.update(oleh="sesi penilai 1 Jan") for v in n.values()]; sendiri = "dinilai penggambarnya sendiri"
-        self.assertIn("10 lembar masih " + sendiri, self.coba()); self.assertNotIn(sendiri, self.coba(lain)); self.assertIn(sendiri, self.coba(lengkap=True)); self.assertNotIn(sendiri, self.coba(lain, lengkap=True))
+        oleh = lambda siapa: lambda n: [v.update(oleh=siapa) for v in n.values()]; gambar, lain = oleh("penggambar"), oleh("sesi penilai 1 Jan"); sendiri = "dinilai penggambarnya sendiri"
+        self.assertIn("10 lembar masih " + sendiri, self.coba(gambar)); self.assertNotIn(sendiri, self.coba(lain)); self.assertIn(sendiri, self.coba(gambar, lengkap=True)); self.assertNotIn(sendiri, self.coba(lain, lengkap=True))
+        self.assertNotIn(sendiri, self.coba())                               # contohnya sendiri juga dinilai orang lain, sejak 2 Jan 2027
 
     def test_perintah(self):
         self.assertIn("DN11", P._utama(["ceklis", "denah"])); self.assertNotIn("PT03", P._utama(["ceklis", "denah"])); self.assertEqual(P._utama(["pertanyaan"]).count("\n"), 10); self.assertIn("tidak kenal: ngawur", P._utama(["ceklis", "ngawur"]))

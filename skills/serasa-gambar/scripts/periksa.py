@@ -447,7 +447,7 @@ def kode_di_jadwal(LL, kusen):
 
 def kode_tabel(LL, lengkap=False):
     """kode, jumlah, dan lantai di tabel harus sama dengan yang digambar. Tabel di lembar denah dicocokin ke denahnya sendiri,
-    tabel produk dicocokin ke semua denah lewat kolom RUANG ("TOILET LT 1, 2")"""
+    tabel produk dicocokin ke semua denah lewat kolom RUANG ("TOILET LANTAI 1, 2")"""
     R = []; suku = lambda K: {re.match(r"[A-Z]*", k).group() for k in K}; angka = lambda s: int(s) if str(s).strip().isdigit() else None
     gambar = lambda l: {n: Counter(i["kode"] for i in info(l, n) if i.get("kode") and i.get("sisi", 1) == 1) for n in ("bukaan", "sanitair", "fd", "rd", "ruang")}
     def tabel(l):
@@ -469,7 +469,7 @@ def kode_tabel(LL, lengkap=False):
                     m = re.search(r"LANTAI (\d)", d.judul.upper())
                     if "denah" not in utama(d) or not m: continue
                     for k, a in sum((gambar(d)[q] for q in ("sanitair", "fd")), Counter()).items():
-                        n[k] += a; q = re.search(r"\bLT\.? ?([\d, ]+)", T.get(k, {}).get("RUANG", ""))
+                        n[k] += a; q = re.search(r"\b(?:LT\.?|LANTAI) ?([\d, ]+)", T.get(k, {}).get("RUANG", ""))
                         if k not in T: R.append((l.no, "kode_tabel", "%s digambar di %s, tapi tidak ada di tabel produk" % (k, d.no)))
                         elif q and m.group(1) not in q.group(1): R.append((l.no, "kode_tabel", "%s digambar di %s lantai %s, di tabel produk ruangnya %s" % (k, d.no, m.group(1), T[k]["RUANG"])))
                 for k in n:
