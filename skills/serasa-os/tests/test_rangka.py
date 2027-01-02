@@ -20,4 +20,24 @@ class PileCap(unittest.TestCase):
         s.assertEqual((len(r["tumpuan"]), r["tumpuan"][0][1], len(r["batang"])), (1, "sendi", 1))
 
 
+class PanelPelat(unittest.TestCase):
+    """panel pelat diambil dari sel di antara balok, dan jalur tipis di tepi balok nggak boleh kebaca sebagai panel besar"""
+    SEL = staticmethod(lambda x0, y0, x1, y1: [(x + 5, y + 5) for x in range(x0, x1, 10) for y in range(y0, y1, 10)])
+
+    def test_satu_panel_persegi(s):
+        B = [((0, 0, 330), (400, 0, 330), 15), ((0, 300, 330), (400, 300, 330), 15), ((0, 0, 330), (0, 300, 330), 15), ((400, 0, 330), (400, 300, 330), 15)]
+        P = R.panel_pelat(s.SEL(0, 0, 400, 300), B, "L+330", 330)
+        s.assertEqual(len(P), 1); s.assertAlmostEqual(P[0]["lx"], 3.0, delta=.15); s.assertAlmostEqual(P[0]["ly"], 4.0, delta=.15)
+
+    def test_balok_di_tengah_jadi_dua_panel(s):
+        P = R.panel_pelat(s.SEL(0, 0, 400, 300), [((200, 0, 330), (200, 300, 330), 15)], "L+330", 330)
+        s.assertEqual([p["n"] for p in P], ["S-1 L+330 #1", "S-1 L+330 #2"]); s.assertTrue(all(p["lx"] < 2.2 for p in P))
+
+    def test_jalur_tipis_bukan_panel_besar(s):
+        """kejadian Andara: jalur 10 cm berbentuk L seluas 0,76 m2 tercatat sebagai panel 3,85 x 4,15 m, terbesar di rumah itu"""
+        L = s.SEL(0, 0, 400, 10) + s.SEL(0, 10, 10, 380)
+        P = R.panel_pelat(L, [], "L+630", 661)
+        s.assertEqual(len(P), 1); s.assertLess(P[0]["lx"], .4)
+
+
 if __name__ == "__main__": unittest.main()

@@ -52,6 +52,47 @@ def tipe_dari(t, ded):
     return t2 if t2 in ded["tipe"] else None
 
 
+def sisi_panel(reg):
+    """Dua sisi panel (m, as ke as balok) dari sel-selnya: kotak luarnya. Jalur tipis di tepi balok kotak luarnya besar tapi isinya hampir kosong (di bawah 30 persen), jadi dipakai persegi terbesar yang muat di dalamnya."""
+    ra = np.array(reg); w, h = (ra.max(0) - ra.min(0) + 1).tolist()
+    if len(reg) < .3 * w * h:
+        A = np.zeros((h, w), int); A[ra[:, 1] - ra[:, 1].min(), ra[:, 0] - ra[:, 0].min()] = 1; T = np.zeros(w, int); best = (0, 1, 1)
+        for r in A:
+            T = (T + 1) * r
+            for i in range(w):
+                t = int(T[i])
+                for j in range(i, w):
+                    t = min(t, int(T[j]))
+                    if not t: break
+                    best = max(best, (t * (j - i + 1), j - i + 1, t))
+        w, h = best[1:]
+    return w * SEL / 100 + .15, h * SEL / 100 + .15
+
+
+def panel_pelat(P, balok, lv, z, mulai=0):
+    """Panel pelat: daerah sel yang dibatasi balok. P: pusat sel (cm), balok: [(ujung a, ujung b, lebar cm)] setinggi pelat itu."""
+    P = np.asarray(P, float); x0, y0 = P.min(0) - SEL / 2; ix = np.round((P[:, 0] - x0 - SEL / 2) / SEL).astype(int); iy = np.round((P[:, 1] - y0 - SEL / 2) / SEL).astype(int); o = []
+    G = {(a, b): 1 for a, b in zip(ix.tolist(), iy.tolist())}
+    for (ax, ay, *_), (bx, by, *_), b_ in balok:
+        w = max(b_, 15) / 2
+        for (a, b) in G:
+            px, py = x0 + SEL / 2 + a * SEL, y0 + SEL / 2 + b * SEL
+            if min(ax, bx) - w <= px <= max(ax, bx) + w and min(ay, by) - w <= py <= max(ay, by) + w: G[(a, b)] = 0
+    sudah = set()
+    for c0, v in G.items():
+        if not v or c0 in sudah: continue
+        q, reg = [c0], []
+        while q:
+            c = q.pop()
+            if c in sudah or not G.get(c): continue
+            sudah.add(c); reg.append(c); q += [(c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)]
+        luas = len(reg) * (SEL / 100) ** 2
+        if luas < .5: continue
+        ra = np.array(reg); lx, ly = sisi_panel(reg)
+        o.append(dict(n=f"S-1 {lv} #{mulai + len(o) + 1}", lv=lv, lx=round(min(lx, ly), 2), ly=round(max(lx, ly), 2), luas=round(luas, 2), x=round(x0 + SEL * (ra[:, 0].mean() + .5), 1), y=round(y0 + SEL * (ra[:, 1].mean() + .5), 1), z=z))
+    return o
+
+
 def susun(E, M, ded):
     pola = {**POLA_DED, **ded.get("pola", {})}; cocok = lambda n, t: re.match(pola[n], t or "")
     tpl = next((p["t"] for p in ded["pelat"].values() if p.get("t")), None)   # tebal pelat lantai, mm
@@ -294,30 +335,7 @@ def susun(E, M, ded):
         if len(sisa): cat.append(f"{e['k'] or t}: {len(sisa) * (SEL / 100) ** 2:.1f} m² tidak dekat balok mana pun, tidak dibebankan.")
         pelat.append(dict(n=f"{t} {e.get('lv')}", e=e["i"], kat=kat, t=tt, lv=e.get("lv"), z=z, luas=round(len(P) * (SEL / 100) ** 2, 2), bagi=bg))
         if lt: pelat[-1]["petak"] = petak(P)
-        # panel pelat: daerah sel yang dibatasi balok
-        if lt:
-            x0, y0 = e["b"][0], e["b"][1]; ix = np.round((P[:, 0] - x0 - SEL / 2) / SEL).astype(int); iy = np.round((P[:, 1] - y0 - SEL / 2) / SEL).astype(int)
-            G = {}
-            for a, b in zip(ix, iy): G[(a, b)] = 1
-            for i in hor:
-                (ax, ay, az), (bx, by, bz) = SEG[i]
-                if abs(az - z) > 30: continue
-                w = max(PN[batang[i]["s"]]["b"] * 100, 15) / 2
-                for (a, b) in list(G):
-                    px, py = x0 + SEL / 2 + a * SEL, y0 + SEL / 2 + b * SEL
-                    if min(ax, bx) - w <= px <= max(ax, bx) + w and min(ay, by) - w <= py <= max(ay, by) + w: G[(a, b)] = 0
-            sudah = set()
-            for c0, v in G.items():
-                if not v or c0 in sudah: continue
-                q, reg = [c0], []
-                while q:
-                    c = q.pop()
-                    if c in sudah or not G.get(c): continue
-                    sudah.add(c); reg.append(c); q += [(c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)]
-                if len(reg) * (SEL / 100) ** 2 < .5: continue
-                ra = np.array(reg); lx = (ra[:, 0].max() - ra[:, 0].min() + 1) * SEL / 100 + .15; ly = (ra[:, 1].max() - ra[:, 1].min() + 1) * SEL / 100 + .15
-                panel.append(dict(n=f"S-1 {e.get('lv')} #{len([p for p in panel if p['lv'] == e.get('lv')]) + 1}", lv=e.get("lv"), lx=round(min(lx, ly), 2), ly=round(max(lx, ly), 2), luas=round(len(reg) * (SEL / 100) ** 2, 2),
-                                  x=round(x0 + SEL * (ra[:, 0].mean() + .5), 1), y=round(y0 + SEL * (ra[:, 1].mean() + .5), 1), z=z))
+        if lt: panel += panel_pelat(P, [(*SEG[i], PN[batang[i]["s"]]["b"] * 100) for i in hor if abs(SEG[i][0][2] - z) <= 30], e.get("lv"), z, sum(p["lv"] == e.get("lv") for p in panel))
     # --- dinding: muka tegak elemen kelas dinding, ditumpangkan ke batang di bawahnya
     tutup = defaultdict(dict)   # batang -> {bin: tinggi}
     for e in E:
