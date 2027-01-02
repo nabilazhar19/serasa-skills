@@ -45,6 +45,8 @@ Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pa
 | Satu bahan dan satu produk punya satu ukuran di model, gambar, dan RAB | enam tipe pintu ukurannya beda di RAB, DED, dan model | L |
 | Ukuran alat dan titik pipanya dari gambar teknis pabrik, bukan dari komponen 3D Warehouse | lubang kloset 395 mm dari dinding jadi, padahal tipenya butuh 470 | L |
 | Kode sesuai bendanya. Cocokkan ukuran dan letaknya, jangan percaya nama | kode shower dan pemanas air tertukar di dua toilet. Kanopi baja berkode tangga, jadi sempat dihitung sebagai plat beton | L |
+| Satu kode cuma buat satu benda di semua disiplin. Sebelum kode baru dipakai, dicari dulu di lembar struktur, pipa, listrik, dan kusen | T1 dipakai tiang kanopi di 9 lembar dan pipa tegak air kotor di 12 lembar | L |
+| Lubang yang ada di model (shaft, panel periksa, dinding) punya kode, ukuran, tutup, dan latei di gambar | lubang 600x800 di shaft lantai 2 ada di model, tapi panel dan lateinya tidak ada di lembar mana pun | L |
 | Benda yang kelihatan di model atau di DED lama muncul paling sedikit di satu lembar gambar | 14 batu alam di bibir kolam ada di model, tapi tidak ada di satu lembar pun | L |
 | Sesudah model diubah, luas dan volume tiap bahan per benda dibandingkan dengan sebelumnya | dua muka lantai jadi satu waktu dipotong ulang, luas bahannya ikut berubah | L |
 | Produk yang belum dipilih diisi yang setara dulu, dicek muat dari gambar pabriknya, lalu disebutkan ke PA. Keputusan desain yang belum ada ditulis MENUNGGU PUTUSAN dan ditanyakan | merek kran dan tipe kunci baru ketahuan kosong waktu digambar | L |
@@ -63,6 +65,7 @@ Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pa
 | Plafon punya rangka, penggantung, tepi (janggutan atau celah bayangan), dan level. Ruang di atasnya cukup buat balok dan pipa | | L |
 | Jumlah engsel ikut tinggi daun: sampai 1,52 m dua, 2,29 m tiga, 3,05 m empat ([McKinney](https://sweets.construction.com/swts_content_files/151590/P135560.htm)) | jumlah engsel pintu tinggi tidak pernah ditulis di gambar maupun RAB | L |
 | Barang sanitair muat di tempatnya, termasuk penjepit dan tangan orang yang memasang | meja wastafel dalamnya 500, wastafelnya butuh 522 | L |
+| Celah di pagar tangga, void, dan balkon paling besar 100 mm: di antara jeruji, di bawah rel bawah, dan di samping. Segitiga antara injakan dan rel bawah paling besar 150. Pembandingnya [IRC dari Boulder County](https://bouldercounty.gov/property-and-land/land-use/building/building-publications/residential-stairways-handrails-ramps-and-guards-b32/), pasal SNI-nya belum ketemu, jadi kalau desainnya lebih lebar ditanyakan ke PA | celah 200 di bawah kaca pagar void, di lantai yang ada dua kamar anaknya | L |
 
 ## Struktur
 
@@ -84,6 +87,9 @@ Kasus sah yang baru ditambah di skrip berikut dua ujinya: yang sah lolos, dan pa
 | Lebar bersih tangga diukur dari muka dalam pegangan, bukan dari tepi beton: paling sempit 800 kalau pegangannya di satu sisi, 690 kalau di dua sisi ([ringkasan IRC 2021 dari Boulder County](https://bouldercounty.gov/property-and-land/land-use/building/building-publications/residential-stairways-handrails-ramps-and-guards-b32/)). Tiang railing berdiri rata tepi beton di atas pelat tanam, tidak masuk ke tengah injakan | tiang di lembar contoh berdiri 95 dari tepi, jadi tangga selebar 840 tinggal 610 | L |
 | Stek yang berdiri di beton yang belum dicor ikut dicor. Bor dan lem cuma buat beton yang sudah jadi, sesudah letak besi di bawahnya diketahui | stek tiang meja ditulis dilem, padahal besi atas baloknya cuma 56 mm dari muka | L |
 | Sebelum beton lama dibor, selimut besi utamanya diukur, dan batas berhentinya ditulis di gambar | sisa jarak bor ke besi kolom lama tinggal 1 mm | L |
+| Lubang bor di antara besi lama: sisa bersih ke besi utama dihitung dari diameter lubangnya, minimal 6 mm tiap sisi dan bornya pakai dudukan. Kalau kurang, besinya dikecilkan dulu | lubang Ø20 buat D16 di antara dua besi sloof menyisakan 4 mm, diganti D13 di Ø16 | L |
+| Puncak kolom lama diukur sebelum besi balok dipotong, dan tinggi paling atas yang boleh ditulis di lembar | puncak kolom lama 50 mm lebih tinggi dari muka bawah balok baru, jadi besinya tidak bisa masuk | L |
+| Dua balok sejajar yang sengaja tidak digabung punya catatan cara memasang dan membuka papan di celahnya | celah 150 di dua tempat, papannya cuma bisa keluar ke bawah | L |
 | Sebelum menggali di sebelah beton lama, dipastikan dulu beton itu duduk di tanah atau di tiang. Batas dalam galiannya ditulis di lembar | | L |
 | Dua lubang plat yang sisa betonnya kurang dari 50 mm dihitung satu lubang, besi tepinya mengelilingi dua-duanya | selongsong freon dan pipa air berjarak 1,6 mm | L |
 | Yang harus ada sebelum cor ditulis di lembar beton yang dicor, lengkap letaknya dari as: pelat tanam, stek, selongsong, pipa kabel, dop | kaki railing dan kaki gerbang cuma ada di lembar bendanya | L |
@@ -102,6 +108,11 @@ Berlaku tiap kali hitungan dibuat, dibuka lagi, atau gambarnya berubah. Semua ke
 | Sambungan dicek dengan model yang sama dengan batangnya: tiang yang turun sesuai sondir, semua kondisi tanah, dan ujung yang melentur karena besinya mulur | ukuran lolos di satu model, steknya dicek di model lain | L |
 | Momen dicek di muka tumpuan, bukan di titik simpul. Tunggul lama di bawah kolom baru dicek dengan besinya sendiri | | L |
 | Beton baru yang ditempel ke beton lama dicek juga di tempat tempelannya berhenti. Di situ yang bekerja cuma beton lama, dengan lebar, tinggi, dan lengannya sendiri | ujung sloof dekat pipa lama dihitung kuat 39 kNm, aslinya 37 | L |
+| Besi dan beton tambahan tidak berhenti di tempat momennya paling besar. Daerah besi sloof lama diukur dari muka kolom **lama**, karena di bawah kolom yang dilebarkan tidak ada beton baru | pembungkus sloof berhenti tepat di muka kolom yang baru, besi bawahnya terpakai 82%. Diteruskan 500 mm, jadi 39% | L |
+| Kolom yang berhenti di bawah balok bukan tumpuannya. Bentang, daerah sengkang rapat, dan label balok diukur di antara dua tumpuan yang benar-benar memikul | bentang balok induk tertulis 5.025, aslinya 6.075 | L |
+| Tangga beton yang menyatu dengan rangka ikut menahan gempa seperti batang miring. Rangkanya dihitung dengan dan tanpa tangga, lalu ditentukan balok mana yang boleh leleh duluan. Kaki tangganya tidak dikakukan: sengkang balok itu dirapatkan, dan ruasnya dikasih ganjal yang tidak menyatu | balok pendek di kaki tangga kelebihan geser dan lentur 1,2 sampai 1,6 begitu tangganya ikut dihitung | L |
+| Beban rangka baja (kanopi, menara, atap) dibagi ke **semua** tumpuannya, lalu jumlah reaksinya disamakan dengan beban totalnya | kanopi carport cuma dititipkan ke balok belakang, bagian yang turun lewat tiang depannya tidak pernah masuk | L |
+| Usul perbaikan dari pembaca kedua dihitung dulu di model yang lengkap sebelum masuk gambar | usul menebalkan balok di kaki tangga malah membuat kolom di sebelahnya lewat batas | L |
 | Puncak kolom dicek dari besi yang betul-betul tertahan di baloknya, dan dua arah sekaligus | kaitnya cuma masuk setengah, kuatnya dihitung penuh | L |
 | Ujung balok yang kaitnya pendek dicek dua kali: beban sehari-hari tidak boleh mulur, waktu gempa mulurnya dibatasi dan dimasukkan ke model. Selimut samping dihitung per batang, tinggi efektifnya dari semua lapis besi | | L |
 | Ujung balok yang besinya tidak bisa masuk ke penumpunya dikasih besi pengganti yang masuk kolom. Kalau dihitung sebagai engsel, kolom di sebelahnya dicek lagi | ujung yang dijadikan engsel bikin kolom kecil di sebelahnya lewat batas | L |
@@ -129,6 +140,14 @@ Yang ditelusuri selalu perjalanan airnya, dari titik jatuh sampai keluar persil.
 | Kode cocok dengan bentuk dan ukuran bendanya. Kepala shower di dalam area shower, bukan di atas kloset | kode shower dan pemanas air tertukar di dua toilet, jadi pemanas di atas kloset terbaca sebagai kepala shower | L |
 | Kipas plafon digantung ke beton, dan balingnya minimal 2,3 m dari lantai jadi ([buku pasang MT.EDMA](https://www.mtedma.com/assets/file/GENERAL-FAN-SF-M-172-INDONESIA.pdf)). Rangkanya digambar | kipas di model tidak punya gantungan | L |
 | Pipa atau kabel yang baru muncul di lembar detail tetap dicek ke beton di model, termasuk pembungkus dan plat yang belum dicor | selongsong kabel pompa kolam digambar lewat di dalam pembungkus sloof | L |
+| Kabel yang menyeberang rangka baja atau bibir beton punya jalur di gambar, lengkap lubang dan selongsongnya. Dicek ke reng, braket reng, dan baut, bukan cuma ke batang besarnya. Lubang di baja dibor sebelum cat dasar | kabel lampu kanopi menabrak sembilan batang hollow, dan selongsong di betonnya belum ada | L |
+| Air hujan dari bak tanaman, talang, atau floor drain yang masuk ke jalur air bekas atau bak kontrol air kotor punya penahan bau di hulunya, lengkap dengan cara membersihkannya | dua drain bak tanaman dan talang kanopi masuk ke jalur kotor tanpa penahan bau | L |
+| Ujung pipa yang dikasih katup lidah masuk ke bak cukup jauh supaya lidahnya bebas dari dinding, apalagi kalau pipanya masuk miring. Jaraknya ditulis | katup selebar 104 di pipa 45 derajat masih 33 di dalam dinding bak | L |
+| Filter air punya pipa buangan cuci sendiri dari katupnya. Ujungnya terbuka di atas drain dan tidak pernah disambung ke pipa air bersih | dua filter di rooftop tidak punya tempat membuang air cucinya | L |
+| Driver, adaptor, dan doos tidak dipasang di bawah pipa air | lima adaptor LED persis di bawah pipa air | L |
+| Pipa tegak di dinding hebel 100 dipasang sambil hebelnya naik, bukan dibobok belakangan. Itu ditulis di lembar pipanya | pipa 3 inci di dinding 100 cuma ditulis di satu dari tiga lembar | L |
+| Pipa kecil di rongga atap ikut arah kasau dulu, baru menyeberang di tempat kasaunya paling tinggi. Kasau dan kuda-kuda tidak dilubangi | buangan AC menembus badan kasau dan plafon GRC tanpa pernah digambar | L |
+| Lampu di samping injakan dicek ke balok di atasnya, bukan cuma ke injakannya | lampu injakan kena sisi bawah balok 7 mm | L |
 | Pipa dan freon tidak lewat di titik kasau atau kuda-kuda bertumpu di balok | freon Ø52 di dalam tebal atap, persis di tumpuan rusuknya | M, L |
 | Pipa kabel di tangga lewat di belakang kaki besi anak tangga, dan di kolom tidak makan tempat besi. Letaknya digambar di lembar yang dicor | empat pipa kabel jatuh pas di kaki besi anak tangga | L |
 | Pipa dan kabel yang naik di dinding dipasang sebelum dinding itu ditutup, dan urutannya ditulis. Yang naik di rongga dua dinding dipasang sebelum dinding keduanya | pipa kabel pompa naik di rongga dinding depan yang dibangun paling akhir | L |

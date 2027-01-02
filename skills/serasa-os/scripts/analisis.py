@@ -299,11 +299,21 @@ def c_a7(D):
         yield baris("A7", "%s: %s" % (n, b), "; ".join("lantai %d: %s m2, %d sampai %d cm dari plat" % (l + 1, m(g[0] * 100), round(g[1]), round(g[2])) for l, g in sorted(L.items()) if g[0] > .2), "Bahan %s ada di muka %s, %s m2 di model (dua muka dinding dihitung masing-masing). Kode finishing-nya apa, di lembar mana, dan di RAB berapa m2?" % (b, n, m(s * 100)), [n, b, round(s)])
 
 
+def berat_isi(e):
+    """(berat kg, sebutannya) benda yang namanya menyebut tangki atau toren. Bahannya dari nama: umpak dan plat beton, menara dan seling baja, sisanya tangki berisi air"""
+    v, n = e.get("v") or 0, "%s %s" % (tipe(e), e.get("n") or "")
+    if re.search(r"umpak|dudukan|\bplat\b|\bbak\b|beton|grout", n, re.I): return v * 2400, "betonnya"
+    if re.search(r"menara|rangka|seling|sabuk|baja|besi|siku|kasa", n, re.I): return v * 7850, "bajanya"
+    return v * 1000, "isi penuh"
+
+
 def c_s1(D):
     P = [k for c in ("kolom", "pondasi", "tiang", "sloof") for k in D.c[c]]; G = collections.defaultdict(list)
     for e in D.E:
         b = e["b"]
-        if cocok(TANGKI, e) and b[2] > 50: yield baris("S1", kode(e), letak(D, b), "%s isi penuh kira-kira %d kg. Dipikul apa sampai tanah, dan bebannya sudah ada di struktur.json?" % (kode(e), (e.get("v") or 0) * 1000), kotak([e]))
+        if cocok(TANGKI, e) and b[2] > 50:
+            kg, apa = berat_isi(e)
+            if kg >= 10: yield baris("S1", kode(e), letak(D, b), "%s %s kira-kira %d kg. Dipikul apa sampai tanah, dan bebannya sudah ada di struktur.json?" % (kode(e), apa, kg), kotak([e]))
         elif cocok(TANAMAN, e) and b[2] > 50 and (e.get("v") or 0) > .1: yield baris("S1", kode(e), letak(D, b), "%s kalau tanahnya basah kira-kira %d kg. Dipikul apa sampai tanah, dan bebannya sudah ada di struktur.json?" % (kode(e), e["v"] * 1800), kotak([e]))
     for e in D.c["tangga beton"] + ([] if D.c["tangga beton"] else D.c["tangga"]): yield baris("S1", kode(e), letak(D, e["b"]), "Tangga %s: ujung atas dan bawahnya duduk di balok mana, dan berapa reaksinya?" % kode(e), kotak([e]))
     for e in D.c["kolom"]:

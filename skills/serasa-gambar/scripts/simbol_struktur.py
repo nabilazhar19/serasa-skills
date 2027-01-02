@@ -131,7 +131,7 @@ def arsir_cor(v, loops, jarak=.8):
 
 
 def kolom(v, daftar, w=None, catat=True):
-    """daftar: {kotak, kode, status, lama, mulai}. status: baru, cor, bawah (penumpu di bawah), terus (nerus dari lantai bawah, dihitung di sana), mulai (berdiri di atas balok, dilihat dari denah balok).
+    """daftar: {kotak, kode, status, lama, mulai}. status: baru, cor, bawah (penumpu di bawah), terus (nerus dari lantai bawah, dihitung di sana), lepas (berhenti di bawah balok, nggak mikul), mulai (berdiri di atas balok, dilihat dari denah balok).
     lama = kotak bagian yang udah dicor, sisanya beton sambungan baru. mulai=True: titik putih di tengah, kolom ini mulai dari balok atau sloof, nggak ada kolom atau pile cap di bawahnya"""
     K = v.K; w = w or G["potong"]
     for d in daftar:
@@ -140,6 +140,7 @@ def kolom(v, daftar, w=None, catat=True):
             if st == "cor": arsir_cor(v, [p]); v.poli(p, w)
             elif st == "bawah": v.poli(p, G["sedang"], isi=BAWAH)
             elif st == "terus": v.poli(p, w, isi=TERUS)
+            elif st == "lepas": v.poli(p, G["lihat"], isi="#fff", pola="halus")                    # berhenti di bawah balok, bukan penumpunya
             elif st == "mulai":
                 v.poli(p, G["lihat"], isi="#fff"); x0, y0, x1, y1 = d["kotak"]; v.garis(x0, y0, x1, y1, G["sedang"]); v.garis(x0, y1, x1, y0, G["sedang"])
             else: v.poli(p, w, isi=W["beton"])
@@ -355,6 +356,7 @@ def L_cor(v): kolom(v, [dict(kotak=(-190, -75, 190, 75), status="cor")], catat=F
 def L_terus(v): kolom(v, [dict(kotak=(-190, -75, 190, 75), status="terus")], catat=False)
 def L_sambung(v): kolom(v, [dict(kotak=(-240, -75, 240, 75), lama=(-120, -75, 120, 75))], catat=False)
 def L_bawah(v): kolom(v, [dict(kotak=(-190, -75, 190, 75), status="bawah")], catat=False)
+def L_lepas(v): kolom(v, [dict(kotak=(-190, -75, 190, 75), status="lepas")], catat=False)
 def L_dari_balok(v): kolom(v, [dict(kotak=(-190, -75, 190, 75), mulai=True)], catat=False)
 def L_mulai(v): kolom(v, [dict(kotak=(-190, -75, 190, 75), status="mulai")], catat=False)
 def L_balok_putus(v): balok(v, [dict(kotak=(-280, -75, 280, 75), arah="X")], [K4(-900, -900, 900, 900)])

@@ -54,14 +54,14 @@ def lembar(nama=None):
 
 
 def bangun(f):
-    """jalanin penggambarnya sambil nangkep yang dia cetak. Baris yang isinya protes ("! ...", "belum dapat tempat: ...", "gagal: [...]") dicatat ke lembarnya, jadi ikut digerbang aturan peringatan"""
+    """jalanin penggambarnya sambil nangkep yang dia cetak. Baris yang isinya protes ("! ...", "belum dapat tempat: ...", "nggak muat: [...]", "gagal: [...]") dicatat ke lembarnya, jadi ikut digerbang aturan peringatan"""
     import contextlib, io
     b = io.StringIO()
     try:
         with contextlib.redirect_stdout(b): L = f()
     finally: T = [q for q in b.getvalue().splitlines() if q.strip()]; [print(q) for q in T]
     for q in T:
-        if re.match(r"\s*!", q) or re.search(r"belum dapat tempat|tidak ada tempat", q) and not re.search(r":\s*(\[\]|0)?\s*$", q) or re.search(r"gagal:?\s*\[[^\]]", q): L.catat("peringatan", nama=q.strip(" !"))
+        if re.match(r"\s*!", q) or re.search(r"belum dapat tempat|tidak ada tempat", q) and not re.search(r":\s*(\[\]|0)?\s*$", q) or re.search(r"(gagal|n?gg?ak muat|tidak muat):?\s*\[[^\]]", q): L.catat("peringatan", nama=q.strip(" !"))
     return L
 
 

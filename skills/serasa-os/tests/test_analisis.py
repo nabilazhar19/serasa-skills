@@ -53,6 +53,9 @@ class Analisis(unittest.TestCase):
         s.isi(PLAT, e("W-1", "W-DL", "dinding", 0, 0, 328, 400, 15, 600), e("PB-1", "MD", "perabot", 0, 20, 328, 400, 60, 400)); kotak((1, 1, tegak(328, 378)), (1, 0, tegak(378, 600)), (1, 0, [[0, 0, 600], [400, 0, 600], [400, 15, 600], [0, 15, 600]]), (1, 2, tegak(328, 332)), (2, 1, tegak(328, 400)))
         r = {q["benda"]: q for q in A.PILIH["A7"](A.Data(s.d))}; s.assertEqual(sorted(r), ["dinding: cat", "dinding: kayu"]); s.assertIn("2,00 m2, 0 sampai 50 cm", r["dinding: kayu"]["letak"]); s.assertIn("8,88 m2", r["dinding: cat"]["letak"])
     def test_tandon_di_atap_ditagih_bebannya(s): s.isi(PLAT, e("PB-TO-1", "PB-TO", "plumbing", 100, 100, 330, 200, 200, 470, v=1.04)); r = list(A.c_s1(A.Data(s.d))); s.assertIn("1040 kg", r[0]["tanya"])
+    def test_rangka_toren_dihitung_baja(s):
+        D = lambda n, v: s.isi(PLAT, dict(e("PB-X-1", "PB-X", "plumbing", 100, 100, 330, 200, 200, 470, v=v), n=n)); r = lambda n, v: (D(n, v), list(A.c_s1(A.Data(s.d))))[1]
+        s.assertIn("bajanya kira-kira 282 kg", r("Menara toren", .03594)[0]["tanya"]); s.assertIn("betonnya kira-kira 28 kg", r("Umpak kaki menara toren", .01197)[0]["tanya"]); s.assertEqual(r("Kasa ujung peluap toren", 6e-5), [])
     def test_kolom_di_atas_balok(s): s.pas("S1", [e("K2-9", "K2", "kolom", 400, 0, 328, 415, 15, 600)], [e("K2-9", "K2", "kolom", 0, 0, 328, 15, 30, 600)], *K, BALOK)
     def test_hitungan_tangan_selalu_ada(s): s.isi(PLAT, BALOK, *K); s.assertEqual([x.split()[0] for x in s.id("S2")], ["balok", "kolom"]); s.isi(); s.assertEqual(s.id("S2"), ["belum ada rangka"])
     def test_bentang_dari_kolom_ke_kolom(s):

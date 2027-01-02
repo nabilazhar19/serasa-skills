@@ -247,8 +247,8 @@ class Mesin(unittest.TestCase):
             finally: os.chdir(lama)
         def f(*t): L = R.SEMUA["denah"](); [print(q) for q in t]; return L
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(P.peringatan(JL.bangun(lambda: f("deret 3 gagal: []", "kode AR-0201 belum dapat tempat: []", "kolom 24"))), [])
-            self.assertEqual(len(P.peringatan(JL.bangun(lambda: f("  ! tidak ada tempat buat tanda E5", "kode belum dapat tempat: ['PG1']", "gagal: ['AC4']")))), 3)
+            self.assertEqual(P.peringatan(JL.bangun(lambda: f("deret 3 gagal: []", "kode AR-0201 belum dapat tempat: []", "nama ruang yang nggak muat: []", "kolom 24"))), [])
+            self.assertEqual(len(P.peringatan(JL.bangun(lambda: f("  ! tidak ada tempat buat tanda E5", "kode belum dapat tempat: ['PG1']", "nama ruang yang nggak muat: ['GUDANG BAWAH']", "gagal: ['AC4']")))), 4)
 
     def test_tiap_aturan_punya_kasus(self): self.assertEqual(set(P.ATURAN) - {a for _, _, a, _ in SALAH}, set())
 
